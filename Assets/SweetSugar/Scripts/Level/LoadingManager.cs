@@ -23,6 +23,8 @@ namespace SweetSugar.Scripts.Level
         public static LevelData LoadForPlay(int currentLevel)
         {
 #if UNITY_EDITOR
+            // Playground (Royal Aves > Playground): o tabuleiro montado à mão vem antes de tudo.
+            if (RoyalAves.Gameplay.Playground.TryLoad(currentLevel, out var playground)) return playground;
             if (RoyalAves.Gameplay.PostalTapeLaboratory.TryLoad(currentLevel, out var tapes)) return tapes;
             if (RoyalAves.Gameplay.SortingSignalLaboratory.TryLoad(currentLevel, out var signals)) return signals;
             if (RoyalAves.Gameplay.InkwellLaboratory.TryLoad(currentLevel, out var inkwells)) return inkwells;

@@ -77,6 +77,26 @@ namespace SweetSugar.Scripts.Editor
             return list.ToArray();
         }
 
+        static readonly Dictionary<SquareTypes, bool> occupying = new Dictionary<SquareTypes, bool>();
+
+        /// O bloqueador deste tipo toma a casa inteira (nenhuma peça entra nela)? Vem do próprio prefab (canMoveIn).
+        static bool Occupies(SquareTypes type)
+        {
+            if (type == SquareTypes.NONE || type == SquareTypes.EmptySquare) return false;
+            if (occupying.TryGetValue(type, out var known)) return known;
+            var prefab = GetBlockPrefab(type).FirstOrDefault();
+            var square = prefab != null ? prefab.GetComponent<Square>() : null;
+            return occupying[type] = square != null && !square.canMoveIn;
+        }
+
+        /// A casa está tomada por algum bloqueador que não deixa peça entrar (então, no jogo, ela começa sem peça).
+        public static bool OccupiesCell(SquareBlocks cell)
+        {
+            if (cell == null) return false;
+            if (cell.blocks != null && cell.blocks.Count > 0) return cell.blocks.Any(layer => Occupies(layer.squareType));
+            return Occupies(cell.block) || Occupies(cell.obstacle);
+        }
+
         public static int GetLayersCount(SquareTypes sqType)
         {
             var layers = 1;
@@ -96,6 +116,9 @@ namespace SweetSugar.Scripts.Editor
                 var visual=machine!=null&&machine.visualPrefab!=null?machine.visualPrefab.GetComponent<RoyalAves.Gameplay.MailCubbyAnimation>():null;
                 if(visual!=null&&visual.cabinet!=null)return IcePreview(visual.cabinet);
             }
+            // Caixa roxa: a textura inteira do estado, sem recorte nem máscara (o editor a desenha no tamanho real).
+            var boxRenderer = prefab.GetComponent<SpriteRenderer>();
+            if (RoyalAves.Effects.BoxBreakEffect.Handles(boxRenderer)) return boxRenderer.sprite.texture;
             if(RoyalAves.Effects.Soft3DElementStyle.Has(prefab.transform))return IcePreview(prefab.GetComponent<SpriteRenderer>());
             if (sqType == SquareTypes.RoutePotions || sqType == SquareTypes.BagOpenings || sqType == SquareTypes.SortingSignals || sqType == SquareTypes.PostalTape || sqType == SquareTypes.IceBlock || sqType == SquareTypes.Inkwell || sqType == SquareTypes.Safe) return IcePreview(prefab.GetComponent<SpriteRenderer>());
             string path = sqType == SquareTypes.MailCubby ? "Assets/RoyalAves/Art/Obstacles/MailCubby/MM_cubby_wood_body_v6.png"

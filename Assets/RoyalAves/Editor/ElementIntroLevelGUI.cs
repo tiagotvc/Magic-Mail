@@ -43,6 +43,7 @@ namespace RoyalAves.EditorTools
                     }
                 }
                 else EditorGUILayout.LabelField("Nenhuma introdução definida para a fase " + level + ".");
+                if (current != null) ObstacleHintPreview.Draw(current, catalog);
 
                 DrawDetected(level, data, catalog);
 

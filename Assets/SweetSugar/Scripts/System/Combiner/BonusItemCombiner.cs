@@ -172,6 +172,8 @@ namespace SweetSugar.Scripts.System.Combiner
         {
             var list = new List<Matrix>();
             var pivot = new Vector2Int(maxCols / 2, maxRows / 2);
+            // A linha de 4 do line cleaner só vale em dois sentidos (cada prefab cobre uma direção); os outros formatos,
+            // como o L do Cross-X, valem nos quatro giros.
             if (type != ItemsTypes.HORIZONTAL_STRIPED && type != ItemsTypes.VERTICAL_STRIPED)
             {
                 for (var angle = 0; angle < 360; angle += 90)

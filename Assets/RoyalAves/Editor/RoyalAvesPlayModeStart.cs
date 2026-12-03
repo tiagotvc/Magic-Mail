@@ -26,6 +26,20 @@ namespace RoyalAves.EditorTools
         {
             // The asset database is not ready while the editor is still loading.
             EditorApplication.delayCall += Apply;
+            EditorApplication.playModeStateChanged += OnPlayState;
+        }
+
+        // "Test level" do editor de fases (Sweet Sugar > Level editor) marca a fase em OpenLevelTest e dá Play com a cena
+        // do jogo aberta: esse Play tem que começar na própria cena, direto na fase, e não na tela inicial.
+        static void OnPlayState(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.ExitingEditMode)
+            {
+                if (Enabled && PlayerPrefs.GetInt("OpenLevelTest") > 0 && EditorSceneManager.GetActiveScene().path != TitleScene)
+                    EditorSceneManager.playModeStartScene = null;
+            }
+            else if (state == PlayModeStateChange.EnteredEditMode)
+                Apply();
         }
 
         static void Apply()

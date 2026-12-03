@@ -28,7 +28,7 @@ namespace RoyalAves.EditorTools
    lensMaterial.mainTexture=signal.texture;EditorUtility.SetDirty(lensMaterial);
    Edit("Assets/SweetSugar/Resources/Blocks/SolidBlock.prefab",root=>
    {
-    foreach(var layer in root.GetComponentsInChildren<ParcelStackLayer>(true)){Style(layer.gameObject);layer.visualScale=Vector2.one;layer.visualOffset=Vector2.zero;layer.GetComponent<SpriteRenderer>().sprite=crate[layer.remainingLayers-1];}
+    foreach(var layer in root.GetComponentsInChildren<ParcelStackLayer>(true)){if(RoyalAves.Effects.BoxBreakEffect.Handles(layer.GetComponent<SpriteRenderer>()))continue;Style(layer.gameObject);layer.visualScale=Vector2.one;layer.visualOffset=Vector2.zero;layer.GetComponent<SpriteRenderer>().sprite=crate[layer.remainingLayers-1];}
    });
    EditFamily("EnchantedStone",EnchantedStoneLaboratory.PrefabPath,root=>root.GetComponent<SpriteRenderer>().sprite=rune);
    EditFamily("Inkwell",InkwellLaboratory.PrefabPath,root=>{root.GetComponent<SpriteRenderer>().sprite=ink[0];root.GetComponent<InkwellCell>().stages=ink;});

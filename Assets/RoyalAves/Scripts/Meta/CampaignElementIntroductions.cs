@@ -52,6 +52,7 @@ namespace RoyalAves.Meta
             var visual=cubby!=null?cubby.visualPrefab:machine!=null?machine.visualPrefab:null;
             if(visual!=null){var a=visual.GetComponent<MailCubbyAnimation>();if(a!=null&&a.cabinet!=null)return a.cabinet.sprite;}
             var bag=prefab.GetComponent<BagOpeningStation>();
+            if(bag!=null&&bag.hat!=null)return bag.hat;
             if(bag!=null&&bag.frames!=null&&bag.frames.Length>0)return bag.frames[0];
             var potions=prefab.GetComponent<RouteCentralCell>();if(potions!=null&&potions.artwork!=null)return potions.artwork;
             return prefab.GetComponentsInChildren<SpriteRenderer>(true).Where(r=>r.sprite!=null).Select(r=>r.sprite).FirstOrDefault();

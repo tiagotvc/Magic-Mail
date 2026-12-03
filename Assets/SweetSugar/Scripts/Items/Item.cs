@@ -44,7 +44,9 @@ namespace SweetSugar.Scripts.Items
         MARMALADE = 2,
         TimeBomb = 8,
         FLYING_LETTER = 9,
-        MAILBAG = 10
+        MAILBAG = 10,
+        // Correio Mágico: o Cross-X é uma peça própria (nasce do L); as listradas voltaram a ser o line cleaner.
+        CROSS_X = 11
     }
 
     /// <summary>
@@ -198,8 +200,15 @@ namespace SweetSugar.Scripts.Items
         public static Item usedItem;
         public static Item usedItemSecond;
 
+#if UNITY_EDITOR
+        // Diagnóstico (só no editor): quando a peça nasceu, para achar power-ups que disparam sozinhos.
+        [global::System.NonSerialized] public float bornAt;
+#endif
         protected virtual void OnEnable()
         {
+#if UNITY_EDITOR
+            bornAt = Time.time;
+#endif
             if (powerUpFormationMatch || fallingDebrisVisual) HideSprites(false);
             fallingDebrisVisual = false;
             powerUpFormationMatch = false;
@@ -419,7 +428,7 @@ namespace SweetSugar.Scripts.Items
         //animation event "Appear"
         public void SetAppeared()
         {
-            if (currentType == ItemsTypes.PACKAGE || currentType == ItemsTypes.MULTICOLOR || currentType == ItemsTypes.VERTICAL_STRIPED || currentType == ItemsTypes.HORIZONTAL_STRIPED || currentType == ItemsTypes.MARMALADE)
+            if (currentType == ItemsTypes.PACKAGE || currentType == ItemsTypes.MULTICOLOR || currentType == ItemsTypes.VERTICAL_STRIPED || currentType == ItemsTypes.HORIZONTAL_STRIPED || currentType == ItemsTypes.CROSS_X || currentType == ItemsTypes.MARMALADE)
                 anim.SetBool("package_idle", true);
         }
         //animation event "Disappear"
@@ -521,6 +530,7 @@ namespace SweetSugar.Scripts.Items
             {
                 Square[] backupSquares = { square, neighborSquare };
                 Item[] switchingItems = { this, switchItem };
+                SoundBase.PlayPieceSwap();
                 var backMove = false;
                 neighborSquare.Item = this;
                 square.Item = switchItem;
@@ -1252,7 +1262,7 @@ namespace SweetSugar.Scripts.Items
 
         public static bool IsPlayerPowerUpType(ItemsTypes type) => type == ItemsTypes.MARMALADE ||
             type == ItemsTypes.PACKAGE || type == ItemsTypes.HORIZONTAL_STRIPED ||
-            type == ItemsTypes.VERTICAL_STRIPED || type == ItemsTypes.MULTICOLOR;
+            type == ItemsTypes.VERTICAL_STRIPED || type == ItemsTypes.CROSS_X || type == ItemsTypes.MULTICOLOR;
 
         public void ActivateFromSwap()
         {
@@ -1314,6 +1324,11 @@ namespace SweetSugar.Scripts.Items
             if (currentType == ItemsTypes.INGREDIENT && square.nextSquare != null) return;
 
             if (destroying) return;
+#if UNITY_EDITOR
+            // [AutoAtivação] power-up destruído logo depois de nascer sem o jogador tocar nele: registra quem disparou.
+            if (!playerActivated && IsPlayerPowerUpType(currentType) && Time.time - bornAt < 1.5f)
+                Debug.LogWarning($"[AutoAtivação] {currentType} em ({square?.col},{square?.row}) {Time.time - bornAt:0.00}s depois de nascer; atingido por {(explodedItem != null ? explodedItem.currentType + " em (" + explodedItem.square?.col + "," + explodedItem.square?.row + ")" : "nenhum power-up (match ou bloco)")}; needFall={needFall} falling={falling} combo={combinationID} justCreated={JustCreatedItem} cor={color}\n{UnityEngine.StackTraceUtility.ExtractStackTrace()}");
+#endif
             if (this == null) return;
             RestoreBoardScale();
             destroying = true;
@@ -1335,7 +1350,7 @@ namespace SweetSugar.Scripts.Items
             if (explodedItem != null)
                 switchItem = explodedItem;
             // Rockets play their own launch cue in ItemStriped; do not add a match-break cue on activation.
-            if (currentType != ItemsTypes.HORIZONTAL_STRIPED && currentType != ItemsTypes.VERTICAL_STRIPED)
+            if (currentType != ItemsTypes.HORIZONTAL_STRIPED && currentType != ItemsTypes.VERTICAL_STRIPED && currentType != ItemsTypes.CROSS_X)
                 SoundBase.Instance?.PlayOneShot(SoundBase.Instance?.destroy[Random.Range(0, SoundBase.Instance.destroy.Length)]);
             if ((explEffect || globalExplEffect) && currentType != ItemsTypes.PACKAGE)
             {

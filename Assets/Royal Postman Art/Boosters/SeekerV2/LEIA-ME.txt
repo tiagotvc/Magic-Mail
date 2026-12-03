@@ -1,0 +1,22 @@
+ROYAL MAGIC — PIÃO ARCANO / ASSETS DE ANIMAÇÃO
+
+peao_asset_base.png
+  Asset original, sempre idêntico, RGBA 640x640, sem alterações de forma, inclinação ou textura.
+
+slow_frames/vfx_00.png ... vfx_11.png
+  Camada de VFX (PNG RGBA 640x640) para a pequena rotação ao chegar.
+  12 frames, 95 ms/frame, total 1,14 s.
+
+fast_frames/vfx_00.png ... vfx_07.png
+  Camada de VFX (PNG RGBA 640x640) para ativação rápida, com blur direcional das estrelas.
+  8 frames, 52 ms/frame, total 0,416 s.
+
+vfx_slow_spritesheet.png / vfx_fast_spritesheet.png
+  Sheets SOMENTE dos VFX, grade 4 colunas, sem alterar o asset.
+
+preview_slow.gif / preview_fast.gif
+  Prévias compostas. O pião é o mesmo PNG em todos os frames.
+
+USO: desenhar peao_asset_base.png uma vez e compor o frame VFX correspondente por cima.
+Para rotação física real dos detalhes, animar as estrelas por UV/mesh separada no motor do jogo.
+Os VFX fornecidos são blur e trilhas luminosas e não simulam rotação geométrica real.

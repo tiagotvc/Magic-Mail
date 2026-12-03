@@ -897,7 +897,7 @@ namespace SweetSugar.Scripts.Core
 
 #if UNITY_EDITOR
             // Keep the stone bench open so the last debris finishes falling; no campaign result/reward.
-            if ((win || lose) && (RoyalAves.Gameplay.PostalTapeLaboratory.IsActive || RoyalAves.Gameplay.SortingSignalLaboratory.IsActive || RoyalAves.Gameplay.InkwellLaboratory.IsActive || RoyalAves.Gameplay.ExplosivePackageLaboratory.IsActive || RoyalAves.Gameplay.EnchantedStoneLaboratory.IsActive || RoyalAves.Gameplay.LightBallLaboratory.IsActive)) return;
+            if ((win || lose) && (RoyalAves.Gameplay.Playground.NoEnd || RoyalAves.Gameplay.PostalTapeLaboratory.IsActive || RoyalAves.Gameplay.SortingSignalLaboratory.IsActive || RoyalAves.Gameplay.InkwellLaboratory.IsActive || RoyalAves.Gameplay.ExplosivePackageLaboratory.IsActive || RoyalAves.Gameplay.EnchantedStoneLaboratory.IsActive || RoyalAves.Gameplay.LightBallLaboratory.IsActive)) return;
             if ((win || lose) && (RoyalAves.Gameplay.MailbagLaboratory.IsActive || RoyalAves.Gameplay.RouteCentralLaboratory.IsActive || RoyalAves.Gameplay.FlyingLetterLaboratory.IsActive || RoyalAves.Gameplay.ParcelStackLaboratory.IsActive || RoyalAves.Gameplay.InkLaboratory.IsActive || RoyalAves.Gameplay.MailCubbyLaboratory.IsActive || RoyalAves.Gameplay.FrankingMachineLaboratory.IsActive))
             {
                 Debug.Log(win ? "[Correio Mágico] Laboratório concluído: todas as camadas removidas." : "[Correio Mágico] Laboratório encerrado: jogadas esgotadas.");
@@ -1090,7 +1090,7 @@ namespace SweetSugar.Scripts.Core
                     !candidate.destroying && !candidate.falling && !candidate.IsMulticolorReserved &&
                     candidate.square != null && !candidate.square.IsItemLocked &&
                     (candidate.currentType == ItemsTypes.HORIZONTAL_STRIPED ||
-                     candidate.currentType == ItemsTypes.VERTICAL_STRIPED || candidate.currentType == ItemsTypes.PACKAGE ||
+                     candidate.currentType == ItemsTypes.VERTICAL_STRIPED || candidate.currentType == ItemsTypes.CROSS_X || candidate.currentType == ItemsTypes.PACKAGE ||
                      candidate.currentType == ItemsTypes.SPIRAL || candidate.currentType == ItemsTypes.MULTICOLOR ||
                      candidate.currentType == ItemsTypes.MARMALADE));
                 if (item == null)
@@ -1354,7 +1354,7 @@ namespace SweetSugar.Scripts.Core
         void ActivateTappedBonus(Item item)
         {
             var type = item.currentType;
-            var isBonus = type == ItemsTypes.HORIZONTAL_STRIPED || type == ItemsTypes.VERTICAL_STRIPED ||
+            var isBonus = type == ItemsTypes.HORIZONTAL_STRIPED || type == ItemsTypes.VERTICAL_STRIPED || type == ItemsTypes.CROSS_X ||
                           type == ItemsTypes.PACKAGE || type == ItemsTypes.MULTICOLOR || type == ItemsTypes.MARMALADE;
             if (!isBonus || item.square == null || item.square.IsItemLocked || gameStatus != GameState.Playing || DragBlocked || findMatchesStarted || item.destroying || item.falling)
                 return;
@@ -1881,6 +1881,25 @@ namespace SweetSugar.Scripts.Core
             var itemsAtCell = squares.ToDictionary(sq => sq, sq => sq.Item);
             // Correio Magico: a flecha atravessa a linha (sempre horizontal) com aura, cauda e espiral magicas; cada peca
             // estoura quando a ponta passa, com a mesma destruicao de sempre (ativa bombas, foguetes etc. da linha).
+            // Rompe Tormenta (machado de luz): substitui a flecha. Sem a arte dele, segue para a flecha antiga logo abaixo.
+            if (horizontal)
+            {
+                var ordered = squares.OrderBy(sq => sq.transform.position.x).ToList();
+                var axeWait = PowerUpVfx.PlayStormAxe(ordered.Select(sq => sq.transform.position).ToList(),
+                    ordered.Select(sq => sq.Item != null ? PieceColors.Of(sq.Item) : Color.clear).ToList(), index =>
+                {
+                    var sq = ordered[index];
+                    if (sq.type == SquareTypes.JellyBlock) levelData.GetTargetObject().CheckSquares(new[] { sq });
+                    if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
+                    sq.DestroyBlock();
+                });
+                if (axeWait > 0f)
+                {
+                    ActivatedBoost = null;
+                    StartCoroutine(FindMatchDelay(axeWait));
+                    return;
+                }
+            }
             if (horizontal && RoyalAves.Effects.ArrowFlightEffect.IsAvailable)
             {
                 var arrowWait = RoyalAves.Effects.ArrowFlightEffect.Play(squares.ToList(), sq =>
@@ -1914,7 +1933,16 @@ namespace SweetSugar.Scripts.Core
             var squares = GetColumnSquare(target.square.col).Where(s =>
                 barriers.CanReach(target.square.col, field.fieldData.maxRows, s.col, s.row)).ToList();
             var itemsAtCell = squares.ToDictionary(sq => sq, sq => sq.Item);
-            var wait = CannonFireEffect.Play(squares, sq =>
+            // Cajado Arcano (coluna de magia): substitui o canhão. Sem a arte dele, o canhão antigo.
+            var ordered = squares.OrderBy(sq => sq.transform.position.y).ToList();
+            var wait = PowerUpVfx.PlayArcaneStaff(ordered.Select(sq => sq.transform.position).ToList(),
+                ordered.Select(sq => sq.Item != null ? PieceColors.Of(sq.Item) : Color.clear).ToList(), index =>
+            {
+                var sq = ordered[index];
+                if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
+                sq.DestroyBlock();
+            });
+            if (wait <= 0f) wait = CannonFireEffect.Play(squares, sq =>
             {
                 if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
                 sq.DestroyBlock();
@@ -1938,12 +1966,15 @@ namespace SweetSugar.Scripts.Core
             // peça em vez de em cima dela - sobre a própria peça, o golpe pra direita não lia bem. Numa peça da
             // última coluna isso nasce fora do tabuleiro, o que não tem problema (a arte só precisa alcançar a peça).
             var hammerPos = target.transform.position + Vector3.left * squareWidth;
-            var wait = HammerSmashEffect.Play(hammerPos, () =>
+            void Smash()
             {
                 SoundBase.Instance.PlayOneShot(SoundBase.Instance.destroyPackage);
                 if (spreadTarget) square.SetType(SquareTypes.JellyBlock, 1, SquareTypes.NONE, 1);
                 if (square.Item != null) square.Item.DestroyItem(true);
-            });
+            }
+            // Martelo do Trovão (martelo eletrificado, raio do céu, rachadura na casa); sem a arte dele, o martelo antigo.
+            var wait = PowerUpVfx.PlayThor(target.transform.position, PieceColors.Of(target), Smash);
+            if (wait <= 0f) wait = HammerSmashEffect.Play(hammerPos, Smash);
             ActivatedBoost = null;
             StartCoroutine(FindMatchDelay(wait));
         }
@@ -2023,7 +2054,8 @@ namespace SweetSugar.Scripts.Core
                 shuffled[i].Item = items[i];
             }
 
-            if (hat != null) yield return HatRecolorCor(items);
+            // A Ferradura Magnética só embaralha: o cajado que trocava cores era do Chapéu de Mago.
+            if (hat != null && !hat.IsMagnet) yield return HatRecolorCor(items);
 
             DragBlocked = false;
             StartCoroutine(FindMatchDelay());

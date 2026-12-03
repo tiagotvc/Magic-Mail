@@ -14,6 +14,11 @@ namespace RoyalAves.Gameplay
     public sealed class BagOpeningStation : MonoBehaviour
     {
         public Sprite[] frames;
+        [Tooltip("Chapéu de mágico: quando preenchido, substitui a bolsa (imagem única, com magia saindo o tempo todo).")]
+        public Sprite hat;
+        MagicHatAura aura;
+        static Material hatMaterial;
+        Sprite Rest => hat != null ? hat : frames[0];
         public Sprite[] scrollFrames;
         TargetCounter deliveryTarget;
         LevelManager manager;
@@ -50,20 +55,29 @@ namespace RoyalAves.Gameplay
             body.sortingLayerName = RoyalAves.Effects.PowerUpEffectOrder.SortingLayer;
             body.sortingOrder = 20;
             body.color = Color.white;
-            body.sprite = frames[0];
+            body.sprite = Rest;
+            if (hat != null)
+            {
+                // Arte pronta: sem o material de relevo feito para a bolsa.
+                if (hatMaterial == null) hatMaterial = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
+                body.sharedMaterial = hatMaterial;
+            }
             var neighbor = cell.field.GetSquare(cell.col+1,cell.row) ?? cell.field.GetSquare(cell.col-1,cell.row);
             float width = neighbor != null ? Vector3.Distance(cell.transform.position,neighbor.transform.position) : 1;
             var vertical = cell.field.GetSquare(cell.col,cell.row+1) ?? cell.field.GetSquare(cell.col,cell.row-1);
             float height = vertical != null ? Vector3.Distance(cell.transform.position,vertical.transform.position) : width;
             var parentScale = transform.parent.lossyScale;
-            float scale = width * .88f / frames[0].bounds.size.x;
+            float scale = width * .88f / Rest.bounds.size.x;
             transform.localScale = new Vector3(scale / Mathf.Abs(parentScale.x),scale / Mathf.Abs(parentScale.y),1);
             var position = transform.localPosition;
             position.x = 0;
             position.y = -height * .43f / Mathf.Abs(parentScale.y);
+            // A base do chapéu fica no mesmo chão da bolsa, qualquer que seja o pivô da imagem.
+            if (hat != null) position.y = (-height * .43f - hat.bounds.min.y * scale) / Mathf.Abs(parentScale.y);
             transform.localPosition = position;
             restingScale=transform.localScale;
             restingRotation=transform.localRotation;
+            if (hat != null) aura = MagicHatAura.Attach(body);
         }
 
         public void HandleHit(Square origin)
@@ -80,7 +94,7 @@ namespace RoyalAves.Gameplay
             if (PlayOpening(true))
             {
                 if(id!=-1)matches.Add(id);
-                if(origin!=cell)PlayImpact(origin.col<=cell.col?-1f:1f);
+                if(origin!=cell||hat!=null)PlayImpact(origin.col<=cell.col?-1f:1f);
             }
         }
 
@@ -118,7 +132,7 @@ namespace RoyalAves.Gameplay
         public bool PlayOpening(bool count = true)
         {
             if (IsAnimating || body == null) return false;
-            if (frames == null || frames.Length != 16 || frames.Any(s => s == null) ||
+            if ((hat == null && (frames == null || frames.Length != 16 || frames.Any(s => s == null))) ||
                 scrollFrames == null || scrollFrames.Length != 16 || scrollFrames.Any(s => s == null))
             {
                 Debug.LogWarning("Bolsa sem sprites completos. Reprepare o laboratorio da bolsa do carteiro.",this);
@@ -144,8 +158,9 @@ namespace RoyalAves.Gameplay
         {
             const float emergenceDuration = .12f;
             const float flightDuration = .6f;
-            var mouth = body.bounds.center + Vector3.up * body.bounds.size.y * .2f;
-            float width = frames[0].bounds.size.x * Mathf.Abs(transform.lossyScale.x);
+            var mouth = body.bounds.center + Vector3.up * body.bounds.size.y * (hat != null ? MagicHatAura.MouthHeight : .2f);
+            float width = Rest.bounds.size.x * Mathf.Abs(transform.lossyScale.x);
+            if (aura != null) aura.Burst();
             scroll = new GameObject("CollectibleScroll");
             var visual = scroll.AddComponent<SpriteRenderer>();
             if(Soft3DElementStyle.Has(this))visual.sharedMaterial=Resources.Load<Material>("Soft3D/Sprite_scroll-opening");
@@ -256,6 +271,12 @@ namespace RoyalAves.Gameplay
         IEnumerator Animate()
         {
             const float durationScale = .9f / 1.73f;
+            if(hat!=null)
+            {
+                // Chapéu: sem quadros de abertura; o item sai da boca com um sopro de magia.
+                StartCoroutine(Deliver());while(!delivered)yield return null;
+                Release();if(manager!=null&&manager.levelData==data)manager.CheckWinLose();yield break;
+            }
             if(Soft3DElementStyle.Has(this))
             {
                 for(int i=0;i<=7;i++){body.sprite=frames[i];yield return new WaitForSeconds(durationScale/(framesPerSecond*Mathf.Max(.25f,PlaybackSpeed)));}
@@ -282,7 +303,7 @@ namespace RoyalAves.Gameplay
             if(manager != null && manager.levelData == data) manager.CheckWinLose();
         }
 
-        void OnDisable() {StopAllCoroutines();impact=null;RestoreImpact();Release(); if(body != null && frames.Length>0) body.sprite=frames[0];}
+        void OnDisable() {StopAllCoroutines();impact=null;RestoreImpact();Release(); if(body != null && (hat != null || frames.Length>0)) body.sprite=Rest;}
     }
 }
 

@@ -13,6 +13,7 @@ namespace RoyalAves.Gameplay
     [RequireComponent(typeof(Square), typeof(SpriteRenderer))]
     public sealed class ParcelStackLayer : MonoBehaviour
     {
+        // 1 = só a caixa, 2 = caixa + a tábua de baixo, 3 = as duas tábuas.
         public const int MaxLayers = 3;
         [Range(1, MaxLayers)] public int remainingLayers = 1;
         [HideInInspector] public Vector2 visualScale = Vector2.one;

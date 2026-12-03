@@ -144,6 +144,7 @@ namespace RoyalAves.Save
             InitScript.RestLifeTimer = PlayerPrefs.GetFloat("RestLifeTimer");
             InitScript.DateOfExit = PlayerPrefs.GetString("DateOfExit", "");
             RoyalAves.Meta.MetaProgress.InvalidateCache();
+            RoyalAves.Guilds.GuildService.InvalidateCache();
             RoyalAves.Meta.PetsProgress.InvalidateCache();
             RoyalAves.Meta.PostalEvents.InvalidateCache();
         }

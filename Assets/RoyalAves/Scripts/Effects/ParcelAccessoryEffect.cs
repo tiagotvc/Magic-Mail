@@ -7,6 +7,7 @@ namespace RoyalAves.Effects
     {
         public static void Play(SpriteRenderer source, int oldState)
         {
+            if (BoxBreakEffect.Handles(source)) { BoxBreakEffect.Plank(source, oldState); return; }      // caixa roxa
             if(Soft3DElementStyle.Has(source))
             {
                 Soft3DElementEffect.Plank(source,oldState);

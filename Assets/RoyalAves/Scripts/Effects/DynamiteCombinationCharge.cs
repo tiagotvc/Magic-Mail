@@ -5,7 +5,8 @@ using SweetSugar.Scripts.Items;
 
 namespace RoyalAves.Effects
 {
-    // Reuses the actual sprites and burning rope for the rocket/package merge.
+    // Bomba + Cross-X, logo depois do redemoinho da junção: os dois dão um estalo de tamanho e somem, e a explosão sai
+    // em seguida (antes um entrava no outro e a bomba crescia devagar, com o pavio da arte antiga queimando).
     public sealed class DynamiteCombinationCharge : IDisposable
     {
         readonly SpriteRenderer[] views;
@@ -14,6 +15,7 @@ namespace RoyalAves.Effects
         readonly Item[] items;
         readonly bool[] animators;
         DynamiteFuseEffect fuse;
+        const float Seconds=.07f;
         public DynamiteCombinationCharge(Item package,Item partner)
         {
             items=new[]{package,partner};views=new[]{package.GetSpriteRenderer(),partner.GetSpriteRenderer()};
@@ -24,23 +26,15 @@ namespace RoyalAves.Effects
                 orders[i]=v.sortingOrder;layers[i]=v.sortingLayerID;
                 v.sortingLayerName=PowerUpEffectOrder.SortingLayer;v.sortingOrder=PowerUpEffectOrder.Value+8-i;
                 if(items[i].anim!=null){animators[i]=items[i].anim.enabled;items[i].anim.enabled=false;}
+                v.enabled=false;
             }
-            fuse=DynamiteFuseEffect.Attach(views[0],.70f,package.GetSpriteRenderers());
         }
         public IEnumerator Play()
         {
-            for(float time=0;time<.70f;time+=Time.deltaTime)
-            {
-                if(views[0]==null || views[1]==null)yield break;
-                float t=Mathf.Clamp01(time/.70f);
-                float pull=Mathf.SmoothStep(0,1,Mathf.Clamp01(t/.55f));
-                views[1].transform.position=Vector3.Lerp(positions[1],views[0].transform.position,pull);
-                views[1].transform.localScale=scales[1]*Mathf.Lerp(1,.12f,pull);
-                views[0].transform.localScale=scales[0]*(1+.55f*Mathf.SmoothStep(0,1,t));
-                yield return null;
-            }
+            // sem espera nem crescimento: os mísseis saem no mesmo quadro em que o giro termina
             foreach(var item in items)if(item!=null)item.HideSprites(true);
             if(fuse!=null){fuse.gameObject.SetActive(false);UnityEngine.Object.Destroy(fuse.gameObject);}
+            yield break;
         }
         public void Dispose()
         {

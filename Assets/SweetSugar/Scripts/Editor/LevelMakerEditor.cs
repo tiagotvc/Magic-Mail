@@ -3183,12 +3183,18 @@ namespace SweetSugar.Scripts.Editor
                     }
 
                     blockTexturesArray = blockTextures.ToList();
+                    // Como no jogo: uma casa tomada por um bloqueador (caixa, bolsa, armário...) não tem peça dentro, e as
+                    // casas de um armário 2x2 completo não mostram o armarinho individual (o armário inteiro é desenhado depois).
+                    bool occupied = SquareUtils.OccupiesCell(squareBlock);
+                    if (RoyalAves.EditorTools.CubbyEditorPreview.InGroup(GetField(), col, row))
+                        blockTexturesArray.RemoveAll(t => t != null && t.Texture2D != null && t.Texture2D.name.StartsWith("MM_cubby"));
                     if (section == 0 || section == 1 || section == 5)
                     {
                         if (squareBlock.block != SquareTypes.NONE)
                         {
                             //                        imageButton = squareBlock.item?.Texture;
-                            if (!squareBlock.startWithoutItem && squareBlock.item != null && squareBlock.item.Item != null &&
+                            if (occupied) { }
+                            else if (!squareBlock.startWithoutItem && squareBlock.item != null && squareBlock.item.Item != null &&
                                 squareBlock.item?.ItemType != ItemsTypes.INGREDIENT)
                             {
                                 blockTexturesArray.Add(new Texture2DSize(StarterPieceTexture(squareBlock.item),
@@ -3346,11 +3352,15 @@ namespace SweetSugar.Scripts.Editor
             GUILayout.EndVertical();
             if (section != 2 && section != 3 && section != 4)
             {
-                var orderedEnumerable = rects.OrderBy(i => i.square.order);
+                // Como no jogo: o fundo da casa fica embaixo, a grama (piso) logo acima dele e sob as peças e os bloqueadores.
+                var emptyTexture = SquareUtils.GetSquareTexture(SquareTypes.EmptySquare).Texture2D;
+                var orderedEnumerable = rects.OrderBy(i => i.square.Texture2D == emptyTexture ? -1f : IsGrassTexture(i.square.Texture2D) ? -0.5f : i.square.order);
                 foreach (var rectTexture in orderedEnumerable)
                 {
                     DrawTexture(rectTexture.square, rectTexture.rect);
                 }
+                // Escaninho: um armário só por bloco de 2x2 casas, completo e animado, como no jogo.
+                RoyalAves.EditorTools.CubbyEditorPreview.Draw(GetField());
             }
 
             SetupArrows();
@@ -3421,6 +3431,8 @@ namespace SweetSugar.Scripts.Editor
         
         private FieldData GetField() => levelData.GetField(subLevelNumber - 1);
 
+        static bool IsGrassTexture(Texture2D texture) => texture != null && (texture.name == "grass" || texture.name == "grass-sparse");
+
         private void DrawTexture(Texture2DSize texture2DSize, Rect lastRect)
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -3432,6 +3444,24 @@ namespace SweetSugar.Scripts.Editor
                 var origin = lastRect.position + (Vector2.one * 4f + texture2DSize.offset) * zoom;
                 var rect = new Rect(origin.x, origin.y, texture2DSize.size.x * bodyPixels * texture2DSize
                         .sizeMod.x, texture2DSize.size.y * bodyPixels * texture2DSize.sizeMod.y);
+                // Caixa roxa: desenhada na proporção que tem no jogo (ocupa quase a casa inteira, maior que as peças),
+                // centrada na casa. As outras peças seguem no tamanho padrão do editor (80% da casa).
+                if (IsGrassTexture(texture2D))
+                {
+                    // Grama: é piso, cobre a casa inteira e emenda com as vizinhas. A arte tem ~4% de margem transparente
+                    // em volta, recortada aqui (o jogo faz o mesmo em GrassOrganicBorder).
+                    float cellSide = 50f * zoom;
+                    var cellCenter = lastRect.position + Vector2.one * (4f + 20f) * zoom;
+                    UnityEngine.GUI.DrawTextureWithTexCoords(new Rect(cellCenter.x - cellSide * 0.5f, cellCenter.y - cellSide * 0.5f, cellSide, cellSide),
+                        texture2D, new Rect(0.04f, 0.045f, 0.92f, 0.91f), true);
+                    return;
+                }
+                if (texture2D.name.StartsWith("box_state"))
+                {
+                    float side = 50f * zoom * RoyalAves.EditorTools.BoxBlockerTools.CellFill;
+                    var center = lastRect.position + Vector2.one * (4f + 20f) * zoom;
+                    rect = new Rect(center.x - side * 0.5f, center.y - side * 0.5f, side, side);
+                }
                 if (texture2DSize.size.magnitude >= 2 && texture2DSize.rotate && texture2D.width < 2048)
                 {
                     rect = new Rect(origin.x, origin.y, texture2DSize.size.y * bodyPixels,

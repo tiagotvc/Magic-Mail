@@ -93,7 +93,7 @@ namespace RoyalAves.EditorTools
             {
                 if (!EditorApplication.isPlaying || !ParcelStackLaboratory.IsActive || LevelManager.THIS?.field == null) return;
                 var manager = LevelManager.THIS;
-                var positions = new[] { new Vector2Int(1, 2), new Vector2Int(3, 2), new Vector2Int(1, 4) };
+                var positions = new[] { new Vector2Int(1, 2), new Vector2Int(3, 2), new Vector2Int(1, 4), new Vector2Int(3, 4) };
                 var states = positions.Select(position => manager.field.GetSquare(position.x, position.y)?.GetSubSquare()?.GetComponent<ParcelStackLayer>()?.remainingLayers ?? 0);
                 int effects = UnityEngine.Object.FindObjectsByType<RoyalAves.Effects.ParcelTearEffect>(FindObjectsSortMode.None).Length;
                 File.Delete(RequestPath);
@@ -288,7 +288,7 @@ namespace RoyalAves.EditorTools
             return list;
         }
 
-        static void UpdateTargetArt(Sprite[] art)
+        internal static void UpdateTargetArt(Sprite[] art)
         {
             var config = Resources.Load<TargetEditorScriptable>("Levels/TargetEditorScriptable");
             int type = config.targets.FindIndex(target => target.name == "SolidBlock");

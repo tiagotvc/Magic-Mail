@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Level_3
   m_EditorClassIdentifier: 
   levelData:
+    difficulty: 0
     SpawnerExits: 0
     levelNum: 3
     fields:
@@ -21,12 +22,7 @@ MonoBehaviour:
       noRegenLevel: 0
       scrollLevel: 0
       levelSquares:
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -40,10 +36,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 3
+          y: 1267
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -55,12 +51,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -74,10 +65,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 56
+          y: 1267
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -108,10 +99,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 109
+          y: 1267
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -142,10 +133,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 162
+          y: 1267
+          width: 50
+          height: 50
         item:
           Color: 1
           ItemType: 0
@@ -176,10 +167,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 215
+          y: 1267
+          width: 50
+          height: 50
         item:
           Color: 3
           ItemType: 0
@@ -191,12 +182,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -210,10 +196,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 268
+          y: 1267
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -225,12 +211,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -244,10 +225,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 321
+          y: 1267
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -259,12 +240,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -278,10 +254,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 3
+          y: 1319
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -312,10 +288,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 56
+          y: 1319
+          width: 50
+          height: 50
         item:
           Color: 4
           ItemType: 0
@@ -346,10 +322,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 109
+          y: 1319
+          width: 50
+          height: 50
         item:
           Color: 1
           ItemType: 0
@@ -380,10 +356,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 162
+          y: 1319
+          width: 50
+          height: 50
         item:
           Color: 3
           ItemType: 0
@@ -414,10 +390,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 215
+          y: 1319
+          width: 50
+          height: 50
         item:
           Color: 1
           ItemType: 0
@@ -448,10 +424,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 268
+          y: 1319
+          width: 50
+          height: 50
         item:
           Color: 4
           ItemType: 0
@@ -463,12 +439,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -482,10 +453,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 321
+          y: 1319
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -516,10 +487,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 3
+          y: 1371
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -550,10 +521,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 56
+          y: 1371
+          width: 50
+          height: 50
         item:
           Color: 3
           ItemType: 0
@@ -584,10 +555,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 109
+          y: 1371
+          width: 50
+          height: 50
         item:
           Color: 4
           ItemType: 0
@@ -618,10 +589,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 162
+          y: 1371
+          width: 50
+          height: 50
         item:
           Color: 1
           ItemType: 0
@@ -652,10 +623,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 215
+          y: 1371
+          width: 50
+          height: 50
         item:
           Color: 4
           ItemType: 0
@@ -686,10 +657,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 268
+          y: 1371
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -720,10 +691,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 321
+          y: 1371
+          width: 50
+          height: 50
         item:
           Color: 1
           ItemType: 0
@@ -754,10 +725,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 3
+          y: 1423
+          width: 50
+          height: 50
         item:
           Color: 4
           ItemType: 0
@@ -788,10 +759,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 56
+          y: 1423
+          width: 50
+          height: 50
         item:
           Color: 3
           ItemType: 0
@@ -822,10 +793,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 109
+          y: 1423
+          width: 50
+          height: 50
         item:
           Color: 3
           ItemType: 0
@@ -856,10 +827,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 162
+          y: 1423
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -890,10 +861,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 215
+          y: 1423
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -924,10 +895,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 268
+          y: 1423
+          width: 50
+          height: 50
         item:
           Color: 1
           ItemType: 0
@@ -958,10 +929,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 321
+          y: 1423
+          width: 50
+          height: 50
         item:
           Color: 3
           ItemType: 0
@@ -992,10 +963,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 3
+          y: 1475
+          width: 50
+          height: 50
         item:
           Color: 1
           ItemType: 0
@@ -1026,10 +997,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 56
+          y: 1475
+          width: 50
+          height: 50
         item:
           Color: 4
           ItemType: 0
@@ -1060,10 +1031,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 109
+          y: 1475
+          width: 50
+          height: 50
         item:
           Color: 3
           ItemType: 0
@@ -1094,10 +1065,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 162
+          y: 1475
+          width: 50
+          height: 50
         item:
           Color: 4
           ItemType: 0
@@ -1128,10 +1099,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 215
+          y: 1475
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 3
@@ -1162,10 +1133,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 268
+          y: 1475
+          width: 50
+          height: 50
         item:
           Color: 4
           ItemType: 0
@@ -1196,10 +1167,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 321
+          y: 1475
+          width: 50
+          height: 50
         item:
           Color: 3
           ItemType: 0
@@ -1211,12 +1182,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -1230,10 +1196,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 3
+          y: 1527
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1269,10 +1235,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 56
+          y: 1527
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1308,10 +1274,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 109
+          y: 1527
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1347,10 +1313,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 162
+          y: 1527
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1386,10 +1352,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 215
+          y: 1527
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1425,10 +1391,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 268
+          y: 1527
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1440,12 +1406,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -1459,10 +1420,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 321
+          y: 1527
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1474,12 +1435,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -1493,10 +1449,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 3
+          y: 1579
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1508,12 +1464,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -1527,10 +1478,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 56
+          y: 1579
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1566,10 +1517,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 109
+          y: 1579
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1605,10 +1556,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 162
+          y: 1579
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1644,10 +1595,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 215
+          y: 1579
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1659,12 +1610,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -1678,10 +1624,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 268
+          y: 1579
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1693,12 +1639,7 @@ MonoBehaviour:
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 0
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+      - blocks: []
         spawners: []
         block: 0
         blockLayer: 1
@@ -1712,10 +1653,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 0
-          y: 0
-          width: 0
-          height: 0
+          x: 321
+          y: 1579
+          width: 50
+          height: 50
         item:
           Color: 0
           ItemType: 0
@@ -1747,8 +1688,12 @@ MonoBehaviour:
         array:
         - sprites:
             array:
-            - icon: {fileID: 21300000, guid: 12be7e4f56084bf4ea2297114001439a, type: 2}
+            - icon: {fileID: 21300000, guid: e425f85188ef1214a8b73ba964816d83, type: 3}
               uiSprite: 1
+            - icon: {fileID: 21300000, guid: d9be386e74a571b4b856c2a43bbb8062, type: 3}
+              uiSprite: 0
+            - icon: {fileID: 21300000, guid: 9c0a05889f451aa42b91a708acca3040, type: 3}
+              uiSprite: 0
       prefabs:
       - {fileID: 1793582136509744, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
     limitType: 0
@@ -1763,8 +1708,8 @@ MonoBehaviour:
     currentSublevelIndex: 0
     subTargetsContainers:
     - targetPrefab: {fileID: 1667342636537358, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
-      count: 0
-      preCount: 0
+      count: 8
+      preCount: 8
       extraObject: {fileID: 0}
     - targetPrefab: {fileID: 1880170683520274, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
       count: 0

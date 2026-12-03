@@ -33,7 +33,54 @@ namespace RoyalAves.Meta
             [TextArea(2, 4)] public string instructionPt;
             [TextArea(2, 4)] public string instructionEn;
 
+            [Header("Dica animada no tabuleiro (como destruir o obstáculo)")]
+            [Tooltip("Auto: escolhe pelo tipo do obstáculo. MatchBeside: combinação ao lado dele. MatchOver: combinação em cima dele. Off: sem dica.")]
+            public HintKind hintKind = HintKind.Auto;
+            [Tooltip("Texto da faixa da dica. Vazio = texto padrão com o nome do elemento. Use <hl>palavra</hl> para destacar.")]
+            [TextArea(2, 3)] public string hintPt;
+            [TextArea(2, 3)] public string hintEn;
+
             public string DisplayName => string.IsNullOrEmpty(titlePt) ? id : titlePt;
+        }
+
+        public enum HintKind { Auto, MatchBeside, MatchOver, Off }
+
+        // Obstáculos que ficam por baixo ou em volta da peça: a combinação é feita em cima deles.
+        static readonly string[] OverBlocks = { "SugarSquare", "IceBlock", "PostalTape", "JellyBlock" };
+        // Obstáculos que combinações comuns não quebram: não há jogada simples para mostrar.
+        static readonly string[] PowerUpOnlyBlocks = { "EnchantedStone", "Safe" };
+
+        /// O tipo de bloco da entrada ("Blocks/SolidBlock" → SolidBlock). false = a entrada não é de um obstáculo.
+        public static bool TryGetBlockType(Entry entry, out SweetSugar.Scripts.Blocks.SquareTypes type)
+        {
+            type = SweetSugar.Scripts.Blocks.SquareTypes.NONE;
+            if (entry == null || string.IsNullOrEmpty(entry.iconResource) || !entry.iconResource.StartsWith("Blocks/")) return false;
+            return Enum.TryParse(entry.iconResource.Substring("Blocks/".Length), out type);
+        }
+
+        public static HintKind ResolveHintKind(Entry entry)
+        {
+            if (entry == null) return HintKind.Off;
+            if (entry.hintKind != HintKind.Auto) return entry.hintKind;
+            if (!TryGetBlockType(entry, out var type)) return HintKind.Off;          // power-ups e afins: sem dica de jogada
+            var name = type.ToString();
+            if (Array.IndexOf(PowerUpOnlyBlocks, name) >= 0) return HintKind.Off;
+            return Array.IndexOf(OverBlocks, name) >= 0 ? HintKind.MatchOver : HintKind.MatchBeside;
+        }
+
+        /// Texto da faixa da dica no idioma pedido: o escrito na entrada ou, se vazio, o padrão com o nome do elemento.
+        public static string HintText(Entry entry, GameLanguage language)
+        {
+            if (entry == null) return "";
+            var english = language != GameLanguage.Portuguese;
+            var written = english ? entry.hintEn : entry.hintPt;
+            if (!string.IsNullOrWhiteSpace(written)) return written;
+            var name = (english ? entry.titleEn : entry.titlePt) ?? "";
+            if (string.IsNullOrWhiteSpace(name)) name = entry.titlePt ?? entry.id ?? "";
+            name = name.Trim().TrimEnd('!').ToUpperInvariant();
+            var over = ResolveHintKind(entry) == HintKind.MatchOver;
+            if (english) return over ? $"Make a match on top of <hl>{name}</hl> to remove it!" : $"Make a match next to <hl>{name}</hl> to break it!";
+            return over ? $"Faça uma combinação em cima: <hl>{name}</hl> some!" : $"Faça uma combinação ao lado para quebrar: <hl>{name}</hl>!";
         }
 
         public List<Entry> entries = new List<Entry>();

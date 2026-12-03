@@ -1,0 +1,1 @@
+48 frames RGBA 384x384, giro 360 graus, passo 7.5 graus. 14 placas fixas: 12 pentagonais congruentes, 2 hexagonais de area semelhante; 13 nucleos e um raio frontal. Sem VFX.

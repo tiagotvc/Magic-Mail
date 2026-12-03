@@ -86,8 +86,24 @@ namespace RoyalAves.EditorTools
 
         // Keep dynamite clear of cell borders, with the same scale in idle and explosion frames.
         const float DynamiteScale = 0.90f;
+        // Caixa TNT parada: a arte atual enche quase o quadro inteiro, entao o quadro fica menor que o da bomba antiga
+        // (a caixa ocupa perto de 0,9 casa; com 1,12 ela passava de uma casa e meia).
+        const float TntIdleScale = 0.70f;
+        // Estrela (color bomb, Art/Specials/orb.png): 26% maior que o globo antigo. Os quadros de chegada e de giro
+        // (LightGlobe) seguem o tamanho desta arte parada.
+        const float StarScale = 1.26f;
+        // Tamanho do quadro da estrela no tabuleiro, preso ao tamanho da imagem: a arte atual (512 px, enchendo o quadro)
+        // ficava com mais de duas casas a 128 px por unidade. Com 1,9 unidade ela ocupa perto de uma casa.
+        const float StarCanvasUnits = 1.9f;
+        const string StarAsset = "Assets/RoyalAves/Art/Specials/orb.png";
 
         public const string ParcelStackFolder = "Assets/RoyalAves/Art/Obstacles/ParcelStack/";
+        public const string XIconAsset = "Assets/RoyalAves/Art/Specials/capsule-horizontal.png";
+        const float XCanvasUnits = 432f / 250f;
+        public const string SeekerIconAsset = "Assets/RoyalAves/Art/Specials/plane.png";
+        public const float SeekerCanvasUnits = 512f / 217.3f;
+        public const string BoxStatesFolder ="Assets/RoyalAves/Art/Obstacles/Box/States/";
+        const float BoxCanvasUnits = 724f / 355.13513f;
         public const string GrassFloorAsset = "Assets/RoyalAves/Art/Obstacles/grass.png";
         public const string GrassSparseAsset = "Assets/RoyalAves/Art/Obstacles/grass-sparse.png";
         public const float FloorCanvasUnits = 1.95f;
@@ -176,8 +192,18 @@ namespace RoyalAves.EditorTools
             path.StartsWith("Assets/RoyalAves/Art/Obstacles/MailCubby/") ? (Path.GetFileName(path).StartsWith("CM_escaninho_carta") ? 2050f : 660f) :
             path == GrassFloorAsset || path == GrassSparseAsset ? CanvasPixelsPerUnit(path, FloorCanvasUnits) :
             path.StartsWith(ParcelStackFolder) ? ParcelPixelsPerUnit(path) :
-            (path == RoyalAvesDinamiteBuilder.IdlePath || path == RoyalAvesDinamiteBuilder.SheetPath)
-                ? 128f / DynamiteScale :
+            // Tamanhos presos ao tamanho da imagem (CanvasPixelsPerUnit): trocar a arte por uma versão maior não muda o
+            // tamanho no tabuleiro.
+            // Dinamite parada: o quadro inteiro ocupa o mesmo que um quadro de 396 px da folha (a arte atual tem 792 px).
+            path == RoyalAvesDinamiteBuilder.IdlePath ? CanvasPixelsPerUnit(path, 396f * DynamiteScale * TntIdleScale / 128f) :
+            path == RoyalAvesDinamiteBuilder.SheetPath ? 128f / DynamiteScale :
+            // X (CROSS_X): o desenho do prefab, no tamanho que as camadas antigas tinham (432 px a 250 por unidade).
+            path == XIconAsset ? CanvasPixelsPerUnit(path, XCanvasUnits) :
+            // Caixas (SolidBlock): os três estados no tamanho da arte antiga (2,04 unidades por quadro).
+            path.StartsWith(BoxStatesFolder) ? CanvasPixelsPerUnit(path, BoxCanvasUnits) :
+            // Seeker com hélice (render 3D de 512 px): o maior lado do desenho com ~1,85 unidade, como o escaravelho.
+            path == SeekerIconAsset && RoyalAves.Effects.SeekerHeli.Enabled ? CanvasPixelsPerUnit(path, SeekerCanvasUnits) :
+            path == StarAsset ? CanvasPixelsPerUnit(path, StarCanvasUnits) :
             CompactPieceAssets.Contains(path) ? CanvasPixelsPerUnit(path, 2f * RefreshedPieceScale) :
             path.StartsWith(FramePiecesFolder) ? FrameBand :
             path == BoardFrameAsset ? 200 : BoardArtFolders.Any(path.StartsWith) ? 128 : 100;

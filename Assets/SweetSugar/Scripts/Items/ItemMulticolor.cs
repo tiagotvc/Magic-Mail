@@ -51,6 +51,8 @@ namespace SweetSugar.Scripts.Items
         Quaternion spinRestRotation;
         // Som de quando a color bomb é usada. Vazio = Resources/Audio/ColorBombCast (e, se faltar, o som antigo).
         public AudioClip CastSound;
+        static AudioClip volleySound;
+        static bool volleySoundLoaded;
         static AudioClip defaultCastSound;
         static bool castSoundLoaded;
         bool spinPoseSaved, spinAnimatorWasEnabled;
@@ -116,6 +118,8 @@ namespace SweetSugar.Scripts.Items
             EndAppearance();
             base.InitItem();
             EndSpin();
+            RoyalAves.Effects.ArcaneStone.Attach(this);          // Pedra Arcana: energia nas fissuras e esfera de energia no uso
+            RoyalAves.Effects.PowerUpJewelShine.Attach(this, RoyalAves.Effects.JewelShineKind.Talisman);      // feixe de luz, glow e fumaça mágica
             ColorBombIdleGlow.Attach(this);      // brilho permanente enquanto está parada no tabuleiro
             // The visible sprite is on the child "Sprite", not on this root GameObject.
             if (iconRenderer == null) iconRenderer = GetComponentInChildren<SpriteRenderer>();
@@ -207,8 +211,7 @@ namespace SweetSugar.Scripts.Items
             if(pairedMulticolor is ItemMulticolor paired)paired.BeginSpin(cinematic?1f:DoubleCombinationScale);
             Trace("Begin");
             var convertTo = partner != null && !doubleBomb ? partner.currentType : ItemsTypes.NONE;
-            if(!castSoundLoaded){defaultCastSound=Resources.Load<AudioClip>("Audio/ColorBombCast");castSoundLoaded=true;}
-            var castClip=CastSound!=null?CastSound:defaultCastSound;
+            var castClip=CastSound!=null?CastSound:RoyalAves.Audio.GameSounds.TalismanCast;
             SoundBase.Instance?.PlayOneShot(castClip!=null?castClip:SoundBase.Instance.colorBombExpl);
             StartCoroutine(RunSelection(items, partner, convertTo, doubleBomb, barriers));
         }
@@ -236,6 +239,15 @@ namespace SweetSugar.Scripts.Items
                 if (doubleCombo) yield return RunDoubleCombo(items, barriers);
                 else
                 {
+                // Rajada: o talismã carrega um instante, dispara um projétil para cada peça ao mesmo tempo e as peças
+                // quebram quando eles chegam (sem a marcação uma a uma nem a espera do giro).
+                bool volley = !doubleBomb && PowerUpVfx.LightBallVolley;
+                if (volley)
+                {
+                    var windup = PowerUpVfx.LightBallVolleyWindup;
+                    if (windup > 0f) yield return new WaitForSeconds(windup);
+                    SoundBase.Instance?.PlayOneShot(RoyalAves.Audio.GameSounds.TalismanVolley);
+                }
                 if(doubleBomb)yield return MarkDoubleTargets(items);
                 else foreach (var original in items)
                 {
@@ -253,6 +265,7 @@ namespace SweetSugar.Scripts.Items
                         else item = created;
                     }
                     CreateLightning(transform.position, item.transform.position, item.transform, true);
+                    if (volley) { MarkTarget(item); continue; }
                     yield return new WaitForSeconds(Lightning.TravelTime);
                     MarkTarget(item);
                     yield return new WaitForSeconds(BeamStepDelay - Lightning.TravelTime);
@@ -260,7 +273,8 @@ namespace SweetSugar.Scripts.Items
                 Phase = SequencePhase.Charged;
                 Trace("AllMarked");
                 if(pairedMulticolor is ItemMulticolor spinningPartner)spinningPartner.finishSpinCycle=true;
-                yield return FinishMarkingSpin();
+                if (volley) yield return new WaitForSeconds(PowerUpVfx.LightBallVolleySeconds);
+                else yield return FinishMarkingSpin();
                 if(pairedMulticolor is ItemMulticolor finishingPartner)
                     while(finishingPartner.spinRoutine!=null)yield return null;
 
@@ -697,6 +711,8 @@ namespace SweetSugar.Scripts.Items
             if (spinRoutine != null) StopCoroutine(spinRoutine);
             spinRoutine = null;
             finishSpinCycle = false;
+            var spinBlur = iconRenderer != null ? iconRenderer.GetComponent<RoyalAves.Effects.LightBallSpin>() : null;
+            if (spinBlur != null) spinBlur.Hide();
             if (iconRenderer != null && restingSprite != null) iconRenderer.sprite = restingSprite;
             if(spinPoseSaved && iconRenderer!=null)
             {
@@ -730,16 +746,20 @@ namespace SweetSugar.Scripts.Items
             // Sem quadros de giro (medalhão novo): gira o próprio desenho no plano.
             bool hasFrames=SpinFrames!=null && SpinFrames.Length>0;
             float period=hasFrames ? SpinFrames.Length*SpinFrameTime : 360f/Mathf.Max(1f,Mathf.Abs(presence.ballSpin));
+            // Light Ball V2 (48 quadros no eixo Y): gira muito rápido com motion blur, luz interna e esticão na altura
+            var blur=hasFrames && iconRenderer!=null ? RoyalAves.Effects.LightBallSpin.Get(iconRenderer) : null;
             do
             {
                 float dt=Time.deltaTime;age+=dt;
                 float rate=Mathf.Lerp(.35f,1,Mathf.Clamp01(age/.16f));
-                float previous=phase;phase+=dt*rate/period;
+                float speed=blur!=null?RoyalAves.Effects.LightBallSpin.Speed(age):rate/period;
+                float previous=phase;phase+=dt*speed;
                 if(iconRenderer!=null)
                 {
-                    if(hasFrames)iconRenderer.sprite=SpinFrames[Mathf.FloorToInt(phase*SpinFrames.Length)%SpinFrames.Length];
-                    else iconRenderer.transform.localRotation=spinRestRotation*Quaternion.Euler(0,0,-phase*360f);
-                    var scale=SpinScaleAt(age);
+                    if(blur!=null)blur.Step(SpinFrames,phase,speed,age,dt);
+                    else if(hasFrames)iconRenderer.sprite=SpinFrames[Mathf.FloorToInt(phase*SpinFrames.Length)%SpinFrames.Length];
+                    else if(!RoyalAves.Effects.ArcaneStone.On(this))iconRenderer.transform.localRotation=spinRestRotation*Quaternion.Euler(0,0,-phase*360f);   // a Pedra Arcana não roda no plano: quem gira é a energia por cima dela
+                    var scale=blur!=null?RoyalAves.Effects.LightBallSpin.Pose(age):SpinScaleAt(age);
                     // Medalhão girando no plano: escala igual nos dois eixos, senão ele vira um oval rodando.
                     if(!hasFrames){float round=(scale.x+scale.y)*.5f;scale=new Vector2(round,round);}
                     // respira enquanto gira: encolhe um pouco e volta
@@ -757,6 +777,7 @@ namespace SweetSugar.Scripts.Items
                 yield return null;
             }
             while(true);
+            if(blur!=null)blur.Hide();
             spinRoutine=null;
         }
 

@@ -70,11 +70,12 @@ namespace RoyalAves.Effects
                 {
                     burstStarted = true;
                     transform.localRotation = restRotation;
-                    if(soft3D)Soft3DElementEffect.Burst(visual,new Color(.77f,.43f,.16f));
+                    if(BoxBreakEffect.Handles(visual))BoxBreakEffect.Burst(visual);
+                    else if(soft3D)Soft3DElementEffect.Burst(visual,new Color(.77f,.43f,.16f));
                     else if (cabinet) FallingBoardDebris.ShatterCabinet(visual);
                     else FallingBoardDebris.ShatterWood(visual, 1);
                     if (cabinet) ParcelSoundEffects.Play(1);
-                    if(!soft3D)ParcelSparkEffect.Play(visual, true);
+                    if(!soft3D && !BoxBreakEffect.Handles(visual))ParcelSparkEffect.Play(visual, true);
                     visual.enabled = false;
                 }
                 yield return null;

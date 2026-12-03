@@ -44,6 +44,156 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0ccc64dc9016efa48959fa83a2817c09, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Effects.PowerUpVfxPlayer
+  arcane:
+    sphere: 0
+    coreEmission: 1.15
+    crackEmission: 1.1
+    symbolEmission: 1.2
+    pulseSpeed: 2.6
+    pulseAmplitude: 0.22
+    glowIntensity: 0.5
+    glowRadius: 5
+    colorSaturation: 1.15
+    flareEvery: 3
+    flareWindow: 0.35
+    flareStrength: 1
+    idleRays: 0
+    idleHalo: {r: 0.78, g: 0.36, b: 1, a: 1}
+    idleHaloStrength: 0.4
+    wisps: 0
+    wispWidth: 0.1
+    wispColor: {r: 1, g: 0.9, b: 0.58, a: 1}
+    wispPink: {r: 1, g: 0.55, b: 0.95, a: 1}
+    wispAlpha: 0.9
+    sparkles: 0
+    spinTurns: 6.5
+    spinUpSeconds: 0.3
+    activation: 1
+    chargeSeconds: 0.55
+    chargeCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0.4
+        outSlope: 0.4
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    coverage: 1
+    energyTurns: 3.2
+    energyPitch: 0
+    energyRoll: 0
+    bands: 2
+    motionBlur: 1
+    spinLines: 0.45
+    activationGlow: 1
+    lightningRays: 1
+    rayWidth: 2.6
+    rayGlow: 3.2
+    rayAlpha: 1.2
+    raySmooth: 0.2
+    rayGold: {r: 1, g: 0.86, b: 0.42, a: 1}
+    rayMagenta: {r: 1, g: 0.5, b: 1, a: 1}
+    rayIce: {r: 0.62, g: 0.86, b: 1, a: 1}
+    burstShards: 9
+    burstSeconds: 0.55
+    burstReach: 1.5
+    shardSize: 0.3
+    projectileShard: 0.95
+    rainbowWaves: 1
+    rainbowWaveSpin: 40
+  lightBallSpin:
+    turnsPerSecond: 2.5
+    spinUpSeconds: 0.22
+    blurCopies: 0
+    blurSpread: 1.3
+    blurMinTurns: 0.09
+    blurAlpha: 0.7
+    innerLight: 0.75
+    innerColor: {r: 1, g: 0.8, b: 0.55, a: 1}
+    innerRiseSeconds: 0.3
+    innerPulse: 0.35
+    innerPulseHz: 7
+    stretch: 0.03
+    thinning: 0.5
+    wobble: 0.025
+    wobbleHz: 11
+    kickSquash: 0.1
+    kickSeconds: 0.09
+  lineV2:
+    twistTurns: 0.22
+    twistSeconds: 0.6
+    twistRebound: 0.45
+    centerTurns: 2
+    centerSeconds: 0.8
+  jewelShine:
+    sheenAlpha: 0.5
+    sheenEvery: 2.8
+    sheenSeconds: 0.6
+    sheenWidth: 0.13
+    sheenSlant: 0.6
+    sheenColor: {r: 1, g: 0.98, b: 0.92, a: 1}
+    glowAlpha: 0.6
+    glowRadius: 0.075
+    glowIntensity: 1.05
+    glowFalloff: 1.9
+    glowFlow: 0.4
+    seekerGlowStrength: 0
+    talismanGlowStrength: 0.35
+    talismanFlame: 0
+    talismanSpin: 0
+    talismanRainbow: 0.2
+    irisAlpha: 0.08
+    glintAlpha: 0.55
+    edgeAlpha: 0.07
+    glowPulse: 0.25
+    talismanGlow: {r: 0.72, g: 0.36, b: 1, a: 1}
+    seekerGlow: {r: 0.3, g: 0.85, b: 1, a: 1}
+    lineGlow: {r: 1, g: 0.4, b: 0.82, a: 1}
+    crossGlow: {r: 1, g: 0.7, b: 0.25, a: 1}
+    glowCore: {r: 1, g: 0.97, b: 0.88, a: 1}
+    tipAlpha: 1
+    tipSize: 0.34
+    tipEvery: 1.6
+    lineTipReach: 0.8
+    crossTipReach: 0.7
+    tipColor: {r: 1, g: 0.98, b: 0.9, a: 1}
+    smokePuffs: 0
+    smokeAlpha: 0.75
+    smokeSize: 0.7
+    smokeSeconds: 3.2
+    smokeCurl: 140
+    smokeA: {r: 0.56, g: 0.26, b: 0.98, a: 1}
+    smokeB: {r: 0.95, g: 0.36, b: 0.86, a: 1}
+    smokeC: {r: 0.3, g: 0.78, b: 1, a: 1}
+    hazeAlpha: 0
+    hazeSize: 1.55
+    hazeSpin: 14
+    smokeMotes: 7
+    moteSize: 0.16
+    prismDust: 8
+    prismDustSize: 0.13
+    prismDustSeconds: 1.5
+    prismDustAlpha: 1
+    prismRingAlpha: 0
+    prismRingEvery: 1.7
+    prismRingSize: 1.55
+    smokeAura: 0
   radialGlow: {fileID: 21300000, guid: 42fb20e044f4acc478529f034ba05d90, type: 3}
   sparkle4: {fileID: 21300000, guid: 904d87ae93f22f6469893655cb8651a7, type: 3}
   sparkle6: {fileID: 21300000, guid: 2eff90e71ae2747428b75339d2011c14, type: 3}
@@ -125,42 +275,39 @@ MonoBehaviour:
     trailWidth: 0.42
     trailAlpha: 0.95
     trailGlowAlpha: 0.65
-    trailSparkles: 10
-    trailEmbers: 12
-    flightLightning: 0.8
+    trailSparkles: 30
+    impactScale: 0.6
+    trailEmbers: 30
+    flightLightning: 0
     markerAlpha: 0.9
     markerSize: 1.1
     markerLockSeconds: 0.28
     markerSpin: 90
     duration: 0.5
-    flashSize: 0.85
+    flashSize: 0.55
     raysAlpha: 1
-    raysSize: 2.7
+    raysSize: 1.6
     streakAlpha: 0.65
-    ringSize: 1.6
+    ringSize: 1
     sparkleCount: 6
     fragmentCount: 9
     fragmentSize: 0.13
     shockAlpha: 0.9
-    shockSize: 2.9
-    sparkCount: 14
-    boltCount: 5
+    shockSize: 1.6
+    sparkCount: 8
+    boltCount: 0
   match:
     duration: 0.5
-    highlightAlpha: 0.85
-    highlightSize: 0.92
-    highlightSeconds: 0.16
+    impactSeconds: 0.3
     flashAlpha: 0.8
     flashSize: 1.25
-    flareAlpha: 0.7
-    flareSize: 1.7
-    burstSeconds: 0.2
+    ringAlpha: 0.9
+    ringSize: 1.25
+    starAlpha: 1
+    starSize: 0.95
     sparkleCount: 5
     sparkleSize: 0.3
     sparkleTravel: 0.42
-    swooshAlpha: 0.75
-    swooshWidth: 0.1
-    swooshRadius: 0.5
     confettiCount: 6
     confettiSize: 0.11
     confettiSpeed: 2.6
@@ -171,6 +318,8 @@ MonoBehaviour:
     dimAlpha: 0.55
     coreAlpha: 1
     coreSize: 1
+    bigBlastWhite: 0.3
+    bigBlastCore: 2
     sunburstAlpha: 1
     sunburstSize: 1.25
     sunburstSpin: 0
@@ -192,8 +341,23 @@ MonoBehaviour:
     fragmentLife: 0.6
     sparkleCount: 16
     sparkleSize: 0.3
+    fireAlpha: 1
+    fireballSize: 0.62
+    flamesPerCell: 2
+    flameSize: 0.78
+    flameLife: 0.5
+    smokeAlpha: 0.7
     chunkCount: 0
     chunkSize: 0.2
+    magic: 0.65
+    magicOrbs: 1
+    magicOrbGlow: 1.6
+    magicOuter: {r: 0.72, g: 0.16, b: 1, a: 1}
+    magicMid: {r: 1, g: 0.3, b: 0.72, a: 1}
+    magicHot: {r: 1, g: 0.93, b: 0.62, a: 1}
+    magicRingAlpha: 0.9
+    magicStars: 18
+    magicStarSize: 0.6
   line:
     dimAlpha: 0.4
     speed: 9
@@ -214,6 +378,28 @@ MonoBehaviour:
     particleSize: 0.11
     particleSpread: 0.85
     particleRate: 2.2
+    violet: 1
+    violetHot: {r: 0.97, g: 0.84, b: 1, a: 1}
+    violetMid: {r: 0.78, g: 0.3, b: 1, a: 1}
+    violetEnd: {r: 0.42, g: 0.13, b: 0.92, a: 1}
+    violetSpark: {r: 1, g: 0.45, b: 0.9, a: 1}
+    violetParticles: 2
+    easeIn: 1
+    fireHot: {r: 1, g: 0.95, b: 0.3, a: 1}
+    fireMid: {r: 1, g: 0.55, b: 0.02, a: 1}
+    fireEnd: {r: 0.98, g: 0.2, b: 0.03, a: 1}
+    flamesPerCell: 6
+    flameSize: 0.62
+    flameLife: 0.5
+    flameSpread: 0.16
+    puffColor: {r: 1, g: 0.87, b: 0.32, a: 1}
+    puffColorEnd: {r: 0.97, g: 0.6, b: 0.18, a: 1}
+    puffAlpha: 0.8
+    puffsPerCell: 2.5
+    puffSize: 0.85
+    puffLife: 0.95
+    headSize: 0.66
+    nozzleFlare: 0.55
     breakRingSeconds: 0.22
     breakRingSize: 1.25
     fragmentsPerCell: 5
@@ -222,20 +408,71 @@ MonoBehaviour:
     fragmentGravity: 5
     fragmentLife: 0.6
   lightBall:
-    auraAlpha: 0.85
+    auraAlpha: 0.4
     auraSize: 2.7
-    raysAlpha: 0.75
+    raysAlpha: 0.3
     raysSize: 2.3
     raysSpin: 40
-    orbitAlpha: 0.9
+    rainbowRays: 16
+    rainbowAlpha: 0.35
+    rainbowLength: 2.3
+    rainbowWidth: 0.55
+    rainbowSpin: 14
+    warmGlow: {r: 1, g: 0.74, b: 0.2, a: 1}
+    warmGlowAlpha: 0.45
+    warmGlowSize: 2.4
+    activationKick: 0.15
+    chargeStrength: 0.1
+    rimGlow: 1
+    rayStaff: 1
+    rayStaffWidth: 0.24
+    rayLaser: 1
+    rayLaserWidth: 0.2
+    burstStrength: 0.45
+    cellGlowAlpha: 0.7
+    burstRainbow: 1
+    orbitAlpha: 0.45
     orbitSize: 2.1
     orbitSpin: 70
     swirlCount: 2
-    swirlAlpha: 0.9
+    swirlAlpha: 0.6
     swirlRadius: 0.85
     swirlWidth: 0.09
     swirlSpeed: 1.6
     sparkleCount: 8
+    castStyle: 3
+    rayWindup: 0.35
+    raySeconds: 0.3
+    rayStagger: 0
+    rayTravel: 0.06
+    rayThickness: 1
+    rayGlowWidth: 1.3
+    rayJag: 0.22
+    rayAlpha: 0.8
+    rayCoreWhite: 0.6
+    rayDust: 6
+    rayDustSize: 0.085
+    rayDustSpeed: 2.6
+    rayDustSpread: 0.2
+    rayStrikeBoost: 0.3
+    rayWhiteout: 0.3
+    rayColors:
+    - {r: 1, g: 0.78, b: 0.2, a: 1}
+    - {r: 1, g: 0.25, b: 0.8, a: 1}
+    - {r: 0.2, g: 0.85, b: 1, a: 1}
+    - {r: 0.6, g: 0.3, b: 1, a: 1}
+    - {r: 0.35, g: 1, b: 0.45, a: 1}
+    - {r: 1, g: 0.45, b: 0.2, a: 1}
+    - {r: 1, g: 0.4, b: 0.6, a: 1}
+    volleyWindup: 0.14
+    volleySeconds: 0.32
+    volleyFan: 1.5
+    trailSparkles: 4
+    projectileSeconds: 0.36
+    projectileCurve: 0.34
+    projectileSize: 0.62
+    projectileTrail: 0.42
+    projectileTrailWidth: 0.75
     beamTravelSeconds: 0.09
     beamAlpha: 1
     beamCoreWidth: 0.09
@@ -348,6 +585,9 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
+    orbitTilt: 0.68
+    orbitDepth: 0.24
+    orbitTiltEase: 0.22
     trailSeconds: 0.3
     trailWidth: 0.34
     trailAlpha: 0.95
@@ -378,6 +618,99 @@ MonoBehaviour:
   viewCamera: {fileID: 0}
   manual: 0
   maxActive: 60
+  arcaneStaff:
+    appearSeconds: 0.22
+    chargeSeconds: 0.42
+    riseSeconds: 0.2
+    holdSeconds: 0.42
+    fadeSeconds: 0.34
+    staffSize: 1.9
+    orbGap: 0.55
+    orbOffset: {x: 0.081, y: 0.326}
+    uprightAngle: 19.5
+    thrust: 0.3
+    dimAlpha: 0.5
+    beamWidth: 1.05
+    overshoot: 2.2
+    beamAlpha: 1
+    pulseHz: 9
+    outer: {r: 0.5, g: 0.22, b: 1, a: 1}
+    mid: {r: 1, g: 0.42, b: 0.95, a: 1}
+    gold: {r: 1, g: 0.84, b: 0.38, a: 1}
+    core: {r: 1, g: 0.97, b: 0.88, a: 1}
+    orbColor: {r: 0.3, g: 0.7, b: 1, a: 1}
+    spiralTurns: 3.2
+    spiralSpeed: 9
+    spiralAlpha: 0.95
+    rings: 4
+    sparkles: 46
+    chargeMotes: 16
+    arcs: 4
+    fragments: 4
+  bombIdle:
+    strength: 1.1
+    outlineAlpha: 0.8
+    outlineWidth: 0.15
+    outlineLayers: 4
+    glowSize: 0.95
+    glowAlpha: 0.2
+    glowColor: {r: 1, g: 0.6, b: 0.14, a: 1}
+    glowCore: {r: 1, g: 0.9, b: 0.5, a: 1}
+    rays: 0
+    rayAlpha: 0.55
+    rayLength: 0.34
+    raySpin: 16
+    embers: 5
+    emberSize: 0.1
+    behindPieces: 1
+    sortingLayer: Default
+    sortingOrder: 1
+    emissive: 1.3
+    beatEvery: 1.15
+    beatStrength: 1
+    beatRing: 0
+    beatRingSize: 1.35
+    beatLit: 0.4
+    beatColor: {r: 1, g: 0.42, b: 0.85, a: 1}
+    rimAlpha: 1
+    rimRadius: 0.075
+    rimIntensity: 1
+    rimFalloff: 1.4
+    rimColor: {r: 1, g: 0.55, b: 0.16, a: 1}
+    rimCore: {r: 1, g: 0.97, b: 0.8, a: 1}
+    rimKeepOutline: 0.25
+  crossX:
+    turnEvery: 5
+    turnSeconds: 0.45
+    gearSpin: 110
+    crossScale: 0.74
+    glowAlpha: 0.55
+    rimAlpha: 0.95
+    rays: 10
+    rayAlpha: 0.6
+    rayLength: 0.5
+    raySpin: 18
+    rayColorA: {r: 0.78, g: 0.36, b: 1, a: 1}
+    rayColorB: {r: 1, g: 0.42, b: 0.9, a: 1}
+    motes: 3
+    glowSize: 1.2
+    glowColor: {r: 0.72, g: 0.34, b: 1, a: 1}
+    glowCore: {r: 0.95, g: 0.8, b: 1, a: 1}
+    behindPieces: 1
+    sortingLayer: Default
+    sortingOrder: 1
+    sparkles: 8
+    sparkleSize: 0.16
+    boltAlpha: 0.85
+    boltWidth: 0.34
+    boltGlow: 2.3
+    boltJag: 0.6
+    boltCore: {r: 0.94, g: 0.84, b: 1, a: 1}
+    boltColor: {r: 0.62, g: 0.22, b: 1, a: 1}
+    gearRadius: 0.11
+    bodyRadius: 0.3
+    sprigs: 2
+    sprigReach: 0.44
   hatIcon: {fileID: 21300000, guid: f39035d9def76e94b8ca525ab1ea5775, type: 3}
   staffSprite: {fileID: 0}
   useButtonBorder: {fileID: 6199006494631276500, guid: 916be89383181d646b08e2902319ff68, type: 3}
@@ -420,6 +753,15 @@ MonoBehaviour:
     burstSeconds: 0.42
     burstSize: 1.6
     staffLingerSeconds: 0.35
+  idleGlow:
+    strength: 0
+    rayLength: 0.6
+    haloSize: 0.75
+    delay: 0.2
+    fadeIn: 0.45
+    behindPieces: 1
+    sortingLayer: Default
+    sortingOrder: 1
   prismViolet: {r: 0.506, g: 0.169, b: 1, a: 1}
   prismMagenta: {r: 0.82, g: 0.169, b: 1, a: 1}
   prismPink: {r: 1, g: 0.341, b: 0.776, a: 1}
@@ -518,3 +860,296 @@ MonoBehaviour:
       m_NumAlphaKeys: 2
     vortexDensity: 1
     shockwaveDensity: 1
+  magnet:
+    appearSeconds: 0.3
+    pullSeconds: 0.55
+    holdSeconds: 0.28
+    flingSeconds: 0.48
+    pullStagger: 0.25
+    clusterRadius: {x: 1.15, y: 2.1}
+    turns: 1.1
+    clusterScale: 0.7
+    overshoot: 0.4
+    tremble: 0.04
+    size: 2.6
+    poleOffset: {x: 0.23, y: 0.4}
+    dimAlpha: 0.72
+    north: {r: 0.36, g: 0.8, b: 1, a: 1}
+    south: {r: 0.86, g: 0.36, b: 1, a: 1}
+    field: {r: 0.6, g: 0.42, b: 1, a: 1}
+    fieldLines: 6
+    fieldAlpha: 0.9
+    fieldWidth: 0.09
+    waves: 3
+    arcs: 6
+    fieldReach: 0.8
+    chargeSize: 1.5
+    speedLines: 22
+    burstRays: 24
+    whiteout: 0.55
+    dust: 48
+    pieceGlowAlpha: 0.6
+    dragAlpha: 0.7
+  presence:
+    popSeconds: 0.26
+    popOvershoot: 1.14
+    bombSeconds: 0.6
+    bombBounces: 2
+    bombBounce: 0.2
+    bombSpinTurns: 3
+    bombSpinThin: 0.18
+    ballSeconds: 0.8
+    ballTurns: 1
+    ballOvershoot: 0.12
+    ballSettle: 0.32
+    seekerSeconds: 1.15
+    seekerTurns: 4
+    lineSeconds: 0.6
+    linePulses: 2
+    linePulse: 0.22
+    arrivalGlow: 0.85
+    arrivalSize: 2.1
+    swirlAlpha: 0.9
+    sparkleCount: 6
+    ballSpin: 300
+    ballBreath: 0.07
+    ballBreathFrequency: 2.4
+    ballLight: 0.45
+    mergeSpinSeconds: 0.04
+    mergeOrbitSeconds: 0.38
+    mergeOrbitTurns: 2
+    mergeTilt: 0.2
+    mergeTight: 0.3
+    mergeGoldWhirl: 1
+    mergeGoldColor: {r: 1, g: 0.95, b: 0.62, a: 1}
+    mergeGoldTail: {r: 1, g: 0.62, b: 0.14, a: 1}
+    mergeGoldRings: 2
+    mergeGoldAlpha: 1.2
+    mergePuffs: 24
+    mergePuffSize: 0.72
+    mergeCloudRadius: 0.95
+    mergeCloudOuter: {r: 0.56, g: 0.44, b: 0.98, a: 1}
+    mergeCloudMid: {r: 0.84, g: 0.78, b: 1, a: 1}
+    mergeCloudInner: {r: 1, g: 1, b: 1, a: 1}
+    mergeWind: 1
+    mergeWindSpeed: 3.6
+    mergeWindRadius: 1.1
+    mergeWindWidth: 0.13
+    mergeHaze: 0.4
+    mergeFlash: 1
+    mergeSparks: 14
+    mergeWindColor: {r: 1, g: 1, b: 1, a: 1}
+    mergeWindTail: {r: 0.82, g: 0.9, b: 1, a: 1}
+    mergeDepth: 0.2
+    mergeScale: 1
+    mergeGlow: 0.95
+    mergeGlowSize: 1.7
+    doubleChargeSeconds: 0.55
+    doubleJoin: 0.3
+    doubleChargeScale: 1.8
+    doubleEmissive: 1.2
+    doubleShake: 0.035
+    doubleChargeGlow: 0.9
+    doubleBurstSeconds: 1.35
+    doubleFlash: 1
+    doubleRingAlpha: 0.9
+    doubleCoreCells: 1.6
+    doubleTendrils: 11
+    doubleTendrilAlpha: 1
+    doubleRuneStars: 14
+    doubleNebula: 0.42
+    doubleSwirlAlpha: 0.85
+    doubleRays: 16
+    doubleLingerSparkles: 22
+  stormAxe:
+    appearSeconds: 0.2
+    windupSeconds: 0.16
+    speed: 15
+    flySeconds: {x: 0.32, y: 0.8}
+    stuckSeconds: 0.22
+    fallSeconds: 0.55
+    axeSize: 1.4
+    spin: 1100
+    targetSize: 1.15
+    targetGap: 0.95
+    dimAlpha: 0.4
+    pulseHz: 6
+    energyAlpha: 1
+    energyColor: {r: 0.3, g: 0.82, b: 1, a: 1}
+    energyOuter: {r: 0.58, g: 0.34, b: 1, a: 1}
+    ghosts: 3
+    arcs: 4
+    blades: 3
+    bladeAlpha: 1
+    flames: 26
+    flameAlpha: 0.85
+    pulseRings: 3
+    trailCells: 4.4
+    trailWidth: 1
+    motes: 44
+    flashSize: 1.8
+    sparkCount: 12
+  thor:
+    appearSeconds: 0.2
+    chargeSeconds: 0.36
+    strikeSeconds: 0.09
+    afterSeconds: 0.85
+    hammerSize: 1.55
+    hoverCells: 0.55
+    sideCells: -1
+    dimAlpha: 0.5
+    electricAlpha: 0.8
+    arcs: 6
+    arcWidth: 1
+    arcRate: 17
+    electricColor: {r: 0.4, g: 0.72, b: 1, a: 1}
+    auraColor: {r: 0.56, g: 0.32, b: 1, a: 1}
+    boltWidth: 1
+    boltGlow: 1
+    boltJag: 0.5
+    boltLean: 1.6
+    leaderSeconds: 0.06
+    boltSeconds: 0.42
+    branches: 5
+    boltColor: {r: 0.42, g: 0.66, b: 1, a: 1}
+    boltOuter: {r: 0.55, g: 0.28, b: 1, a: 1}
+    crackCount: 7
+    crackReach: 1
+    crackWidth: 1
+    crackSeconds: 0.8
+    crackColor: {r: 0.5, g: 0.82, b: 1, a: 1}
+    lightShafts: 8
+    shaftAlpha: 0.6
+    lightMotes: 14
+    flashSize: 1.9
+    ringSize: 1.9
+    shardCount: 10
+    sparkCount: 14
+  whirl:
+    idleEvery: {x: 3.5, y: 7}
+    idleSeconds: 0.7
+    idleTurns: 2
+    idleWind: 0.38
+    arrivalWind: 0.55
+    flightSpin: 1080
+    windAlpha: 0.8
+    windRadius: 0.52
+    windWidth: 0.1
+    windSpeed: 2.6
+    arcs: 3
+    specks: 9
+    windColor: {r: 1, g: 0.95, b: 0.62, a: 1}
+    windTail: {r: 1, g: 0.62, b: 0.14, a: 1}
+    flatten: 0.36
+    tilt: -26
+    origin: {x: -0.14, y: -0.34}
+    flightBoost: 2.5
+    flightExtraArcs: 3
+    flightGlow: 0.5
+    flightRings: 3
+    flightSparkles: 16
+  beetle:
+    openSeconds: 0.14
+    openOvershoot: 1.4
+    flapsPerSecond: 8
+    flapDegrees: 18
+    shellShake: 1.5
+    wingAlpha: 0.95
+    entrySeconds: 0.55
+    idleSeconds: 0.5
+    tiltDegrees: -16
+    turnSeconds: 0.22
+    flySpeed: 4.2
+    flySeconds: {x: 0.6, y: 1.2}
+    flyArc: 0.3
+    dustCount: 140
+    dustSize: 0.115
+    dustSpread: 0.45
+    dustSeconds: 0.75
+    dustRibbon: 0.5
+    dustRibbonWidth: 0.3
+    dustAura: 0.3
+    dustStars: 0.45
+  heli:
+    entrySeconds: 0.9
+    entryTurns: 1.25
+    entryOvershoot: 0.08
+    entrySettle: 0.3
+    idleSeconds: 0.7
+    idleTurns: 1
+    flightTurnsPerSecond: 10
+    spinUpSeconds: 0.3
+    windUpSeconds: 0.3
+    blurFrom: 1.2
+    discFrom: 3.5
+    flySpeed: 4.5
+    flySeconds: {x: 0.5, y: 0.95}
+    flyArc: 0.22
+    maxBank: 16
+    bankPerSpeed: 4
+    bankResponse: 7
+    hoverSway: 2.5
+    hoverHz: 2.2
+    rotorGlow: 0.55
+    rotorColor: {r: 1, g: 0.82, b: 0.45, a: 1}
+    washRings: 2
+    washAlpha: 0.6
+    washRate: 3.5
+    washReach: 1.6
+  top:
+    entrySeconds: 1.1
+    entryTurns: 2
+    flightTurnsPerSecond: 12
+    spinUpSeconds: 0.15
+    windUpSeconds: 0.12
+    blurFrom: 1
+    streaksFrom: 2.2
+    flySpeed: 20
+    flySeconds: {x: 0.2, y: 0.48}
+    flyArc: 0.22
+    flyCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0.45
+        outSlope: 0.45
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 1.6
+        outSlope: 1.6
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    ghosts: 6
+    ghostSpacing: 0.014
+    ghostAlpha: 0.5
+  tntFuse:
+    enabled: 1
+    tip: {x: 0.35, y: 0.85}
+    size: 0.3
+    lean: 15
+    outer: {r: 1, g: 0.32, b: 0.04, a: 1}
+    middle: {r: 1, g: 0.68, b: 0.1, a: 1}
+    core: {r: 1, g: 0.97, b: 0.72, a: 1}
+    alpha: 1
+    flicker: 9
+    sway: 7
+    glow: 0.55
+    embers: 14
+    flameScale: 0
+    tipGlow: 0.75
+    sparkFan: 190
+    sparkLength: 0.55
+    sparkWidth: 0.13
+    emberRise: 1.3

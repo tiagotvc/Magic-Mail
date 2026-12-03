@@ -204,6 +204,17 @@ namespace RoyalAves.Effects
         }
 
         /// Raio (em mundo) do desenho de um sprite redondo do jogo; "fallback" se não houver sprite.
+        static Sprite cellGlowSprite;
+        /// Casa acesa: quadrado de cantos redondos, cheio no meio e com a beirada macia.
+        static Sprite CellGlow => cellGlowSprite != null ? cellGlowSprite : cellGlowSprite = Procedural(128, (x, y) =>
+        {
+            const float half = 0.72f, corner = 0.28f;
+            var qx = Mathf.Abs(x) - (half - corner); var qy = Mathf.Abs(y) - (half - corner);
+            var ox = Mathf.Max(qx, 0f); var oy = Mathf.Max(qy, 0f);
+            var distance = Mathf.Sqrt(ox * ox + oy * oy) + Mathf.Min(Mathf.Max(qx, qy), 0f) - corner;
+            return Mathf.Clamp01(-distance / 0.22f);
+        });
+
         static float RoundRadius(SpriteRenderer source, float fallback)
         {
             if (source == null || source.sprite == null) return fallback;
@@ -263,6 +274,14 @@ namespace RoyalAves.Effects
                 }
             }
 
+            // Estilo próprio (opcional): raio mais fino, com menos brilho em volta, desenho mais miúdo e cor fixa.
+            float styleWidth = 1f, styleGlow = 3.4f, styleJag = 1f; bool styled; Color styleCore, styleColor;
+
+            public void Style(float width, float glow, float jag, Color core, Color color)
+            {
+                styleWidth = width; styleGlow = glow; styleJag = jag; styleCore = core; styleColor = color; styled = true;
+            }
+
             public void Begin() => used = 0;
 
             public void End()
@@ -312,16 +331,17 @@ namespace RoyalAves.Effects
                 var L = player.lightning;
                 var c = core[used]; var g = glow[used]; used++;
                 var side = new Vector3(-delta.y, delta.x, 0f) / length;
-                var amplitude = Mathf.Min(length * 0.16f, cell * 0.36f);
+                var amplitude = Mathf.Min(length * 0.16f, cell * 0.36f) * styleJag;
                 for (var k = 0; k <= RibbonSegments; k++)
                 {
                     var u = k / (float)RibbonSegments;
                     var jag = 0.65f * Knot(u * 7f, seed) + 0.35f * Knot(u * 19f, seed + 53);
+                    if (styled) jag = 0.5f * Knot(u * 6f, seed) + 0.32f * Knot(u * 17f, seed + 53) + 0.3f * Knot(u * 43f, seed + 97);      // quebras miúdas, de raio de verdade
                     var envelope = Mathf.Pow(Mathf.Sin(Mathf.PI * u), 0.6f);
                     points[k] = a + delta * u + side * (jag * amplitude * envelope + bend * length * Mathf.Sin(Mathf.PI * u));
                 }
                 var hdr = player.Hdr;
-                var coreColor = X(L.electricGradient.Evaluate(0f), hdr);
+                var coreColor = X(styled ? styleCore : L.electricGradient.Evaluate(0f), hdr);
                 for (var k = 0; k <= RibbonSegments; k++)
                 {
                     var u = k / (float)RibbonSegments;
@@ -329,12 +349,12 @@ namespace RoyalAves.Effects
                     tangent = tangent.sqrMagnitude > 1e-12f ? tangent.normalized : delta / length;
                     var normal = new Vector3(-tangent.y, tangent.x, 0f);
                     var ends = Smooth(u / 0.07f) * Smooth((1f - u) / 0.07f);
-                    var width = L.arcWidth * cell * widthScale * (0.55f + 0.9f * Hash(seed, 40 + (int)(u * 9f))) * ends;
+                    var width = L.arcWidth * styleWidth * cell * widthScale * (0.55f + 0.9f * Hash(seed, 40 + (int)(u * 9f))) * ends;
                     c.v[2 * k] = points[k] - normal * (width * 0.5f); c.v[2 * k + 1] = points[k] + normal * (width * 0.5f);
-                    g.v[2 * k] = points[k] - normal * (width * 3.4f); g.v[2 * k + 1] = points[k] + normal * (width * 3.4f);
+                    g.v[2 * k] = points[k] - normal * (width * styleGlow); g.v[2 * k + 1] = points[k] + normal * (width * styleGlow);
                     var col = coreColor; col.a = Mathf.Clamp01(alpha * ends);
                     c.c[2 * k] = col; c.c[2 * k + 1] = col;
-                    col = X(L.electricGradient.Evaluate(0.45f + 0.55f * Mathf.Abs(2f * u - 1f)), 1f + 0.6f * (hdr - 1f)); col.a = Mathf.Clamp01(0.7f * alpha * ends);
+                    col = X(styled ? styleColor : L.electricGradient.Evaluate(0.45f + 0.55f * Mathf.Abs(2f * u - 1f)), 1f + 0.6f * (hdr - 1f)); col.a = Mathf.Clamp01(0.7f * alpha * ends);
                     g.c[2 * k] = col; g.c[2 * k + 1] = col;
                 }
                 c.mesh.vertices = c.v; c.mesh.colors = c.c;
@@ -357,7 +377,88 @@ namespace RoyalAves.Effects
             Ribbon[] sweeps = new Ribbon[0];
             Shard[] confetti = new Shard[0];
             BoltSet bolts, strikes;
-            SpriteRenderer rimTight, rimWide, ballSource, litBall, warmHalo;
+            BoltSet[] rays;                              // Light Ball nova: um raio em ziguezague até cada peça (três cores de brilho)
+            bool rayMode;                                // estilo Raios: relâmpagos coloridos rápidos, quase sem clarão branco
+            // Raios de verdade (o mesmo traçado do Martelo do Trovão: canal de dobras secas, miolo claro, halo na cor, um ramo).
+            // Só os primeiros RealRays; acima disso, o raio simples de antes (para não pesar com o tabuleiro inteiro).
+            const int RealRays = 40;
+            Ribbon[] realHalo, realGlow, realCore, realBranch;
+
+            /// Raio de "from" a "to" no estilo do Martelo do Trovão, na cor "tint". shown: até onde já desceu (0..1);
+            /// light: brilho geral; strike: 1 no instante em que acerta, caindo a 0.
+            void RealRay(int b, Vector3 from, Vector3 to, float shown, float light, float strike, Color tint, float time, float hdr, float warm)
+            {
+                if (realCore == null)
+                {
+                    var count = Mathf.Min(beams.Count, RealRays);
+                    realHalo = new Ribbon[count]; realGlow = new Ribbon[count]; realCore = new Ribbon[count]; realBranch = new Ribbon[count];
+                    for (var i = 0; i < count; i++) realHalo[i] = player.MakeRibbon("Raio (halo)", 9, objects);
+                    for (var i = 0; i < count; i++) { realBranch[i] = player.MakeRibbon("Raio (ramo)", 10, objects); realGlow[i] = player.MakeRibbon("Raio (cor)", 10, objects); }
+                    for (var i = 0; i < count; i++) realCore[i] = player.MakeRibbon("Raio (miolo)", 11, objects);
+                }
+                if (b >= realCore.Length) return;
+                if (s.rayLaser)
+                {
+                    // laser multicolorido: feixe reto de largura constante, com as cores da estrela correndo ao longo dele
+                    // (halo largo, corpo colorido, miolo branco)
+                    var half = 0.5f * s.rayLaserWidth * cell * (0.9f + 0.25f * strike);
+                    var on = light * (0.8f + s.rayStrikeBoost * strike);
+                    Func<float, Vector3> line = q => Vector3.Lerp(from, to, q);
+                    Func<float, float> open = q => Mathf.Clamp01((shown - q) * 30f + 1f) * Mathf.Min(1f, q * 12f + 0.3f) * Mathf.Min(1f, (1f - q) * 10f + 0.4f);
+                    Func<float, Color> rainbow = q => Color.HSVToRGB(Mathf.Repeat(q * 1.4f - time * 1.8f + b * 0.137f, 1f), 0.8f, 1f);
+                    ThorEffect.Trace(realHalo[b], line, q => half * 2.4f, q => A(rainbow(q), 0.45f * on * open(q)));
+                    ThorEffect.Trace(realGlow[b], line, q => half * 1.1f, q => A(X(rainbow(q), warm), 0.95f * on * open(q)));
+                    ThorEffect.Trace(realCore[b], line, q => half * 0.34f, q => A(X(Color.white, hdr), Mathf.Min(1f, 1.2f * on) * open(q)));
+                    ThorEffect.Trace(realBranch[b], line, q => 0f, q => A(Color.white, 0f));      // sem ramo
+                    return;
+                }
+                if (s.rayStaff)
+                {
+                    // estilo do Cajado Arcano, mais fino: faixa reta em três camadas (halo violeta ondulando, corpo rosa que
+                    // corre, miolo claro pulsando), nas cores do cajado
+                    var staff = player.arcaneStaff;
+                    var half = 0.5f * s.rayStaffWidth * cell * (0.85f + 0.2f * strike);
+                    var beat = 0.5f + 0.5f * Mathf.Sin(time * staff.pulseHz * Mathf.PI * 2f + b);
+                    var on = light * (0.75f + s.rayStrikeBoost * strike);
+                    Func<float, Vector3> line = q => Vector3.Lerp(from, to, q);
+                    Func<float, float> open = q => Mathf.Clamp01((shown - q) * 30f + 1f) * Mathf.Min(1f, q * 12f + 0.3f) * Mathf.Min(1f, (1f - q) * 10f + 0.4f);
+                    ThorEffect.Trace(realHalo[b], line, q => half * 1.9f * (1f + 0.12f * Mathf.Sin(q * 18f - time * 22f)), q => A(staff.outer, 0.6f * on * open(q)));
+                    ThorEffect.Trace(realGlow[b], line, q => half * 1.05f * (1f + 0.16f * Mathf.Sin(q * 26f - time * 34f)),
+                        q => A(X(Color.Lerp(staff.mid, staff.outer, 0.5f + 0.5f * Mathf.Sin(q * 9f - time * 12f)), warm), 0.85f * on * open(q)));
+                    ThorEffect.Trace(realCore[b], line, q => half * 0.42f * (0.85f + 0.3f * beat), q => A(X(Color.Lerp(staff.core, Color.white, 0.5f), hdr), Mathf.Min(1f, 1.2f * on) * open(q)));
+                    ThorEffect.Trace(realBranch[b], line, q => 0f, q => A(Color.white, 0f));      // sem ramo
+                    return;
+                }
+                var span = to - from; span.z = 0f;
+                var length = span.magnitude;
+                var side = length > 1e-4f ? new Vector3(-span.y, span.x, 0f) / length : Vector3.up;
+                var seed = 1300 + b * 7;
+                // canal fixo: preso na bola e na peça, serpenteando no meio; o desenho não muda enquanto o raio vive
+                var amp = Mathf.Min(0.5f * cell, (0.1f * cell + 0.045f * length) * (s.rayJag / 0.22f));
+                Func<float, Vector3> channel = q => Vector3.Lerp(from, to, q) + side * (amp * Mathf.Min(1f, Mathf.Min(q, 1f - q) * 6f) * ThorEffect.Wander(q, seed));
+                // luz: estoura quando acerta e repica de vez em quando, como raio de verdade
+                var repeat = Mathf.Pow(0.5f + 0.5f * Mathf.Sin(time * 34f + b * 2.1f), 6f);
+                var glowing = light * (0.6f + s.rayStrikeBoost * strike + 0.3f * repeat);
+                var thick = cell * (s.rayThickness / 1.35f) * (0.75f + 0.25f * strike + 0.12f * repeat);
+                Func<float, float> reveal = q => Mathf.Clamp01((shown - q) * 30f + 1f) * Mathf.Min(1f, q * 12f + 0.3f);
+                var deep = Color.Lerp(tint, new Color(tint.r * 0.6f, tint.g * 0.45f, 1f), 0.35f);       // halo puxado para o roxo, como no martelo
+                ThorEffect.Trace(realHalo[b], channel, q => 0.3f * thick * s.rayGlowWidth * 0.5f * (0.8f + 0.2f * Mathf.Sin(q * 30f + time * 40f)), q => A(deep, 0.5f * glowing * reveal(q)));
+                ThorEffect.Trace(realGlow[b], channel, q => 0.115f * thick * s.rayGlowWidth * 0.5f, q => A(X(tint, warm), 0.95f * glowing * reveal(q)));
+                ThorEffect.Trace(realCore[b], channel, q => 0.04f * thick, q => A(X(Color.Lerp(tint, Color.white, s.rayCoreWhite), hdr), Mathf.Min(1f, 1.5f * glowing) * reveal(q)));
+                // um ramo: abre do canal quando a frente passa e só acende no clarão do impacto
+                var fromQ = 0.28f + 0.4f * Hash(b, 1291);
+                var start = channel(fromQ);
+                var turn = (b % 2 == 0 ? 1f : -1f) * (24f + 30f * Hash(b, 1292)) * Mathf.Deg2Rad;
+                var along = length > 1e-4f ? span / length : Vector3.right;
+                var dir = new Vector3(along.x * Mathf.Cos(turn) - along.y * Mathf.Sin(turn), along.x * Mathf.Sin(turn) + along.y * Mathf.Cos(turn), 0f);
+                var end = start + dir * Mathf.Min(0.45f * length, cell * (0.7f + 0.9f * Hash(b, 1293)));
+                var twig = end - start; var twigSide = new Vector3(-twig.y, twig.x, 0f).normalized;
+                var grown = Mathf.Clamp01((shown - fromQ) / 0.25f);
+                ThorEffect.Trace(realBranch[b], q => Vector3.Lerp(start, end, q) + twigSide * (0.16f * cell * Mathf.Min(1f, q * 5f) * ThorEffect.Wander(q, seed + 3)),
+                    q => 0.06f * thick * (1f - 0.8f * q), q => A(X(Color.Lerp(tint, Color.white, 0.45f * (1f - q)), warm), light * (0.2f + 0.8f * strike) * (1f - q) * (q <= grown ? 1f : 0f)));
+            }
+            Color[] rayTints = new Color[0];
+            SpriteRenderer rimTight, rimWide, ballSource, litBall, warmHalo, kickFlash, kickRing;
             SpriteRenderer[] rainbow;
             readonly List<Beam> beams = new List<Beam>();
             Vector3 center;
@@ -370,12 +471,22 @@ namespace RoyalAves.Effects
             {
                 public Transform target; public Vector3 end, control; public Color color; public float born, seed, length; public int index;
                 public Ribbon glow, mid, core, strand, strand2;
-                public SpriteRenderer tint, node, dots, star, flash, pop;
+                public SpriteRenderer tint, node, dots, star, flash, pop, square, head, headCore, headStar, shard;
+                public bool projectile, volley;
+                public SpriteRenderer[] trail = new SpriteRenderer[0];
                 public SpriteRenderer[] sparks = new SpriteRenderer[0], sparkles = new SpriteRenderer[0], twinkles = new SpriteRenderer[0];
                 public Shard[] confetti = new Shard[0];
             }
 
             static Sprite Or(Sprite mask, Sprite fallback) => mask != null ? mask : fallback;
+
+            /// Avanço do projétil (0 a 1) pelo tempo de voo (0 a 1). Um por vez: sai devagar e acelera. Rajada: já sai
+            /// com velocidade (o estouro do disparo) e acelera ainda mais na chegada.
+            static float Flight(float x, bool volley)
+            {
+                x = Mathf.Clamp01(x);
+                return volley ? 0.4f * x + 0.6f * x * x * x : Mathf.Pow(x, 1.7f);
+            }
 
             static void SetUv(Ribbon ribbon, float u0, float u1, float v0, float v1)
             {
@@ -398,6 +509,8 @@ namespace RoyalAves.Effects
                 rainbow = new SpriteRenderer[s.rainbowRays * 2];
                 for (var i = 0; i < rainbow.Length; i++) rainbow[i] = Add(GlowDot, 0);
                 warmHalo = Add(GlowDot, 0);
+                kickRing = Add(Or(p.lbPulseRing, BombRingLine), 4);
+                kickFlash = Add(GlowDot, 12);
                 auraViolet = Add(HollowGlow, 0);
                 haloMagenta = Add(HollowGlow, 0);
                 rimWide = Add(RimHaloWide, 0);
@@ -424,6 +537,24 @@ namespace RoyalAves.Effects
                 radial = new SpriteRenderer[p.Budget(14f, P.sparkDensity)];
                 for (var i = 0; i < radial.Length; i++) radial[i] = Add(GlowDot, 12);
                 bolts = new BoltSet(player, objects, 10, 30);
+                rayMode = player.CastStyleNow == CastStyle.Raios;
+                if (rayMode)
+                {
+                    rayTints = s.rayColors != null && s.rayColors.Length > 0 ? s.rayColors : new[] { p.prismGold, p.prismMagenta, p.prismCyan, p.prismViolet };
+                    rays = new BoltSet[rayTints.Length];
+                    for (var i = 0; i < rays.Length; i++)
+                    {
+                        rays[i] = new BoltSet(player, objects, 10, 28);
+                        rays[i].Style(s.rayThickness, s.rayGlowWidth, s.rayJag, Color.Lerp(rayTints[i], Color.white, s.rayCoreWhite), rayTints[i]);
+                    }
+                }
+                else if (player.arcane.lightningRays && player.CastStyleNow == CastStyle.Conexoes)
+                {
+                    var a = player.arcane;
+                    var tints = new[] { a.rayGold, a.rayMagenta, a.rayIce };
+                    rays = new BoltSet[tints.Length];
+                    for (var i = 0; i < rays.Length; i++) { rays[i] = new BoltSet(player, objects, 10, 24); rays[i].Style(a.rayWidth, a.rayGlow, 1f, Color.white, tints[i]); }
+                }
                 coreGold = Add(GlowDot, 11);
                 hot = Add(GlowDot, 12);
                 flashCore = Add(BombCoreWhite, 13);
@@ -436,10 +567,13 @@ namespace RoyalAves.Effects
                 var light = beams.Count >= s.lightAbove;
                 var p = player;
                 var beam = new Beam { target = target, end = target.position, color = color, born = age, index = beams.Count, seed = Hash(beams.Count * 7 + 3, 41) };
+                beam.projectile = player.CastStyleNow == CastStyle.Projeteis || player.CastStyleNow == CastStyle.Rajada;
+                if (rayMode) beam.born = age + Mathf.Min(beam.index * s.rayStagger, s.raySeconds * 0.6f);      // metralhada: um raio logo atrás do outro
+                beam.volley = player.CastStyleNow == CastStyle.Rajada;
                 beam.glow = player.MakeRibbon("Conexão (halo)", 6, objects, p.lbBeamHalo != null ? p.lbBeamHalo.texture : null);
                 if (p.lbBeamHalo != null) SetUv(beam.glow, 0.02f, 0.975f, 0.22f, 0.77f);
                 beam.mid = player.MakeRibbon("Conexão (energia)", 7, objects);
-                if (!light && s.beamStrandAlpha > 0f)
+                if (!light && !beam.projectile && s.beamStrandAlpha > 0f)
                 {
                     beam.strand = player.MakeRibbon("Conexão (fita)", 7, objects, p.lbRibbonWave != null ? p.lbRibbonWave.texture : null);
                     if (p.lbRibbonWave != null) SetUv(beam.strand, 0.02f, 0.98f, 0.34f, 0.66f);
@@ -451,13 +585,23 @@ namespace RoyalAves.Effects
                 }
                 beam.core = player.MakeRibbon("Conexão (miolo)", 8, objects, p.lbBeamCore != null ? p.lbBeamCore.texture : null);
                 if (p.lbBeamCore != null) SetUv(beam.core, 0.02f, 0.975f, 0.42f, 0.57f);
+                beam.square = Add(CellGlow, 9);
                 beam.tint = Add(GlowDot, 9);
                 beam.node = Add(Or(p.lbTargetHalo, BombRingMagenta), 9);
                 if (!light) beam.dots = Add(DottedRing, 11);
                 beam.star = Add(Or(p.lbTargetPreflash, CrossStar), 10);
-                if (!light)
+                if (beam.projectile)
                 {
-                    beam.sparks = new SpriteRenderer[p.Budget(2f, P.sparkDensity)];
+                    beam.head = Add(GlowDot, 11);
+                    beam.headStar = Add(CrossStar, 12);
+                    beam.headCore = Add(GlowDot, 12);
+                    if (ArcaneStone.Ready && ArcaneStone.Shard != null && p.arcane.projectileShard > 0f) beam.shard = Add(ArcaneStone.Shard, 13, false);   // Pedra Arcana: fragmento de pedra na ponta
+                    beam.trail = new SpriteRenderer[light ? Mathf.Min(2, s.trailSparkles) : s.trailSparkles];
+                    for (var i = 0; i < beam.trail.Length; i++) beam.trail[i] = Add(CrossStar, 10);
+                }
+                if (!light || rayMode)
+                {
+                    beam.sparks = new SpriteRenderer[rayMode ? (light ? Mathf.Min(2, s.rayDust) : s.rayDust) : p.Budget(2f, P.sparkDensity)];
                     for (var i = 0; i < beam.sparks.Length; i++) beam.sparks[i] = Add(GlowDot, 9);
                 }
                 beams.Add(beam);
@@ -540,6 +684,7 @@ namespace RoyalAves.Effects
                 else if (!Ended) Cancel();
 
                 var p = player;
+                var whiteK = rayMode ? s.rayWhiteout : 1f;          // estilo Raios: quase sem clarão branco
                 var detonated = detonatedAt >= 0f;
                 var since = detonated ? t - detonatedAt : 0f;
                 var e = detonated ? Mathf.Clamp01(since / s.burstSeconds) : 0f;
@@ -553,19 +698,27 @@ namespace RoyalAves.Effects
                 var off = A(Color.white, 0f);
                 var hdr = p.Hdr;                    // > 1 só com o bloom ligado: é o que faz miolos, raios e fitas vazarem luz
                 var warm = 1f + 0.5f * (hdr - 1f);
+                var calm = s.chargeStrength;        // luzes em cima do globo enquanto carrega
+                var boom = s.burstStrength;         // clarão do estouro
 
                 // ---------- CONTORNO LUMINOSO do globo (como o da flecha): luz forte colada na borda e halo magenta em volta;
                 // mais forte no instante em que o globo acende
                 var rimRadius = RoundRadius(ballSource, cell * 0.43f);
                 var rimKick = 1f + 1.4f * (1f - Smooth(t / 0.8f));
-                Place(rimTight, center, rimRadius * 4f, rimRadius * 4f, A(X(Color.Lerp(p.prismGold, Color.white, 0.35f), hdr), 0.9f * live * rimKick * (0.85f + 0.15f * pulse)));
+                Place(rimTight, center, rimRadius * 4f, rimRadius * 4f, A(X(Color.Lerp(p.prismMagenta, Color.white, 0.45f), hdr), s.rimGlow * 0.9f * live * rimKick * (0.85f + 0.15f * pulse)));
                 // brilho amarelo quente colado no globo (o mesmo da flecha) e um clarão quente atrás
-                Place(rimWide, center, rimRadius * 4f, rimRadius * 4f, A(X(s.warmGlow, warm), s.warmGlowAlpha * live * rimKick));
+                Place(rimWide, center, rimRadius * 4f, rimRadius * 4f, A(X(p.prismMagenta, warm), s.rimGlow * 0.85f * live * rimKick));
                 var warmSize = s.warmGlowSize * cell * (0.92f + 0.08f * pulse);
-                Place(warmHalo, center, warmSize, warmSize, A(Color.Lerp(s.warmGlow, Color.white, 0.25f), 0.6f * s.warmGlowAlpha * live));
+                Place(warmHalo, center, warmSize, warmSize, A(Color.Lerp(s.warmGlow, Color.white, 0.25f), calm * 0.6f * s.warmGlowAlpha * live));
 
                 // raios de várias cores abrindo atrás do globo: cada raio de uma cor, girando devagar e pulsando
-                var rainbowLive = charge * (1f - Smooth(e / 0.5f));
+                var kick = s.activationKick * (1f - Smooth(t / 0.4f));                              // soco de luz no instante do uso
+                var burst = detonated ? s.burstRainbow * EaseOut(Mathf.Clamp01(e / 0.3f)) : 0f;     // e os raios disparam na explosão
+                var rainbowLive = charge * (1f - Smooth(e / 0.65f)) * (1f + 0.5f * kick + 0.4f * burst);
+                var kickSize = cell * (1.1f + 1.7f * EaseOut(t / 0.3f));
+                Place(kickFlash, center, kickSize, kickSize, A(Color.Lerp(Color.white, s.warmGlow, 0.25f), 0.85f * kick * cancelFade));
+                var kickRingSize = cell * (0.8f + 3.4f * EaseOut(t / 0.45f)) / ringK;
+                Place(kickRing, center, kickRingSize, kickRingSize, A(X(Color.Lerp(s.warmGlow, Color.white, 0.4f), warm), s.activationKick * (1f - Smooth(t / 0.45f)) * cancelFade));
                 var rainbowCount = rainbow.Length / 2;
                 for (var j = 0; j < rainbowCount; j++)
                 {
@@ -573,7 +726,7 @@ namespace RoyalAves.Effects
                     var direction = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
                     var tint = Color.HSVToRGB(Mathf.Repeat(j / (float)rainbowCount + 0.04f * t, 1f), 0.82f, 1f);
                     var beat = 0.78f + 0.22f * Mathf.Sin(t * 5f + j * 1.7f);
-                    var length = s.rainbowLength * cell * (0.6f + 0.4f * Hash(j, 611)) * beat * (0.55f + 0.45f * Smooth(t / 0.35f)) * (1f + 0.5f * EaseOut(e));
+                    var length = s.rainbowLength * cell * (0.6f + 0.4f * Hash(j, 611)) * beat * (0.55f + 0.45f * Smooth(t / 0.35f)) * (1f + 0.5f * EaseOut(e) + 1.1f * kick + 1.5f * burst);
                     var width = s.rainbowWidth * cell * (0.7f + 0.6f * Hash(j, 612));
                     var at = center + direction * (rimRadius * 0.8f + length * 0.5f);
                     PlaceStreak(rainbow[2 * j], at, direction, length, width, A(tint, 0.6f * s.rainbowAlpha * rainbowLive));
@@ -586,18 +739,18 @@ namespace RoyalAves.Effects
                 // miolo dourado pequeno, brilho de carga, órbitas, pulsos periódicos, partículas orbitando e descargas
                 var spread = 1f + 0.6f * EaseOut(e);
                 var auraSize = s.auraSize * cell * (0.94f + 0.06f * pulse) * spread;
-                Place(auraViolet, center, auraSize, auraSize, A(p.prismViolet, P.violetGlow * s.auraAlpha * live));
-                Place(haloMagenta, center, auraSize * 0.66f, auraSize * 0.66f, A(p.prismMagenta, P.magentaGlow * live * (0.55f + 0.45f * level)));
+                Place(auraViolet, center, auraSize, auraSize, A(p.prismViolet, calm * P.violetGlow * s.auraAlpha * live));
+                Place(haloMagenta, center, auraSize * 0.66f, auraSize * 0.66f, A(p.prismMagenta, calm * P.magentaGlow * live * (0.55f + 0.45f * level)));
                 var coreSize = cell * (0.75f + 0.12f * pulse + 0.2f * level);
-                Place(coreGold, center, coreSize, coreSize, A(Color.Lerp(p.prismGold, Color.white, 0.3f), 0.5f * P.goldenGlow * live));
+                Place(coreGold, center, coreSize, coreSize, A(Color.Lerp(p.prismGold, Color.white, 0.3f), calm * 0.5f * P.goldenGlow * live));
                 var flareSize = s.raysSize * cell * (0.8f + 0.12f * pulse + 0.25f * level);
-                Place(flare, center, flareSize, flareSize, A(p.prismGold, 0.5f * s.raysAlpha * charge * (0.7f + 0.3f * pulse) * (1f - Smooth(e / 0.3f))), t * s.raysSpin);
+                Place(flare, center, flareSize, flareSize, A(p.prismGold, calm * 0.5f * s.raysAlpha * charge * (0.7f + 0.3f * pulse) * (1f - Smooth(e / 0.3f))), t * s.raysSpin);
 
                 var orbitEnv = Smooth(t / 0.2f) * cancelFade * Mathf.Pow(outFade, 1.2f);
                 var orbitSize = s.orbitSize * cell * (1f + 0.9f * EaseOut(e));
                 var orbitSpin = s.orbitSpin * (1f + 0.8f * level);
-                Place(orbitA, center, orbitSize, orbitSize, A(p.prismGold, s.orbitAlpha * orbitEnv), t * orbitSpin);
-                Place(orbitB, center, orbitSize * 0.95f, orbitSize * 0.95f, A(p.prismPink, s.orbitAlpha * orbitEnv), 40f - t * orbitSpin * 0.8f);
+                Place(orbitA, center, orbitSize, orbitSize, A(p.prismGold, calm * s.orbitAlpha * orbitEnv), t * orbitSpin);
+                Place(orbitB, center, orbitSize * 0.95f, orbitSize * 0.95f, A(p.prismPink, calm * s.orbitAlpha * orbitEnv), 40f - t * orbitSpin * 0.8f);
                 for (var i = 0; i < swirls.Length; i++)
                 {
                     var direction = i % 2 == 0 ? 1f : -1f;
@@ -610,7 +763,7 @@ namespace RoyalAves.Effects
                 {
                     var phase = Mathf.Repeat(t * 1.5f + i * 0.5f, 1f);
                     var size = cell * (0.9f + 1.8f * phase) / ringK;
-                    Place(pulses[i], center, size, size, A(X(i == 0 ? p.prismMagenta : p.prismCyan, warm), 0.55f * live * Mathf.Pow(1f - phase, 1.5f) * (0.45f + 0.55f * level)));
+                    Place(pulses[i], center, size, size, A(X(i == 0 ? p.prismMagenta : p.prismCyan, warm), calm * 0.55f * live * Mathf.Pow(1f - phase, 1.5f) * (0.45f + 0.55f * level)));
                 }
                 for (var j = 0; j < orbiters.Length; j++)
                 {
@@ -649,6 +802,7 @@ namespace RoyalAves.Effects
                 }
 
                 bolts.Begin();
+                if (rays != null) foreach (var ray in rays) ray.Begin();
                 if (!detonated)
                     for (var j = 0; j < 3; j++)
                     {
@@ -682,27 +836,53 @@ namespace RoyalAves.Effects
                 {
                     var beam = beams[b];
                     if (!detonated && beam.target != null && beam.target.gameObject.activeInHierarchy) beam.end = beam.target.position;
-                    var reach = Mathf.Clamp01((t - beam.born) / s.beamTravelSeconds);
+                    var travel = rayMode ? s.rayTravel : beam.volley ? s.volleySeconds : beam.projectile ? s.projectileSeconds : s.beamTravelSeconds;
+                    var reach = Mathf.Clamp01((t - beam.born) / travel);
+                    // projétil: a cabeça vai do talismã até a peça (devagar na saída, rápido na chegada) e o rastro vem atrás;
+                    // se a explosão chega antes, ele termina o caminho num instante
+                    var u0 = 0f; var u1 = reach;
+                    if (beam.projectile)
+                    {
+                        var rush = detonated ? Smooth(since / 0.08f) : 0f;
+                        var fly = (t - beam.born) / travel;
+                        u1 = Mathf.Max(rush, Flight(fly, beam.volley));
+                        u0 = Mathf.Max(rush, Flight(fly - s.projectileTrail, beam.volley));
+                        reach = u1;
+                    }
                     var delta = beam.end - center; delta.z = 0f;
                     beam.length = Mathf.Max(0.001f, delta.magnitude);
                     var side = new Vector3(-delta.y, delta.x, 0f) / beam.length;
-                    var bend = (beam.seed > 0.5f ? 1f : -1f) * s.beamCurve * (0.6f + 0.8f * Hash(b, 42));
+                    var bend = (beam.seed > 0.5f ? 1f : -1f) * (beam.projectile ? s.projectileCurve : s.beamCurve) * (0.6f + 0.8f * Hash(b, 42));
                     beam.control = center + delta * 0.5f + side * (beam.length * bend + Mathf.Sin(t * 3f + beam.seed * 20f) * 0.06f * cell);
+                    if (beam.volley)
+                    {
+                        // rajada: cada projétil sai num rumo próprio (leque em volta do talismã) e só depois vira para o alvo
+                        var fanAngle = beam.index * 2.399963f + beam.seed * 6.28f;
+                        var fan = delta / beam.length * 0.55f + new Vector3(Mathf.Cos(fanAngle), Mathf.Sin(fanAngle), 0f);
+                        beam.control = Vector3.Lerp(beam.control, center + fan.normalized * (s.volleyFan * cell), 0.65f);
+                    }
                     var cells = beam.length / cell;
+                    var soft = rayMode ? 0.1f : rays != null && !beam.projectile ? player.arcane.raySmooth : 1f;      // com o raio, o feixe liso fica só de fundo
                     var sway = 0.75f + 0.25f * Mathf.Sin(t * 7f + beam.seed * 13f);
                     for (var k = 0; k <= RibbonSegments; k++)
                     {
                         var q = k / (float)RibbonSegments;
-                        var u = q * reach;
+                        var u = Mathf.Lerp(u0, u1, q);
                         Curve(beam, u, t, out var point, out var normal);
                         var emerge = Smooth(u * cells / 1.2f);                 // nasce na borda do globo, não no meio dele
                         var taper = Mathf.Lerp(1.2f, 0.6f, u) * (reach < 1f ? Smooth((1f - q) / 0.15f + 0.2f) : 1f) * beamBoost;
+                        if (beam.projectile)
+                        {
+                            // rastro: fino e apagado na cauda, largo e aceso junto da cabeça; some quando a cauda alcança a cabeça
+                            taper = Mathf.Lerp(0.12f, 1.25f, q) * s.projectileTrailWidth;
+                            emerge *= q * q * (u1 - u0 > 0.002f ? 1f : 0f);
+                        }
                         var flow = 0.7f + 0.3f * Mathf.Sin(u * cells * 5f - t * 16f + beam.seed * 9f);      // energia correndo até a peça
 
                         // miolo: único lugar branco, bem fino
                         var half = normal * (s.beamCoreWidth * 0.55f * cell * taper * 0.5f * coreScale);
                         beam.core.v[2 * k] = point - half; beam.core.v[2 * k + 1] = point + half;
-                        var col = X(Color.white, hdr); col.a = Mathf.Clamp01(0.6f * s.beamAlpha * beamFade * flow * emerge);
+                        var col = X(Color.white, hdr); col.a = Mathf.Clamp01(0.6f * s.beamAlpha * beamFade * flow * emerge * soft);
                         beam.core.c[2 * k] = col; beam.core.c[2 * k + 1] = col;
 
                         // energia: dourado perto do globo, rosa no meio, magenta na peça
@@ -710,14 +890,15 @@ namespace RoyalAves.Effects
                         beam.mid.v[2 * k] = point - half; beam.mid.v[2 * k + 1] = point + half;
                         // (verde baixo em todo o caminho: somar dourado ou ciano com magenta é o que deixava a conexão branca)
                         col = X(u < 0.22f ? Color.Lerp(p.prismGold, p.prismPink, u / 0.22f) : Color.Lerp(p.prismPink, p.prismMagenta, (u - 0.22f) / 0.78f), warm);
-                        col.a = Mathf.Clamp01(0.8f * s.beamAlpha * beamFade * (0.6f + 0.4f * flow) * emerge);
+                        col.a = Mathf.Clamp01(0.8f * s.beamAlpha * beamFade * (0.6f + 0.4f * flow) * emerge * soft);
                         beam.mid.c[2 * k] = col; beam.mid.c[2 * k + 1] = col;
 
                         // halo largo e translúcido: magenta → violeta
-                        half = normal * (s.beamGlowWidth * 0.8f * cell * taper * 0.5f * glowScale);
+                        half = normal * (s.beamGlowWidth * (beam.projectile ? 0.5f : 0.8f) * cell * taper * 0.5f * glowScale);
                         beam.glow.v[2 * k] = point - half; beam.glow.v[2 * k + 1] = point + half;
                         col = Color.Lerp(p.prismMagenta, p.prismViolet, Mathf.Clamp01(u * 1.4f));
-                        col.a = Mathf.Clamp01(0.5f * s.beamGlowAlpha * beamFade * emerge);
+                        if (beam.projectile) col = Color.Lerp(col, beam.color, 0.45f);          // o rastro puxa para a cor da peça que ele vai buscar
+                        col.a = Mathf.Clamp01(0.5f * s.beamGlowAlpha * beamFade * emerge * Mathf.Lerp(0.6f, 1f, soft));
                         beam.glow.c[2 * k] = col; beam.glow.c[2 * k + 1] = col;
 
                         if (beam.strand == null) continue;
@@ -727,13 +908,13 @@ namespace RoyalAves.Effects
                             : normal * (s.beamCoreWidth * 0.7f * cell * taper * 0.5f);
                         beam.strand.v[2 * k] = twisted - half; beam.strand.v[2 * k + 1] = twisted + half;
                         col = Color.Lerp(p.prismPink, p.prismViolet, u);
-                        col.a = Mathf.Clamp01(0.7f * s.beamStrandAlpha * beamFade * Mathf.Sqrt(wave) * emerge);
+                        col.a = Mathf.Clamp01(0.7f * s.beamStrandAlpha * beamFade * Mathf.Sqrt(wave) * emerge * soft);
                         beam.strand.c[2 * k] = col; beam.strand.c[2 * k + 1] = col;
                         if (beam.strand2 == null) continue;
                         half *= -(1.75f - sway);
                         beam.strand2.v[2 * k] = point - half; beam.strand2.v[2 * k + 1] = point + half;
                         col = Color.Lerp(p.prismMagenta, p.prismViolet, u);
-                        col.a = Mathf.Clamp01(0.6f * s.beamStrandAlpha * beamFade * Mathf.Sqrt(wave) * emerge);
+                        col.a = Mathf.Clamp01(0.6f * s.beamStrandAlpha * beamFade * Mathf.Sqrt(wave) * emerge * soft);
                         beam.strand2.c[2 * k] = col; beam.strand2.c[2 * k + 1] = col;
                     }
                     beam.core.mesh.vertices = beam.core.v; beam.core.mesh.colors = beam.core.c;
@@ -745,36 +926,108 @@ namespace RoyalAves.Effects
                     // faíscas de energia correndo pela conexão, do globo até a peça
                     for (var j = 0; j < beam.sparks.Length; j++)
                     {
+                        if (rayMode)
+                        {
+                            // poeira cósmica: grãos redondos que saem do talismã e correm pelo raio até a peça, ondulando em volta dele
+                            var id = b * 7 + j;
+                            var flow = Mathf.Repeat((t - beam.born) * s.rayDustSpeed * (0.7f + 0.6f * Hash(id, 151)) + Hash(id, 152), 1f) * reach;
+                            Curve(beam, flow, t, out var grainAt, out var grainSide);
+                            var swing = Mathf.Sin(flow * 9f + t * 6f + id * 1.3f) * 0.5f + (Hash(id, 153) - 0.5f);
+                            grainAt += grainSide * (swing * s.rayDustSpread * cell * Mathf.Sin(Mathf.PI * flow));
+                            var grain = s.rayDustSize * cell * (0.45f + 0.95f * Hash(id, 154)) * (1f - 0.35f * flow) * (0.75f + 0.25f * Mathf.Sin(t * 26f + id));
+                            var grainTint = X(Color.Lerp(rayTints[b % rayTints.Length], Color.white, j % 2 == 0 ? 0.65f : 0.25f), warm);
+                            Place(beam.sparks[j], grainAt, grain, grain, A(grainTint, beamFade * Mathf.Pow(Mathf.Sin(Mathf.PI * flow), 0.6f) * Smooth(flow * cells / 0.5f)));
+                            continue;
+                        }
                         var u = Mathf.Repeat(t * 1.5f + beam.seed + j * 0.5f, 1f) * reach;
+                        if (beam.projectile) u = Mathf.Lerp(u0, u1, 0.35f + 0.4f * j) * (u1 - u0 > 0.002f ? 1f : 0f);      // faíscas soltas no rastro
                         Curve(beam, u, t, out var at, out var n);
                         PlaceStreak(beam.sparks[j], at, new Vector3(n.y, -n.x, 0f), cell * 0.34f, cell * 0.1f,
                             A(j % 2 == 0 ? p.prismCyan : Color.Lerp(p.prismGold, Color.white, 0.4f), beamFade * Mathf.Sin(Mathf.PI * u) * Smooth(u * cells)));
                     }
 
                     var vary = 0.8f + 0.4f * beam.seed;
-                    // estalos elétricos correndo por um trecho da conexão, de vez em quando
-                    if (b < 20 && reach >= 1f && beamFade > 0.01f)
+                    if (beam.projectile)
                     {
-                        var u0 = 0.15f + 0.5f * Hash(b, Mathf.FloorToInt(t * 6f));
-                        Curve(beam, u0, t, out var from, out _);
-                        Curve(beam, Mathf.Min(1f, u0 + 0.3f), t, out var to, out _);
+                        // cabeça do projétil: bola de luz na cor da peça, miolo branco e estrela girando; apaga ao bater
+                        Curve(beam, u1, t, out var headAt, out _);
+                        var flying = (u1 < 1f ? 1f : 0f) * Smooth(u1 * cells / 0.6f) * cancelFade;
+                        var throb = 0.9f + 0.1f * Mathf.Sin(t * 30f + beam.seed * 20f);
+                        var headSize = s.projectileSize * cell * throb * (0.7f + 0.3f * u1);
+                        Place(beam.head, headAt, headSize * 1.7f, headSize * 1.7f, A(X(Color.Lerp(beam.color, p.prismMagenta, 0.3f), warm), 0.85f * flying));
+                        Place(beam.headCore, headAt, headSize * 0.55f, headSize * 0.55f, A(X(Color.white, hdr), flying));
+                        Place(beam.headStar, headAt, headSize * 1.5f, headSize * 1.5f, A(X(Color.Lerp(p.prismGold, Color.white, 0.5f), warm), 0.9f * flying), t * 420f + beam.seed * 90f);
+                        if (beam.shard != null)
+                        {
+                            var shardSize = headSize * p.arcane.projectileShard;
+                            Place(beam.shard, headAt, shardSize, shardSize * ArcaneStone.ShardAspect, new Color(1f, 1f, 1f, flying), t * 540f * (beam.seed > 0.5f ? 1f : -1f) + beam.seed * 360f);
+                        }
+                        // brilhos deixados pelo caminho: cada um acende quando a cabeça passa, cai um pouco e apaga
+                        for (var j = 0; j < beam.trail.Length; j++)
+                        {
+                            var spot = (j + 0.6f + 0.3f * Hash(b * 7 + j, 131)) / (beam.trail.Length + 0.6f);
+                            var passed = Mathf.Clamp01((u1 - spot) / 0.4f);
+                            if (u1 <= spot) { beam.trail[j].color = off; continue; }
+                            Curve(beam, spot, t, out var dustAt, out var dustSide);
+                            var glint = Mathf.Sin(Mathf.PI * Mathf.Pow(passed, 0.55f));
+                            var dustSize = cell * 0.3f * (0.6f + 0.7f * Hash(b * 7 + j, 132)) * (0.4f + 0.6f * glint);
+                            dustAt += dustSide * ((Hash(b * 7 + j, 133) - 0.5f) * 0.22f * cell) + Vector3.down * (0.1f * cell * passed);
+                            Place(beam.trail[j], dustAt, dustSize, dustSize,
+                                A(X(j % 2 == 0 ? Color.Lerp(beam.color, Color.white, 0.55f) : Color.Lerp(p.prismGold, Color.white, 0.5f), warm), glint * beamFade * cancelFade), beam.seed * 90f + j * 31f);
+                        }
+                    }
+                    // Light Ball nova: raio em ziguezague da borda da bola até a peça (cresce junto com a conexão e fica aceso até a explosão)
+                    if (rays != null && !beam.projectile && beamFade > 0.01f)
+                    {
+                        var rayStart = Mathf.Clamp01(0.42f * cell / beam.length);
+                        if (reach > rayStart + 0.02f)
+                        {
+                            Curve(beam, rayStart, t, out var rayFrom, out _);
+                            Curve(beam, reach, t, out var rayTo, out _);
+                            if (!rayMode) rays[b % rays.Length].Arc(rayFrom, rayTo, t, 700 + b, player.arcane.rayAlpha * beamFade * beamBoost, cell, bend * 0.5f, true, 1.01f);
+                            else if (b < RealRays)
+                            {
+                                // raio de verdade (o do Martelo do Trovão), na cor desta peça: desce da bola, estoura ao acertar e repica até a explosão
+                                var strike = t - beam.born < travel ? 0.35f : 1f - Smooth((t - beam.born - travel) / 0.2f);
+                                Curve(beam, 1f, t, out var rayEnd, out _);
+                                RealRay(b, rayFrom, rayEnd, Mathf.Clamp01((reach - rayStart) / Mathf.Max(0.01f, 1f - rayStart)), s.rayAlpha * beamFade, strike, rayTints[b % rayTints.Length], t, hdr, warm);
+                            }
+                            else
+                            {
+                                // o raio acerta estourando (dois traçados, mais acesos) e fica estalando até a explosão
+                                var strike = 1f - Smooth((t - beam.born - travel) / 0.16f);
+                                var set = rays[b % rays.Length];
+                                // um traço só, quase reto e sem galhos; acende um pouco mais no instante em que acerta
+                                set.Arc(rayFrom, rayTo, t, 700 + b, s.rayAlpha * (1f + s.rayStrikeBoost * strike) * beamFade, cell, bend * 0.15f, false, 1.01f);
+                            }
+                        }
+                    }
+                    // estalos elétricos correndo por um trecho da conexão, de vez em quando
+                    if (b < 20 && !beam.projectile && reach >= 1f && beamFade > 0.01f)
+                    {
+                        var boltFrom = 0.15f + 0.5f * Hash(b, Mathf.FloorToInt(t * 6f));
+                        Curve(beam, boltFrom, t, out var from, out _);
+                        Curve(beam, Mathf.Min(1f, boltFrom + 0.3f), t, out var to, out _);
                         bolts.Arc(from, to, t, 800 + b, 0.9f * beamFade, cell, 0f, true, 0.3f);
                     }
                     if (!detonated)
                     {
                         // ---------- 3. ALVOS CARREGANDO: brilho discreto na cor da peça, aura magenta e pontinhos rosa girando
-                        var sinceHit = t - beam.born - s.beamTravelSeconds;
+                        var sinceHit = t - beam.born - travel;
                         var arrive = Smooth(sinceHit / 0.1f) * cancelFade;
                         var ringIn = Smooth((sinceHit - 0.1f) / 0.22f) * cancelFade;
                         var beat = 0.5f + 0.5f * Mathf.Sin(t * 10f + beam.seed * 9f);
                         Place(beam.tint, beam.end, cell * (1.25f + 0.12f * beat), cell * (1.25f + 0.12f * beat), A(beam.color, 0.6f * s.targetGlowAlpha * arrive));
+                        // a casa da peça marcada acende (quadrado rosa-claro pulsando) até a hora de estourar
+                        var squareSize = cell * 1.04f * (0.9f + 0.1f * arrive);
+                        Place(beam.square, beam.end, squareSize, squareSize, A(rayMode ? Color.Lerp(rayTints[b % rayTints.Length], Color.white, 0.35f) : Color.Lerp(p.prismPink, Color.white, 0.55f), s.cellGlowAlpha * arrive * (0.55f + 0.45f * beat)));
                         var nodeSize = s.nodeSize * cell * (1.3f - 0.3f * ringIn) * (0.96f + 0.06f * beat) / (haloMask ? HaloRing : BombRing) * 0.72f;
                         Place(beam.node, beam.end, nodeSize, nodeSize, A(p.prismMagenta, s.nodeAlpha * ringIn));
                         var dotsSize = s.nodeSize * cell * 0.72f * 1.28f / BombRing;
                         Place(beam.dots, beam.end, dotsSize, dotsSize, A(p.prismPink, s.nodeAlpha * ringIn), t * 50f * (beam.seed > 0.5f ? 1f : -1f));
                         var hit = 1f - Smooth(sinceHit / 0.22f);
                         var preSize = cell * (0.45f + 0.6f * hit + 0.06f * beat) * vary;
-                        Place(beam.star, beam.end, preSize, preSize, A(Color.Lerp(p.prismGold, Color.white, 0.5f + 0.5f * hit), s.nodeAlpha * arrive * (0.3f + 0.7f * hit)), beam.seed * 90f);
+                        Place(beam.star, beam.end, preSize, preSize, A(Color.Lerp(rayMode ? rayTints[b % rayTints.Length] : p.prismGold, Color.white, (rayMode ? 0.2f : 0.5f) + 0.5f * hit), s.nodeAlpha * arrive * (0.3f + 0.7f * hit)), beam.seed * 90f);
                         continue;
                     }
 
@@ -784,16 +1037,19 @@ namespace RoyalAves.Effects
                     var impact = P.targetImpact;
                     // um raio cai em cada peça no instante da explosão
                     if (b < 24 && strikes != null)
-                        strikes.Arc(beam.end + new Vector3((beam.seed - 0.5f) * 0.9f, 2.1f, 0f) * cell, beam.end, t, 700 + b, impact * (1f - Smooth(since / 0.2f)), cell, 0f, true, 1f);
+                        strikes.Arc(beam.end + new Vector3((beam.seed - 0.5f) * 0.9f, 2.1f, 0f) * cell, beam.end, t, 700 + b, (rayMode ? 0f : 1f) * impact * (1f - Smooth(since / 0.2f)), cell, 0f, true, 1f);
                     var flashSize = s.targetFlashSize * 0.6f * cell * vary;
-                    Place(beam.flash, beam.end, flashSize * (0.6f + 0.5f * grow), flashSize * (0.6f + 0.5f * grow), A(Color.Lerp(Color.white, p.prismGold, 0.35f), impact * outFade * outFade));
+                    Place(beam.flash, beam.end, flashSize * (0.6f + 0.5f * grow), flashSize * (0.6f + 0.5f * grow), A(rayMode ? Color.Lerp(rayTints[b % rayTints.Length], Color.white, 0.45f) : Color.Lerp(Color.white, p.prismGold, 0.35f), (rayMode ? 0.6f : 1f) * impact * outFade * outFade));
+                    // a casa acesa estoura em branco, abrindo um pouco
+                    var burstSquare = cell * (1.04f + 0.4f * grow);
+                    Place(beam.square, beam.end, burstSquare, burstSquare, A(rayMode ? Color.Lerp(rayTints[b % rayTints.Length], Color.white, 0.5f) : Color.white, whiteK * s.cellGlowAlpha * impact * outFade * outFade));
                     Place(beam.tint, beam.end, cell * (1.2f + 0.5f * grow), cell * (1.2f + 0.5f * grow), A(Color.Lerp(beam.color, p.prismPink, 0.3f), 0.55f * impact * Mathf.Pow(outFade, 1.5f)));
                     var shock = s.targetRingSize * cell * vary * (0.5f + 0.5f * EaseOut(Mathf.Clamp01(e / 0.6f)));
                     var shockK = haloMask ? HaloRing : BombRing;
                     Place(beam.node, beam.end, shock / shockK, shock / shockK, A(X(p.prismMagenta, warm), s.targetRingAlpha * impact * outFade));
                     Place(beam.dots, beam.end, shock * 1.28f / BombRing, shock * 1.28f / BombRing, A(p.prismPink, impact * outFade), t * 60f);
                     var cross = cell * 0.9f * vary * (0.6f + 0.4f * grow);
-                    Place(beam.star, beam.end, cross, cross, A(Color.Lerp(Color.white, p.prismGold, 0.3f), 0.8f * impact * outFade * outFade), beam.seed * 90f);
+                    Place(beam.star, beam.end, cross, cross, A(rayMode ? Color.Lerp(rayTints[b % rayTints.Length], Color.white, 0.5f) : Color.Lerp(Color.white, p.prismGold, 0.3f), (rayMode ? 0.6f : 0.8f) * impact * outFade * outFade), beam.seed * 90f);
                     var pop = s.targetStarSize * 0.6f * cell * vary * (0.5f + 0.5f * grow);
                     Place(beam.pop, beam.end, pop, pop, A(Color.Lerp(p.prismGold, p.prismPink, beam.seed), 0.8f * impact * Mathf.Pow(outFade, 1.4f)), beam.seed * 360f);
                     for (var j = 0; j < beam.sparkles.Length; j++)
@@ -823,13 +1079,13 @@ namespace RoyalAves.Effects
                 {
                     var grow = EaseOut(Mathf.Clamp01(e / 0.45f));
                     var flash = s.ballFlashSize * cell;
-                    Place(flashCore, center, flash * 0.45f * (0.7f + 0.5f * grow), flash * 0.45f * (0.7f + 0.5f * grow), A(Color.white, P.coreGlow * outFade * outFade));
-                    Place(hot, center, flash * 0.9f * (0.7f + 0.5f * grow), flash * 0.9f * (0.7f + 0.5f * grow), A(p.prismGold, 0.6f * P.goldenGlow * Mathf.Pow(outFade, 1.5f)));
+                    Place(flashCore, center, flash * 0.45f * (0.7f + 0.5f * grow), flash * 0.45f * (0.7f + 0.5f * grow), A(Color.white, boom * whiteK * P.coreGlow * outFade * outFade));
+                    Place(hot, center, flash * 0.9f * (0.7f + 0.5f * grow), flash * 0.9f * (0.7f + 0.5f * grow), A(p.prismGold, boom * 0.6f * P.goldenGlow * Mathf.Pow(outFade, 1.5f)));
                     var rays = s.ballRaysSize * cell * (0.45f + 0.55f * EaseOut(Mathf.Clamp01(e / 0.35f)));
                     var raysFade = Mathf.Pow(outFade, 1.2f);
-                    Place(burstGold, center, rays * 0.5f, rays * 0.5f, A(p.prismGold, 0.75f * raysFade));
-                    Place(burstPink, center, rays * 0.9f, rays * 0.9f, A(p.prismPink, s.ballStreakAlpha * raysFade), 22.5f);
-                    Place(burstViolet, center, rays, rays, A(p.prismViolet, 0.75f * raysFade), 11f);
+                    Place(burstGold, center, rays * 0.5f, rays * 0.5f, A(p.prismGold, boom * 0.75f * raysFade));
+                    Place(burstPink, center, rays * 0.9f, rays * 0.9f, A(p.prismPink, boom * s.ballStreakAlpha * raysFade), 22.5f);
+                    Place(burstViolet, center, rays, rays, A(p.prismViolet, boom * 0.75f * raysFade), 11f);
                     var ring = s.ballRingSize * cell * (0.3f + 0.7f * EaseOut(Mathf.Clamp01(e / 0.7f))) / ringK;
                     Place(ringGold, center, ring * 0.8f, ring * 0.8f, A(Color.Lerp(p.prismGold, Color.white, 0.3f), outFade));
                     Place(ringMagenta, center, ring, ring, A(p.prismMagenta, 0.9f * outFade));
@@ -860,6 +1116,7 @@ namespace RoyalAves.Effects
                     for (var j = 0; j < radial.Length; j++) radial[j].color = off;
                 }
                 bolts.End();
+                if (rays != null) foreach (var ray in rays) ray.End();
                 if (strikes != null) strikes.End();
             }
         }
@@ -888,9 +1145,11 @@ namespace RoyalAves.Effects
             Ribbon[] arms, filaments;
             SpriteRenderer[] dust, orbiters, sparks, glints, radial, waveCore, waveBand, waveHalo, waveSparks, cellFlash, cellStar, cellRing, cellSparkles, linger;
             SpriteRenderer[][] waveDots;
+            SpriteRenderer[] waveRainbow;                 // Pedra Arcana: onda arco-íris por cima de cada onda de choque
             int sparklesPerCell;
             float[] cellHit;
             Shard[] shards;
+            SpriteRenderer[] rainbowBurst;
             BoltSet bolts;
             Camera shakeCamera; Vector3 cameraBase; bool shaking, shakeDone;
 
@@ -946,6 +1205,8 @@ namespace RoyalAves.Effects
                 var waves = Mathf.Max(1, s.waveCount);
                 waveCore = new SpriteRenderer[waves]; waveBand = new SpriteRenderer[waves]; waveHalo = new SpriteRenderer[waves]; waveSparks = new SpriteRenderer[waves];
                 waveDots = new SpriteRenderer[waves][];
+                waveRainbow = new SpriteRenderer[player.arcane.rainbowWaves > 0f ? waves : 0];
+                for (var i = 0; i < waveRainbow.Length; i++) waveRainbow[i] = Add(ArcaneStone.RainbowRing, 7);
                 for (var i = 0; i < waves; i++)
                 {
                     waveHalo[i] = Add(Mask(3, BombRingMagenta), 6);
@@ -959,6 +1220,8 @@ namespace RoyalAves.Effects
                 burstPink = Add(Mask(10, SeekerRaysLine), 8);
                 burstGold = Add(Mask(10, SeekerRaysLine), 9);
                 burstSoft = Add(Mask(11, SeekerRaysGlow), 9);
+                rainbowBurst = new SpriteRenderer[2 * (player.lightBall.rainbowRays + 8)];
+                for (var i = 0; i < rainbowBurst.Length; i++) rainbowBurst[i] = Add(GlowDot, 8);
                 radial = new SpriteRenderer[player.Budget(24f, P.sparkDensity)];
                 for (var i = 0; i < radial.Length; i++) radial[i] = Add(GlowDot, 9);
                 bolts = new BoltSet(player, objects, 10, 36);
@@ -1234,11 +1497,27 @@ namespace RoyalAves.Effects
                         }
                 }
 
+                if (!exploded) foreach (var ray in rainbowBurst) ray.color = A(Color.white, 0f);
                 // ---------- EXPLOSÃO: miolo branco curto e pequeno; raios dourados, rosa e violeta; faíscas e arcos radiais
                 if (exploded)
                 {
                     var x = Mathf.Clamp01(E / s.flashSeconds); var grow = EaseOut(x); var fade = 1f - x;
                     var size = s.explosionScale * cell;
+                    // estrela de raios de todas as cores disparando do centro e cobrindo o tabuleiro
+                    var burstCount = rainbowBurst.Length / 2;
+                    var burstPower = p.lightBall.burstRainbow;
+                    var burstFade = I * p.lightBall.rainbowAlpha * burstPower * (1f - Smooth((E - 0.25f) / 0.75f));
+                    for (var j = 0; j < burstCount; j++)
+                    {
+                        var angle = (j + 0.6f * Hash(j, 261)) / burstCount * Mathf.PI * 2f + 0.15f * E;
+                        var direction = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
+                        var tint = Color.HSVToRGB(Mathf.Repeat(j / (float)burstCount + 0.1f * E, 1f), 0.8f, 1f);
+                        var length = cell * (2.5f + 5.5f * Hash(j, 262)) * EaseOut(Mathf.Clamp01(E / 0.3f)) * burstPower;
+                        var width = cell * (0.45f + 0.5f * Hash(j, 263));
+                        var at = center + direction * (0.5f * cell + length * 0.5f);
+                        PlaceStreak(rainbowBurst[2 * j], at, direction, length, width, A(tint, 0.6f * burstFade));
+                        PlaceStreak(rainbowBurst[2 * j + 1], at, direction, length * 0.85f, width * 0.24f, A(Color.Lerp(tint, Color.white, 0.65f), 0.8f * burstFade));
+                    }
                     Place(flash, center, size * 0.3f * (0.5f + 0.5f * grow), size * 0.3f * (0.5f + 0.5f * grow), A(Color.Lerp(Color.white, p.prismGold, 0.15f), P.coreGlow * s.flashIntensity * I * fade * fade));
                     Place(burstSoft, center, size * 0.5f * (0.5f + 0.5f * grow), size * 0.5f * (0.5f + 0.5f * grow), A(p.prismGold, 0.8f * P.goldenGlow * I * Mathf.Pow(fade, 1.5f)));
                     var rays = Mathf.Pow(fade, 1.2f) * I;
@@ -1288,6 +1567,7 @@ namespace RoyalAves.Effects
                     if (!exploded || tau <= 0f || tau >= 1f)
                     {
                         waveCore[i].color = off; waveBand[i].color = off; waveHalo[i].color = off; waveSparks[i].color = off;
+                        if (i < waveRainbow.Length) waveRainbow[i].color = off;
                         for (var j = 0; j < waveDots[i].Length; j++) waveDots[i][j].color = off;
                         continue;
                     }
@@ -1304,6 +1584,12 @@ namespace RoyalAves.Effects
                     Place(waveCore[i], center, 2f * front / ringThinK, 2f * front / ringThinK, A(X(coreColor, hdr), 0.7f * coreFade * Mathf.Lerp(1f, 0.6f, tau)));
                     var band = 2f * front * (1f - 0.035f * thick) / ringThickK;
                     Place(waveBand[i], center, band, band, A(bandColor, 0.32f * bandFade * Mathf.Lerp(1f, 0.6f, tau)));
+                    if (i < waveRainbow.Length)
+                    {
+                        var rainbowSize = 2f * front / ArcaneStone.RainbowRingRadius;
+                        Place(waveRainbow[i], center, rainbowSize, rainbowSize, A(Color.white, p.arcane.rainbowWaves * bandFade * Mathf.Lerp(1f, 0.55f, tau)),
+                            T * p.arcane.rainbowWaveSpin * (i % 2 == 0 ? 1f : -1f) + i * 97f);
+                    }
                     var halo = 2f * front * (1f + 0.07f * thick) / ringThickK;
                     Place(waveHalo[i], center, halo, halo, A(haloColor, 0.24f * haloFade));
                     var sparkSize = 2f * front * 1.03f / sparkleRingK;

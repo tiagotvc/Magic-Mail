@@ -328,7 +328,7 @@ namespace RoyalAves.Meta
         void ShowModal(GameObject modal, bool show)
         {
             if (modal == null) return;
-            if (show) { Refresh(); modal.transform.SetAsLastSibling(); }
+            if (show) { Refresh(); modal.transform.SetAsLastSibling(); SweetSugar.Scripts.SoundBase.PlayModalOpen(); }
             modal.SetActive(show);
         }
 

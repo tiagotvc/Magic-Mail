@@ -73,6 +73,35 @@ namespace RoyalAves.Effects
             if (p != null) p.PlaySeekerMarker(target, seconds, CellSize);
         }
 
+        /// Rompe Tormenta (machado de luz: power-up de uso que limpa a linha). positions: centro das casas, da esquerda para a
+        /// direita; onHit(i): uma vez por casa, quando o machado passa. Devolve o tempo até a última casa; 0 = efeito
+        /// indisponível (aí onHit NÃO é chamado: quem chama usa a flecha antiga).
+        public static float PlayStormAxe(System.Collections.Generic.IList<Vector3> positions, System.Collections.Generic.IList<Color> colors, System.Action<int> onHit)
+        {
+            var p = Player;
+            return p == null ? 0f : p.PlayStormAxe(positions, colors, CellSize, onHit);
+        }
+
+        /// Cajado Arcano (power-up de uso que destrói a coluna). positions: centro das casas, de baixo para cima; onHit(i): uma
+        /// vez por casa, quando a magia passa. Devolve o tempo até o tabuleiro seguir; 0 = efeito indisponível (aí onHit NÃO
+        /// é chamado: quem chama usa o canhão antigo).
+        public static float PlayArcaneStaff(System.Collections.Generic.IList<Vector3> positions, System.Collections.Generic.IList<Color> colors, System.Action<int> onHit)
+        {
+            var p = Player;
+            return p == null ? 0f : p.PlayArcaneStaff(positions, colors, CellSize, onHit);
+        }
+
+        /// Martelo do Trovão (power-up de uso) na peça em "target". onImpact é chamado no instante em que o raio acerta.
+        /// Devolve a duração; 0 = efeito indisponível (aí onImpact NÃO é chamado: quem chama usa o martelo antigo).
+        public static float PlayThor(Vector3 target, Color pieceColor, System.Action onImpact)
+        {
+            var p = Player;
+            if (p == null) return 0f;
+            var duration = p.PlayThor(target, pieceColor, CellSize, onImpact);
+            if (duration > 0f) SuppressMatchFor(duration);
+            return duration;
+        }
+
         /// Girocóptero: impacto na peça-alvo (substitui o efeito de match daquela peça).
         public static void PlaySeekerImpact(Vector3 target, Color pieceColor)
         {
@@ -109,6 +138,31 @@ namespace RoyalAves.Effects
             var p = Player;
             return p != null ? p.PlayLightBallIdle(follow, CellSize) : null;
         }
+
+        /// Bomba parada: energia radiante pequena em volta dela. null = sem prefab dos efeitos.
+        public static PowerUpVfxPlayer.IdleGlow PlayBombIdle(Transform follow)
+        {
+            var p = Player;
+            return p != null ? p.PlayBombIdle(follow, CellSize) : null;
+        }
+
+        /// Bomba armando (contorno acendendo e o clique da tampa) durante "seconds", antes da explosão.
+        public static void PlayBombArm(Transform follow, float seconds, float clickAt)
+        {
+            var p = Player;
+            if (p != null) p.PlayBombArm(follow, seconds, clickAt, CellSize);
+        }
+
+        /// Light ball no estilo "rajada" (todos os projéteis de uma vez)? O jogo usa para marcar todas as peças no mesmo
+        /// instante e quebrá-las quando os projéteis chegam.
+        public static bool LightBallVolley
+        {
+            get { var p = Player; return p != null && p.CastIsVolley; }
+        }
+
+        /// Rajada: tempo de carga antes do disparo e tempo de voo dos projéteis, em segundos.
+        public static float LightBallVolleyWindup { get { var p = Player; return p != null ? p.CastWindup : 0f; } }
+        public static float LightBallVolleySeconds { get { var p = Player; return p != null ? p.CastSeconds : 0f; } }
 
         /// Light ball, 2: conexão luminosa do globo até a peça.
         public static bool PlayLightBallBeam(Transform owner, Transform target, Color pieceColor)
@@ -158,10 +212,10 @@ namespace RoyalAves.Effects
         }
 
         /// Junção de dois power-ups: brilho atrás e fitas girando. Devolve o roteiro do movimento (null sem prefab).
-        public static PowerUpVfxPlayer.MergePlan PlayMerge(Transform a, Transform b)
+        public static PowerUpVfxPlayer.MergePlan PlayMerge(Transform a, Transform b, Vector3? focus = null)
         {
             var p = Player;
-            return p == null ? null : p.PlayMerge(a, b, CellSize);
+            return p == null ? null : p.PlayMerge(a, b, CellSize, focus);
         }
 
         /// Duas bombas: carga lado a lado.
@@ -240,13 +294,61 @@ namespace RoyalAves.Effects
             return true;
         }
 
+        /// Ajustes do Cross-X (do prefab dos efeitos, ou os padrões se ele não existir).
+        static readonly PowerUpVfxPlayer.CrossXSettings defaultCrossX = new PowerUpVfxPlayer.CrossXSettings();
+        public static PowerUpVfxPlayer.CrossXSettings CrossX
+        {
+            get { var p = IsAvailable ? Player : null; return p != null ? p.crossX : defaultCrossX; }
+        }
+
+        /// Cross-X parado: brilho violeta e eletricidade. null = sem prefab dos efeitos.
+        public static PowerUpVfxPlayer.IdleGlow PlayCrossXIdle(Transform follow, Transform rockets)
+        {
+            var p = Player;
+            return p != null ? p.PlayCrossXIdle(follow, rockets, CellSize) : null;
+        }
+
+        /// Disparo do Cross-X: um míssil para cada ponta de "ends", com cauda de fogo e raios.
+        public static bool PlayCrossX(Vector3 origin, IList<Vector3> ends, IList<Square> squares)
+        {
+            var p = Player;
+            if (p == null) return false;
+            var cells = squares != null ? squares.Select(s => s.transform.position).ToList() : new List<Vector3>();
+            var colors = squares != null ? squares.Select(s => PieceColors.Of(s.Item)).ToList() : new List<Color>();
+            comboFireUntil = 0f;
+            var duration = p.PlayCrossX(origin, ends, cells, colors, CellSize, PowerUpInUse);
+            SuppressMatchFor(duration + 0.2f);
+            return true;
+        }
+
+        /// Instante em que a cabeça do míssil passa a "along" da origem, num braço de comprimento "side".
+        public static float LineTimeAt(float along, float side)
+        {
+            var p = Player;
+            return p != null ? p.LineTimeAt(along, side, CellSize) : 0f;
+        }
+
+        static float comboFireUntil; static int comboFireFrame = -1;
+
+        /// Line + line ou line + bomba: avisa que os próximos feixes de line cleaner (os que saem juntos, no mesmo quadro)
+        /// são de combinação, para usarem a cor de fogo e os raios do Cross-X. Só visual.
+        public static void ArmComboFire(Item a, Item b)
+        {
+            if (a == null || b == null) return;
+            bool Line(Item item) => item.currentType == ItemsTypes.HORIZONTAL_STRIPED || item.currentType == ItemsTypes.VERTICAL_STRIPED;
+            if ((Line(a) && (Line(b) || b.currentType == ItemsTypes.PACKAGE)) || (Line(b) && a.currentType == ItemsTypes.PACKAGE))
+                comboFireUntil = Time.time + 6f;
+        }
+
         public static bool PlayLine(Vector3 origin, bool horizontal, Vector3 endA, Vector3 endB, bool stopA, bool stopB, IList<Square> squares)
         {
             var p = Player;
             if (p == null) return false;
             var cells = squares != null ? squares.Select(s => s.transform.position).ToList() : new List<Vector3>();
             var colors = squares != null ? squares.Select(s => PieceColors.Of(s.Item)).ToList() : new List<Color>();
-            var duration = p.PlayLine(origin, horizontal, endA, endB, stopA, stopB, cells, colors, CellSize, PowerUpInUse);
+            // combinação armada: todos os feixes que saem neste mesmo quadro usam o fogo e os raios do Cross-X
+            if (comboFireUntil > Time.time) { comboFireUntil = 0f; comboFireFrame = Time.frameCount; }
+            var duration = p.PlayLine(origin, horizontal, endA, endB, stopA, stopB, cells, colors, CellSize, PowerUpInUse, false, comboFireFrame == Time.frameCount);
             SuppressMatchFor(duration + 0.2f);
             return true;
         }

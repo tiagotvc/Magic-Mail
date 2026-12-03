@@ -89,8 +89,8 @@ namespace SweetSugar.Scripts.Items
             if((nextItemType!=ItemsTypes.PACKAGE && !CarriesRocket) || cargoSprite==null)return;
             var child=new GameObject(CarriesRocket?"Carried rocket":"Carried dynamite");child.transform.SetParent(transform,false);
             cargo=child.AddComponent<SpriteRenderer>();cargo.sprite=cargoSprite;
-            // Both rocket prefabs share capsule-horizontal; the vertical prefab rotates it 90 degrees.
-            if(nextItemType==ItemsTypes.VERTICAL_STRIPED)child.transform.localRotation=Quaternion.Euler(0,0,90);
+            // A cápsula do line cleaner é desenhada em pé (limpa a coluna); a horizontal é a mesma arte deitada.
+            if(nextItemType==ItemsTypes.HORIZONTAL_STRIPED)child.transform.localRotation=Quaternion.Euler(0,0,90);
             var body=GetComponent<SpriteRenderer>();
             float size=body.sprite!=null?body.sprite.bounds.size.y:1;
             if(SpinFrames!=null && SpinFrames.Length>0)
@@ -129,7 +129,7 @@ namespace SweetSugar.Scripts.Items
             comboPropeller.transform.localRotation=Quaternion.Euler(0,0,Mathf.Sin(angle)*12);
             cargo.transform.localPosition=-orbit+Vector3.back*.01f;
             cargo.transform.localScale=Vector3.one*(comboPayloadScale*pop*(1-.10f*depth)*spinBoost);
-            cargo.transform.localRotation=Quaternion.Euler(0,0,(nextItemType==ItemsTypes.VERTICAL_STRIPED?90:0)-Mathf.Sin(angle)*15);
+            cargo.transform.localRotation=Quaternion.Euler(0,0,(nextItemType==ItemsTypes.HORIZONTAL_STRIPED?90:0)-Mathf.Sin(angle)*15);
             comboPropeller.sortingOrder=PowerUpEffectOrder.Value+(depth>=0?3:1);
             cargo.sortingOrder=PowerUpEffectOrder.Value+(depth>=0?1:3);
             if(delivering && settle<=0)comboPropeller.enabled=false;
@@ -140,7 +140,7 @@ namespace SweetSugar.Scripts.Items
         int groupSlot;
         float groupAge;
         public bool IsCombinedPropeller=>propellerGroup;
-        float LaunchWait=>propellerGroup?groupSlot*.018f:WindUpTime;
+        float LaunchWait=>propellerGroup?groupSlot*.018f:IsHeli?SeekerHeli.Tuning.windUpSeconds:IsTop?SeekerTopSpin.Tuning.windUpSeconds:WindUpTime;
         public void ConfigurePropellerGroup(int slot)
         {
             propellerGroup=true;groupSlot=slot;groupAge=0;
@@ -173,10 +173,17 @@ namespace SweetSugar.Scripts.Items
         // Rotor novo (sem quadros de hélice): gira o próprio desenho no plano durante todo o voo. Com carga, quem gira é
         // a cópia que orbita a carga, para a carga não rodar junto.
         bool HasSpinFrames=>SpinFrames!=null && SpinFrames.Length>0;
+        // Pião: gira no próprio eixo (as estrelas correm pela cúpula, SeekerTopSpin); o desenho inteiro não roda no plano.
+        // (o escaravelho segue as mesmas regras do pião: não roda no plano, voa mais rápido e balança de leve)
+        // Seeker com hélice: segue as regras do escaravelho (não roda no plano, sem o balanço de vai e vem); a inclinação
+        // para o lado do voo é do SeekerHeli, e o voo tem ajustes próprios.
+        bool IsHeli=>SeekerHeli.On(this);
+        bool IsBeetle=>SeekerBeetle.On(this) || IsHeli;
+        bool IsTop=>SeekerTopSpin.On(this) || IsBeetle;
         float flightSpin;
         void SpinInPlane()
         {
-            if(!canBeStarted || HasSpinFrames)return;
+            if(!canBeStarted || HasSpinFrames || IsTop)return;
             flightSpin-=PowerUpVfx.Whirl.flightSpin*Time.deltaTime;
             var turn=Quaternion.Euler(0,0,flightSpin);
             if(comboPropeller!=null)comboPropeller.transform.localRotation=turn;
@@ -197,7 +204,7 @@ namespace SweetSugar.Scripts.Items
             PowerUpEffectOrder.Raise(particles);
             canBeStarted = true;
             PowerUpVfx.PlaySeekerFlight(transform);     // decolagem + rastro mágico (só visual)
-            if(!HasSpinFrames){flightSpin=0;PowerUpVfx.PlaySeekerWhirl(transform,0f);}     // vento de giro em volta, o voo inteiro
+            if(!HasSpinFrames && !IsBeetle){flightSpin=0;PowerUpVfx.PlaySeekerWhirl(transform,0f);}     // vento de giro em volta, o voo inteiro
             KeepFlightInFront();
             ShowDynamiteCargo();
             if (spinRoutine == null && SpinFrames != null && SpinFrames.Length > 0) spinRoutine = StartCoroutine(SpinCor());
@@ -443,7 +450,7 @@ namespace SweetSugar.Scripts.Items
             // A gentle rock, like a helicopter hovering, on top of the propeller blur (SpinCor, already spinning since
             // the moment it was touched). Keeps going for the whole flight; only the move tween gets cancelled below
             // if the target needs to change mid-flight.
-            if(HasSpinFrames)
+            if(HasSpinFrames || (IsTop && !IsBeetle))
                 LeanTween.Framework.LeanTween.rotateZ(gameObject, 10f, 0.5f).setDelay(LaunchWait).setEase(LeanTweenType.easeInOutSine).setLoopPingPong();
             StartCoroutine(WindUpThenFindTarget());
         }
@@ -462,10 +469,27 @@ namespace SweetSugar.Scripts.Items
             var end = TargetItem.GetGameObject.transform.position;
             var distance = Vector3.Distance(start, end);
             var lift = Mathf.Max(1f, distance * 0.35f);
+            // Pião: voo mais rápido e mais rasante, arrancando devagar e acelerando até bater no alvo (ajustes em "Pião (seeker novo)").
+            var topFlight = IsTop && !propellerGroup ? SeekerTopSpin.Tuning : null;
+            if (topFlight != null) lift = Mathf.Max(0.45f, distance * topFlight.flyArc);
             // v (the launch side) nudges the apex sideways, so the two duplicates (when there are two) arc apart
             // instead of overlapping, even when they end up going for the same general area.
             var apex = Vector3.Lerp(start, end, 0.5f) + Vector3.up * lift + (Vector3)(launchDirection * .6f);
+            // Escaravelho: voo próprio, mais calmo (arco suave, sai e chega devagar), em vez do voo rasante do pião.
+            var beetleFlight = IsBeetle && !propellerGroup ? SeekerBeetle.Tuning : null;
+            if (beetleFlight != null) { topFlight = null; lift = Mathf.Max(0.6f, distance * beetleFlight.flyArc); apex = Vector3.Lerp(start, end, 0.5f) + Vector3.up * lift + (Vector3)(launchDirection * .6f); }
             var flightTime = Mathf.Clamp(distance / FlightSpeed, MinFlightTime, MaxFlightTime);
+            var heliFlight = IsHeli && !propellerGroup ? SeekerHeli.Tuning : null;
+            if (beetleFlight != null) flightTime = Mathf.Clamp(distance / Mathf.Max(0.5f, beetleFlight.flySpeed), Mathf.Min(beetleFlight.flySeconds.x, beetleFlight.flySeconds.y), Mathf.Max(beetleFlight.flySeconds.x, beetleFlight.flySeconds.y));
+            if (topFlight != null) flightTime = Mathf.Clamp(distance / Mathf.Max(1f, topFlight.flySpeed), Mathf.Min(topFlight.flySeconds.x, topFlight.flySeconds.y), Mathf.Max(topFlight.flySeconds.x, topFlight.flySeconds.y));
+            // Hélice: arco suave, sai e chega devagar (easeInOutSine), no tempo próprio
+            if (heliFlight != null)
+            {
+                topFlight = null;
+                lift = Mathf.Max(0.5f, distance * heliFlight.flyArc);
+                apex = Vector3.Lerp(start, end, 0.5f) + Vector3.up * lift + (Vector3)(launchDirection * .45f);
+                flightTime = Mathf.Clamp(distance / Mathf.Max(0.5f, heliFlight.flySpeed), Mathf.Min(heliFlight.flySeconds.x, heliFlight.flySeconds.y), Mathf.Max(heliFlight.flySeconds.x, heliFlight.flySeconds.y));
+            }
 #if UNITY_EDITOR
             FlightPlanned?.Invoke(this,start,end,apex,flightTime);
 #endif
@@ -475,8 +499,10 @@ namespace SweetSugar.Scripts.Items
                 flightAudioFade = StartCoroutine(FadeFlightAudio(flightTime));
             // The spline ignores the first and last points as actual path (they only set the tangent), so start and
             // end are each doubled to make sure the piece truly begins and ends exactly there.
-            flightTweenId = LeanTween.Framework.LeanTween.moveSpline(gameObject, new[] { start, start, apex, end, end }, flightTime)
-                .setEase(propellerGroup?LeanTweenType.easeOutSine:LeanTweenType.easeInOutSine)
+            var flightTween = LeanTween.Framework.LeanTween.moveSpline(gameObject, new[] { start, start, apex, end, end }, flightTime);
+            if (topFlight != null && topFlight.flyCurve != null && topFlight.flyCurve.length > 1) flightTween.setEase(topFlight.flyCurve);
+            else flightTween.setEase(propellerGroup?LeanTweenType.easeOutSine:LeanTweenType.easeInOutSine);
+            flightTweenId = flightTween
                 .setOnUpdate(CheckTargetUpdate)
                 .setOnComplete(ReachItem).id;
         }

@@ -10,6 +10,9 @@ namespace RoyalAves.Effects
         ItemMarmalade item;
         MarmaladeFly fly;
         Transform view;
+        SeekerBeetle beetle;               // escaravelho: treme as asas em vez de girar
+        SeekerTopSpin top;                 // pião: gira no próprio eixo em vez de rodar o desenho no plano
+        SeekerHeli heli;                   // hélice: só a hélice dá uma girada
         Quaternion rest;
         bool spinning;
         float startedAt, nextAt, seconds;
@@ -40,7 +43,7 @@ namespace RoyalAves.Effects
         void LateUpdate()
         {
             if (item == null) return;
-            if (fly == null || !fly.gameObject.activeInHierarchy) { Cancel(); fly = item.GetComponentInChildren<MarmaladeFly>(false); view = fly != null ? fly.transform : null; }
+            if (fly == null || !fly.gameObject.activeInHierarchy) { Cancel(); fly = item.GetComponentInChildren<MarmaladeFly>(false); view = fly != null ? fly.transform : null; top = fly != null ? fly.GetComponent<SeekerTopSpin>() : null; beetle = fly != null ? fly.GetComponent<SeekerBeetle>() : null; heli = fly != null ? fly.GetComponent<SeekerHeli>() : null; }
             // só gira parado: não durante a chegada, o uso, a destruição ou com quadros de giro próprios (arte antiga)
             var arrival = item.GetComponent<PowerUpArrivalMotion>();
             var busy = fly == null || fly.IsFlying || item.destroying || (arrival != null && arrival.IsPlaying) || (fly.SpinFrames != null && fly.SpinFrames.Length > 0);
@@ -52,12 +55,15 @@ namespace RoyalAves.Effects
                 var s = PowerUpVfx.Whirl;
                 spinning = true; startedAt = Time.time; seconds = s.idleSeconds; turns = s.idleTurns;
                 rest = view.localRotation;
+                if (heli != null) { seconds = heli.IdleSeconds; heli.PlayBurst(); return; }
+                if (beetle != null) { seconds = beetle.IdleSeconds; if (seconds > 0f) beetle.Flutter(seconds); seconds = Mathf.Max(0.1f, seconds); return; }
+                if (top != null) top.PlayBurst(seconds, turns);
                 PowerUpVfx.PlaySeekerWhirl(view, seconds, s.idleWind);
                 return;
             }
             var u = Mathf.Clamp01((Time.time - startedAt) / Mathf.Max(0.05f, seconds));
             var eased = u * u * (3f - 2f * u);                        // arranca e para suave
-            view.localRotation = rest * Quaternion.Euler(0f, 0f, -360f * turns * eased);
+            if (top == null && beetle == null && heli == null) view.localRotation = rest * Quaternion.Euler(0f, 0f, -360f * turns * eased);
             if (u >= 1f) { Cancel(); Schedule(); }
         }
 

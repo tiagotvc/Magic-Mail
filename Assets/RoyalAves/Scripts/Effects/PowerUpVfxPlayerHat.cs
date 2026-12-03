@@ -92,18 +92,19 @@ namespace RoyalAves.Effects
         }
 
         /// Roteiro do embaralhamento: o jogo pergunta onde cada peça está em cada instante.
-        public sealed class HatShufflePlan
+        public sealed partial class HatShufflePlan
         {
             internal HatSettings s;
             internal Vector3 center;
             internal float cell, maxDistance;
 
-            public float Seconds => s.shuffleSeconds;
+            public float Seconds => m != null ? MagnetSeconds : s.shuffleSeconds;
 
             /// Posição de uma peça que vai de start até target, "seconds" depois do início: gira em volta do centro do tabuleiro,
             /// é puxada um pouco para dentro no meio do caminho e cresce enquanto voa.
             public Vector3 Pose(Vector3 start, Vector3 target, float seconds, out float scale)
             {
+                if (m != null) return MagnetPose(start, target, seconds, out scale);      // Ferradura Magnética: atrai e arremessa
                 var from = start - center; var to = target - center;
                 var r0 = new Vector2(from.x, from.y).magnitude; var r1 = new Vector2(to.x, to.y).magnitude;
                 var delay = s.stagger * Mathf.Clamp01(r0 / Mathf.Max(0.001f, maxDistance));
@@ -145,6 +146,13 @@ namespace RoyalAves.Effects
             plan.maxDistance = far;
             var normalized = new List<Color>();
             for (var i = 0; i < pieces.Count; i++) normalized.Add(Normalize(colors != null && i < colors.Count ? colors[i] : Color.clear));
+            // Ferradura Magnética: substitui o redemoinho do chapéu. Sem a arte dela, o chapéu de antes.
+            if (HasMagnet)
+            {
+                plan.m = magnet;
+                Launch(new MagnetShuffleEffect { plan = plan, pieces = pieces, colors = normalized });
+                return plan;
+            }
             Launch(new HatShuffleEffect { plan = plan, pieces = pieces, colors = normalized });
             return plan;
         }

@@ -1532,6 +1532,7 @@ namespace RoyalAves.Meta
         void ShowModal(GameObject extra, string title, string copy = "", string tag = "", bool art = false,
             string primary = "OK", Action onPrimary = null, string secondary = null, Action onSecondary = null)
         {
+            SoundBase.PlayModalOpen();
             foreach (var e in extras) e.SetActive(e == extra);
             modalArt.SetActive(art);
             modalTag.gameObject.SetActive(!string.IsNullOrEmpty(tag));

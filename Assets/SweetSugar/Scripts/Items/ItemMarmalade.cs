@@ -78,7 +78,7 @@ namespace SweetSugar.Scripts.Items
                 destroyStarted = true;
                 // Each flying propeller owns its sound, so it stops at that propeller's arrival.
                 if(carryingPayload)
-                    foreach(var flyer in marmalades)flyer.PrepareCargo(item2.GetSpriteRenderer().sprite);
+                    foreach(var flyer in marmalades)flyer.PrepareCargo(RoyalAves.Effects.CrossXVisual.IconOf(item2));      // o Cross-X é montado em camadas: a carga mostra a peça inteira
                 CreateMarmaladeWithType(switchItemType);
                 if(carryingPayload)
                 {
@@ -238,6 +238,10 @@ namespace SweetSugar.Scripts.Items
             destroyStarted = false;
             merging = mergeShown = false;
             noMarmaladeLaunch = false;
+            if (marmalades != null) foreach (var copy in marmalades) if (copy != null) RoyalAves.Effects.PowerUpJewelShine.AttachTo(copy.GetComponent<SpriteRenderer>(), RoyalAves.Effects.JewelShineKind.Seeker);
+            RoyalAves.Effects.SeekerHeli.Attach(this);          // seeker com hélice: a hélice girando por cima do corpo
+            RoyalAves.Effects.SeekerBeetle.Attach(this);        // escaravelho: carapaça que abre e asas que batem
+            RoyalAves.Effects.SeekerTopSpin.Attach(this);       // pião: a camada das estrelas girando na cúpula
             RoyalAves.Effects.SeekerIdleSpin.Attach(this);      // giro rápido de tempos em tempos enquanto está parado
             // Only one piece shows at rest; CreateMarmalade reveals the second one when it duplicates and takes off.
             for (var i = 0; i < marmalades.Length; i++)

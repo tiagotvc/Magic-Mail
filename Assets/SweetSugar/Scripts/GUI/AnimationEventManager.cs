@@ -140,6 +140,8 @@ namespace SweetSugar.Scripts.GUI
         void OnEnable()
         {
             InitializeReferences();
+            SoundBase.PlayModalOpen();          // toda janela do Sweet Sugar abre com o mesmo som
+            enabledAt = Time.unscaledTime;
             
             if (name == "PreFailed")
             {
@@ -484,8 +486,11 @@ namespace SweetSugar.Scripts.GUI
             gameObject.SetActive(false);
         }
 
+        float enabledAt = -10f;
         public void SwishSound()
         {
+            // na abertura já tocou o som de modal; o "swish" antigo fica só para o fechamento
+            if (Time.unscaledTime - enabledAt < 0.6f) return;
             SoundBase.Instance.PlayOneShot(SoundBase.Instance.swish[1]);
 
         }

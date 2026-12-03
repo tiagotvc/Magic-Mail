@@ -81,7 +81,7 @@ namespace SweetSugar.Scripts.Items
             appearing = false;
         }
 
-        public override void InitItem() { EndAppearance(); base.InitItem(); }
+        public override void InitItem() { EndAppearance(); base.InitItem(); RoyalAves.Effects.BombIdleGlow.Attach(this); RoyalAves.Effects.TntFuseFlame.Attach(this); RoyalAves.Effects.PowerUpJewelShine.Attach(this, RoyalAves.Effects.JewelShineKind.Bomb); }
         protected override void OnDisable() { EndAppearance(); base.OnDisable(); }
 
         private new Item GetItem => GetComponentInParent<Item>();
@@ -118,7 +118,7 @@ namespace SweetSugar.Scripts.Items
                 item2.Check(item2, item1);
             }
 
-            if ((item2.currentType == ItemsTypes.HORIZONTAL_STRIPED || item2.currentType == ItemsTypes.VERTICAL_STRIPED))
+            if ((item2.currentType == ItemsTypes.HORIZONTAL_STRIPED || item2.currentType == ItemsTypes.VERTICAL_STRIPED || item2.currentType == ItemsTypes.CROSS_X))
             {
                 item2.Check(item2, item1);
             }

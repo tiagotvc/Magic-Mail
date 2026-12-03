@@ -1,0 +1,59 @@
+{
+    "sprite":  {
+                   "method":  "Built-in ImageGen",
+                   "reference":  "Prancha aprovada dos quatro boosters, pião amarelo no quadrante superior esquerdo",
+                   "referenceFile":  "exec-7b43fe43-a8fd-40ab-8cc2-9dbb8079df56.png",
+                   "masterFile":  "peao-master.png",
+                   "prompt":  "Take only the yellow-and-orange spinning top in the TOP-LEFT quadrant of the reference, the user\u0027s own approved Magic Mail toy design. Deliver it as one isolated, actual production-quality orthographic sprite for a premium mobile match-three game. True transparent background with a clean alpha edge, centered square composition, about 9% clear margin around the silhouette, no floor shadow, no background, no other objects or text. Retain the exact approved shape, diagonal lean toward the upper left, three-quarter camera, pull-knob proportions, short tip, bowl with two rounded molded steps, broad orange rim with small engraved assembly notches and smooth ivory cream lip, shallow yellow dish with subtle radial mold seams. Make the finish considerably richer than a basic untextured 3D model: high-resolution hand-painted cartoon 3D shading, flawless rounded curvature and smooth silhouette, saturated clear marigold yellow, vivid rich warm orange sidewall, deep golden amber shadows within the seams and below the rim, broad clean cream-white highlights placed by an artist on the oval knob and rounded orange and ivory edges. Soft glossy molded plastic but polished selective sheen only on key curved surfaces. All edges have consistent sculpted bevel radii, no lumpy bevels or thin dark outlines, very readable strong contrast at 64 pixels. The orange rim must be broad and particularly readable, with several neat recessed, pill-shaped assembly seams cut into the top and bottom edges, and with sidewall width and shadow matching the reference. Remove only the preview floor and surrounding other toys. Professional stylized mobile-game icon on transparent alpha.",
+                   "boardFile":  "peao-tabuleiro.png",
+                   "canvas":  [
+                                  432,
+                                  432
+                              ],
+                   "pixelsPerUnit":  128,
+                   "pivotPixels":  [
+                                       216,
+                                       216
+                                   ],
+                   "subjectPixels":  [
+                                         388,
+                                         392
+                                     ],
+                   "postProcessing":  "Remoção de pixels de alfa isolados e ajuste de resolução e registro.",
+                   "celulasInspecionadasPx":  [
+                                                  64,
+                                                  96
+                                              ]
+               },
+    "model":  {
+                  "method":  "Modelagem local no Blender 5.2.1",
+                  "source":  "peao.blend",
+                  "formats":  [
+                                  "FBX",
+                                  "GLB 2.0"
+                              ],
+                  "meshParts":  4,
+                  "triangles":  22260,
+                  "materials":  3,
+                  "tipPivot":  true,
+                  "shader":  "Plástico PBR por material"
+              },
+    "validation":  {
+                       "unity":  "6000.6.0f1, projeto isolado",
+                       "sprite":  "PASS: importação nativa, dimensão, pivô, PPU e SpriteRenderer",
+                       "fbx":  "PASS: importação nativa, instanciação, quatro malhas, normais e três materiais",
+                       "glb":  "PASS: estrutura GLB autocontida, quatro malhas, normais e três materiais PBR"
+                   },
+    "scope":  "Prévia de produção do novo pião. A pintura do sprite e o modelo 3D têm acabamentos próprios. Integração e quadros de giro ficam fora desta entrega.",
+    "sha256":  {
+                   "peao-tabuleiro.png":  "1895bbe9c6dd21d9072ff111c6d0ca40537a4ebcf181d47bbb0de438853f926e",
+                   "peao-tabuleiro.png.meta":  "b5265882adc9b266acc0c1c74de592a0ad28a9126254f00eb7b94f416fe92a70",
+                   "peao-master.png":  "4296ed808724b052074bf3bdb86619ffd63d1916c07d2c5898f56df365858b59",
+                   "peao-leitura-tabuleiro.png":  "92c0c301183d833e21af56eb0287e71878e77ba3b87e1cfa896395e6685023f4",
+                   "peao.blend":  "01c5cc1e33416c614215f4989b157de1ebf943e4124802a0fca13e786d941e6b",
+                   "peao.fbx":  "750c7d48a502b8104b50953fe74b6c5e88e4c36fe761f481bcc135c3d1bb322a",
+                   "peao.fbx.meta":  "d8bf23a0132ccb316770d0c49243581b3c18b6f1abfa69cf214ebd1dd9881929",
+                   "peao.glb":  "46d6a7d4841be74c8c03a42bf1990ca4c794157039fb94a6f05ac1ab8a2c5592",
+                   "peao-render-malha.png":  "1b474179dee5f1e32e489c8d544cfd0aa8bdf616dd83a406ce21298331ac3da6"
+               }
+}

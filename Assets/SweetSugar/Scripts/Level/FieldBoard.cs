@@ -119,6 +119,7 @@ namespace SweetSugar.Scripts.Level
              SetPivot();
              SetPosY(0);
              GenerateNewItems(false);
+             StartCoroutine(WatchEnterPoints());
 
              StartCoroutine(DeleteMatches());
 
@@ -129,6 +130,64 @@ namespace SweetSugar.Scripts.Level
          /// <summary>
          /// Set order for the squares sequience 
          /// </summary>
+         // Royal Aves: as fases geradas põem a entrada de peças logo abaixo dos bloqueadores do topo da coluna (assim a
+         // coluna recebe peças mesmo com eles lá). Quando o bloqueador some, as casas liberadas em cima ficavam sem
+         // entrada e nunca mais recebiam peça. Aqui a entrada sobe para a casa liberada do topo, e a de baixo deixa de
+         // ser entrada (senão ela brotaria peças no meio da coluna).
+         IEnumerator WatchEnterPoints()
+         {
+             var wait = new WaitForSeconds(0.35f);
+             while (true)
+             {
+                 yield return wait;
+                 if (LevelManager.THIS != null && LevelManager.THIS.field == this && LevelManager.GetGameStatus() == GameState.Playing) RefreshEnterPoints();
+             }
+         }
+
+         static bool OpenForFlow(Square square) =>
+             square != null && !square.IsNone() && !square.IsUndestroyable() && square.GetSubSquare().CanGoInto() && square.GetSubSquare().CanGoOut();
+
+         /// A casa está no topo da coluna (nada acima, ou só buracos do formato do tabuleiro)?
+         static bool IsColumnTop(Square square)
+         {
+             for (var above = square.GetPreviousSquare(); above != null; above = above.GetPreviousSquare())
+                 if (!above.IsNone() || above.teleportOrigin != null) return false;
+             return true;
+         }
+
+         public void RefreshEnterPoints()
+         {
+             var changed = false;
+             foreach (var top in squaresArray)
+             {
+                 if (top == null || top.isEnterPoint || top.teleportOrigin != null || !OpenForFlow(top) || !IsColumnTop(top)) continue;
+                 // a entrada antiga desse trecho, se o caminho até ela já está livre
+                 Square old = null;
+                 var guard = 0;
+                 for (var below = top.GetNextSquare(); below != null && !below.IsNone() && guard++ < 64; below = below.GetNextSquare())
+                 {
+                     if (below.isEnterPoint) { old = below; break; }
+                     if (!OpenForFlow(below)) break;
+                 }
+                 if (old != null) old.isEnterPoint = false;
+                 top.isEnterPoint = true;
+                 changed = true;
+             }
+             if (!changed) return;
+             foreach (var i in squaresArray.ToList())
+                 if (i != null) i.enterSquare = GetEnterPoint(i);
+             enterPoints = squaresArray.Count(i => i != null && i.isEnterPoint);
+             SetOrderInSequence();
+             foreach (var i in squaresArray.ToList())
+             {
+                 if (i == null) continue;
+                 i.sequenceBeforeThisSquare = i.GetSeqBeforeFromThis();
+                 i.linkedEnterSquare = i.sequence.All(x => !x.IsNone() && !x.undestroyable) && i.sequence.Any() && i.sequence.Any(x => x.isEnterPoint);
+             }
+             foreach (var i in squaresArray)
+                 if (i != null && i.isEnterPoint) i.KickSpawn();
+         }
+
          private void SetOrderInSequence()
          {
              var list = GetSquareSequence();

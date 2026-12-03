@@ -29,7 +29,12 @@ namespace RoyalAves.EditorTools
         Sprite[] realPieces;
         Sprite iconLightBall, iconBomb, iconRocketH, iconRocketV, iconSeeker;
         Sprite[] ballFrames, seekerFrames;      // quadros de giro reais (globo e hélice)
-        const float PieceSize = 0.78f;
+        const float PieceSize = 0.8f;
+        // A casa de verdade do jogo (Blocks/EmptySquare): a arte item_spot_01 com 0,84 unidade, numa grade de 0,82.
+        const string TilePath = "Assets/SweetSugar/Textures_png/Items/item_spot_01.png";
+        const float TileSize = 0.84f / 0.82f;
+        bool realTile;
+        float pieceScale;                       // uma escala só para todas as peças, como no jogo (cada joia fica do tamanho que foi desenhada)
         Material spriteMaterial;
         // Um material por textura: no preview a Unity junta os sprites num lote e desenha todos com a textura do primeiro.
         readonly Dictionary<Texture, Material> materialByTexture = new Dictionary<Texture, Material>();
@@ -112,7 +117,12 @@ namespace RoyalAves.EditorTools
 
             if (pieceSprite == null) pieceSprite = MakeRounded(64, 0.28f);
             LoadGameArt();
-            if (tileSprite == null) tileSprite = MakeRounded(64, 0.18f);
+            if (tileSprite == null || !realTile)
+            {
+                var tile = AssetDatabase.LoadAssetAtPath<Sprite>(TilePath);
+                realTile = tile != null;
+                tileSprite = realTile ? tile : MakeRounded(64, 0.18f);
+            }
             if (spriteMaterial == null) spriteMaterial = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
 
             root = new GameObject("Tabuleiro de teste");
@@ -133,14 +143,21 @@ namespace RoyalAves.EditorTools
             var colorable = item != null ? item.GetComponentInChildren<IColorableComponent>(true) : null;
             realPieces = colorable != null && colorable.Sprites.Count > 0 && colorable.Sprites[0].Sprites != null
                 ? colorable.Sprites[0].Sprites.Where(sprite => sprite != null).Take(5).ToArray() : new Sprite[0];
+            var largest = 0f;
+            foreach (var piece in realPieces) largest = Mathf.Max(largest, Mathf.Max(piece.bounds.size.x, piece.bounds.size.y));
+            pieceScale = largest > 0f ? PieceSize / largest : 0f;
             iconLightBall = IconOf("MULTICOLOR");
             iconBomb = IconOf("PACKAGE");
-            iconRocketH = IconOf("HORIZONTAL_STRIPED");
-            iconRocketV = IconOf("VERTICAL_STRIPED");
+            // "line" é o line cleaner de verdade (a mesma arte para os dois sentidos: em pé = vertical, deitado = horizontal,
+            // como o LineV2Visual faz no jogo); o X cleaner é outra peça, com ícone e disparo próprios
+            iconX = IconOf("CROSS_X");
+            iconRocketH = iconRocketV = LineV2Entry.TryGetArt(out var lineFrames, out _) && lineFrames.Length > 0 ? lineFrames[0] : iconX;
             iconSeeker = IconOf("MARMALADE");
             var ballPrefab = Resources.Load<GameObject>("Items/MULTICOLOR");
             var ballItem = ballPrefab != null ? ballPrefab.GetComponentInChildren<SweetSugar.Scripts.Items.ItemMulticolor>(true) : null;
             ballFrames = ballItem != null && ballItem.SpinFrames != null && ballItem.SpinFrames.Length > 0 ? ballItem.SpinFrames : null;
+            // globo de luz: os quadros da ativação (metades girando em sentidos opostos), como o LightGlobe liga no jogo
+            if (ballFrames == null && LightGlobe.IsRest(iconLightBall)) ballFrames = LightGlobe.SpinFrames(iconLightBall);
             var seekerPrefab = Resources.Load<GameObject>("Items/MARMALADE");
             var seekerFly = seekerPrefab != null ? seekerPrefab.GetComponentInChildren<SweetSugar.Scripts.Items.MarmaladeFly>(true) : null;
             seekerFrames = seekerFly != null && seekerFly.SpinFrames != null && seekerFly.SpinFrames.Length > 0 ? seekerFly.SpinFrames : null;
@@ -159,14 +176,27 @@ namespace RoyalAves.EditorTools
         }
 
         /// Troca o desenho de uma casa (por exemplo, pelo ícone do power-up que vai disparar); ResetBoard devolve a peça.
+        Sprite iconX;
+
+        bool IsLineIcon(Sprite sprite) => sprite != null && sprite == iconRocketH && sprite != iconX;
+
+        /// Deita (horizontal) ou deixa em pé (vertical) o desenho do line cleaner.
+        void TurnLine(SpriteRenderer sr, bool horizontal)
+        {
+            if (sr != null && IsLineIcon(sr.sprite)) sr.transform.localRotation = Quaternion.Euler(0f, 0f, horizontal ? 90f : 0f);
+        }
+
         void SetPiece(int c, int r, Sprite sprite, float size = PieceSize)
         {
             if (sprite == null || c < 0 || c >= Cols || r < 0 || r >= Rows) return;
             var piece = pieces[c, r];
+            piece.transform.localRotation = Quaternion.identity;
+            if (IsLineIcon(sprite)) size *= 1.15f;      // a arte do line tem margem em volta
             piece.sprite = sprite;
             piece.sharedMaterial = MaterialFor(sprite);
             piece.color = sprite == pieceSprite ? pieceColors[c, r] : Color.white;
-            piece.transform.localScale = Vector3.one * (size / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y));
+            var common = pieceScale > 0f && size == PieceSize && realPieces != null && System.Array.IndexOf(realPieces, sprite) >= 0;
+            piece.transform.localScale = Vector3.one * (common ? pieceScale : size / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y));
         }
 
         /// Um objeto solto com o ícone real (ou o quadrado colorido, se o ícone não foi achado).
@@ -188,7 +218,7 @@ namespace RoyalAves.EditorTools
             for (var c = 0; c < Cols; c++)
                 for (var r = 0; r < Rows; r++)
                 {
-                    Make("Casa", tileSprite, new Color(0.36f, 0.27f, 0.55f), new Vector3(c, r, 0), 0.93f, 0);
+                    Make("Casa", tileSprite, realTile ? Color.white : new Color(0.36f, 0.27f, 0.55f), new Vector3(c, r, 0), realTile ? TileSize : 0.93f, 0);
                     var kind = rng.Next(colors.Length);
                     var color = colors[kind];
                     var real = realPieces != null && realPieces.Length > 0 ? realPieces[kind % realPieces.Length] : null;
@@ -253,6 +283,7 @@ namespace RoyalAves.EditorTools
             hatPlan = null; staffPlan = null;
             ClearCombos();
             ClearBoosters();
+            crossMock = null;
             hides.Clear(); queued.Clear(); queuedTimes.Clear();
             foreach (var flight in flights) if (flight.go != null) DestroyImmediate(flight.go);
             flights.Clear();
@@ -310,7 +341,8 @@ namespace RoyalAves.EditorTools
         }
 
         // Girocóptero de mentira: espera parado (decolagem), voa em arco até o alvo (rastro + marcador) e bate (impacto).
-        sealed class MockFlight { public GameObject go; public Vector3 start, control, end; public float startAt, time; public Vector2Int target; public bool marked; public System.Action onArrive; }
+        sealed class MockFlight { public GameObject go; public Vector3 start, control, end; public float startAt, time; public Vector2Int target; public bool marked; public System.Action onArrive;
+            public SpriteRenderer body, rotor, load; public SpriteRenderer[] rotorGhosts, loadGhosts; public float windUp = MockWindUp; }
         readonly List<MockFlight> flights = new List<MockFlight>();
         const float MockWindUp = 0.35f;
 
@@ -321,17 +353,37 @@ namespace RoyalAves.EditorTools
             var start = origin ?? W(from.x, from.y); var end = W(target.x, target.y);
             var distance = Vector3.Distance(start, end);
             var apex = Vector3.Lerp(start, end, 0.5f) + Vector3.up * Mathf.Max(1f, distance * 0.35f);
+            var mockTime = Mathf.Clamp(distance / 6.2f, 0.42f, 1.15f);
+            if (seekerFrames == null && SeekerBeetle.RocketMode && SeekerBeetle.HasBat)
+            {
+                // foguete: mesmo arco e mesmo tempo que o jogo calcula (MarmaladeFly com SeekerBeetle.Tuning)
+                var rocket = SeekerBeetle.Tuning;
+                apex = Vector3.Lerp(start, end, 0.5f) + Vector3.up * Mathf.Max(0.6f, distance * rocket.flyArc);
+                mockTime = Mathf.Clamp(distance / Mathf.Max(0.5f, rocket.flySpeed), Mathf.Min(rocket.flySeconds.x, rocket.flySeconds.y), Mathf.Max(rocket.flySeconds.x, rocket.flySeconds.y));
+            }
             var copter = MakeIcon("Girocóptero", iconSeeker, new Color(0.62f, 0.3f, 0.9f), start, 0.8f, 6);
             copter.sortingLayerName = player.sortingLayer; copter.sortingOrder = player.sortingBase + 20;
-            flights.Add(new MockFlight { go = copter.gameObject, start = start, end = end, control = 2f * apex - (start + end) * 0.5f, startAt = clock, time = Mathf.Clamp(distance / 5f, 0.5f, 1.4f), target = target, onArrive = onArrive });
+            flights.Add(new MockFlight { go = copter.gameObject, start = start, end = end, control = 2f * apex - (start + end) * 0.5f, startAt = clock, time = mockTime, target = target, onArrive = onArrive });
             if (cargo != null)
             {
                 var load = MakeIcon("Carga", cargo, Color.white, start + Vector3.down * 0.32f, 0.5f, 6);
                 load.sortingLayerName = player.sortingLayer; load.sortingOrder = player.sortingBase + 19;
                 load.transform.SetParent(copter.transform, true);
+                // como no jogo: o seeker e a carga voam girando um em volta do outro (o corpo some; quem aparece é uma cópia em órbita)
+                var rotorObject = new GameObject("Seeker em órbita") { hideFlags = HideFlags.HideAndDontSave };
+                rotorObject.layer = copter.gameObject.layer;
+                rotorObject.transform.SetParent(copter.transform, false);
+                var rotor = rotorObject.AddComponent<SpriteRenderer>();
+                rotor.sortingLayerName = player.sortingLayer;
+                var pair = flights[flights.Count - 1];
+                pair.body = copter; pair.rotor = rotor; pair.load = load; pair.windUp = SeekerCombo.WindUpSeconds; pair.time *= SeekerCombo.FlightTimeScale;
             }
+            var top = seekerFrames == null ? TopOf(copter) : null;
+            if (top != null) top.SetFlight(true);      // pião: gira no eixo o voo inteiro
+            var bug = top == null ? BeetleOf(copter, true) : null;      // escaravelho: carapaça aberta e asas batendo o voo inteiro
+            if (bug != null && bug.rig != null) bug.rig.FlightTarget = end;      // foguete: precisa do destino para as piruetas
             player.PlaySeekerFlight(copter.transform, 1f);
-            if (seekerFrames == null) player.PlaySeekerWhirl(copter.transform, 0f, 1f);      // vento de giro em volta, o voo inteiro
+            if (seekerFrames == null && (bug == null || cargo != null)) player.PlaySeekerWhirl(copter.transform, 0f, 1f);      // vento de giro em volta, o voo inteiro
         }
 
         // ------------------------------------------------------------------------------------------ power-ups de uso
@@ -346,7 +398,86 @@ namespace RoyalAves.EditorTools
             if (arrowFx != null) DestroyImmediate(arrowFx.gameObject);
             if (cannonFx != null) DestroyImmediate(cannonFx.gameObject);
             if (hammerSr != null) DestroyImmediate(hammerSr.gameObject);
-            arrowFx = null; cannonFx = null; hammerSr = null;
+            if (hammer3D != null) DestroyImmediate(hammer3D);
+            arrowFx = null; cannonFx = null; hammerSr = null; hammer3D = null;
+        }
+
+        // ---- Martelo 3D (modelo de Tools/models3d/hammer, shader RoyalAves/Toon/Stylized3D)
+        enum Hammer3DMode { Pose, Spin, Smash }
+        GameObject hammer3D; Transform hammer3DModel; float hammer3DStart; Hammer3DMode hammer3DMode; bool hammer3DHit;
+        static readonly Vector2Int Hammer3DCell = new Vector2Int(4, 3);
+        const float Hammer3DShowScale = 2.05f, Hammer3DSmashScale = 1.05f;
+        // No modelo: centro da cabeça na origem, meio da empunhadura em y = -1,28, meia-cabeça (até a face da ponteira) 0,845.
+        const float Hammer3DGrip = 1.28f, Hammer3DHalfHead = 0.845f, Hammer3DMiddle = 0.61f;
+
+        void FireHammer3D(Hammer3DMode mode)
+        {
+            Fire(() =>
+            {
+                var source = Hammer3DAssets.EnsurePrefab();
+                if (source == null) return;
+                hammer3D = new GameObject("Martelo 3D (pivô)");
+                var model = (GameObject)Instantiate(source);
+                model.name = "Martelo 3D";
+                model.transform.SetParent(hammer3D.transform, false);
+                hammer3DModel = model.transform;
+                foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>())
+                {
+                    renderer.sortingLayerName = player.sortingLayer;
+                    renderer.sortingOrder = player.sortingBase + 20;
+                }
+                preview.AddSingleGO(hammer3D);
+                hammer3DMode = mode; hammer3DStart = clock; hammer3DHit = false;
+                StepHammer3D();
+            });
+        }
+
+        static float EaseOutBack(float x) { const float c = 1.9f; x -= 1f; return 1f + (c + 1f) * x * x * x + c * x * x; }
+
+        void StepHammer3D()
+        {
+            if (hammer3D == null) return;
+            var t = clock - hammer3DStart;
+            var pivot = hammer3D.transform;
+            if (hammer3DMode != Hammer3DMode.Smash)
+            {
+                // Vitrine: no meio do tabuleiro, inclinado como a arte de referência (vista 3/4 com a ponta direita à mostra).
+                var yaw = hammer3DMode == Hammer3DMode.Spin ? -32f + t * 70f : -32f;
+                hammer3DModel.localPosition = new Vector3(0f, Hammer3DMiddle, 0f);
+                pivot.position = new Vector3((Cols - 1) * 0.5f, (Rows - 1) * 0.5f, -4f);
+                pivot.rotation = Quaternion.Euler(0f, 0f, -17f) * Quaternion.Euler(10f, yaw, 0f);
+                pivot.localScale = Vector3.one * Hammer3DShowScale * Mathf.Min(1f, EaseOutBack(Mathf.Clamp01(t / 0.25f)));
+                return;
+            }
+
+            // Golpe: pivô na empunhadura, à direita da peça. Aparece, pega impulso, desce e bate com a face da ponteira.
+            var s = Hammer3DSmashScale;
+            var target = W(Hammer3DCell.x, Hammer3DCell.y);
+            hammer3DModel.localPosition = new Vector3(0f, Hammer3DGrip, 0f);
+            pivot.position = target + new Vector3(Hammer3DGrip * s, 0.42f + Hammer3DHalfHead * s, -4f);
+            const float popEnd = 0.16f, windEnd = 0.42f, hitAt = 0.54f, recoilEnd = 0.68f, holdEnd = 0.9f, end = 1.1f;
+            float angle, scale = s, squash = 1f;
+            if (t < popEnd) { angle = -10f; scale = s * EaseOutBack(t / popEnd); }
+            else if (t < windEnd) { var k = (t - popEnd) / (windEnd - popEnd); angle = Mathf.Lerp(-10f, -42f, 1f - (1f - k) * (1f - k)); }
+            else if (t < hitAt) { var k = (t - windEnd) / (hitAt - windEnd); angle = Mathf.Lerp(-42f, 90f, k * k * k); }
+            else if (t < recoilEnd)
+            {
+                var k = (t - hitAt) / (recoilEnd - hitAt);
+                angle = 90f - 14f * Mathf.Sin(k * Mathf.PI);
+                squash = 1f - 0.12f * Mathf.Sin(Mathf.Min(1f, k * 2f) * Mathf.PI);
+            }
+            else if (t < holdEnd) angle = 90f;
+            else if (t < end) { angle = 90f; scale = s * (1f - Mathf.SmoothStep(0f, 1f, (t - holdEnd) / (end - holdEnd))); }
+            else { DestroyImmediate(hammer3D); hammer3D = null; return; }
+
+            pivot.rotation = Quaternion.Euler(0f, 0f, angle) * Quaternion.Euler(8f, -24f, 0f);
+            pivot.localScale = new Vector3(scale * (2f - squash), scale * squash, scale);
+            if (!hammer3DHit && t >= hitAt)
+            {
+                hammer3DHit = true;
+                player.PlayMatch(target, pieceColors[Hammer3DCell.x, Hammer3DCell.y], 1f);
+                HideAt(Hammer3DCell.x, Hammer3DCell.y, 0f);
+            }
         }
 
         /// Flecha: atravessa a linha do meio, da esquerda até a borda direita da tela.
@@ -381,6 +512,43 @@ namespace RoyalAves.EditorTools
         }
 
         /// Martelo: aparece em cima da peça do meio, pega impulso e golpeia.
+        // Cajado Arcano: o mesmo efeito do jogo, na coluna do meio do tabuleiro.
+        void FireArcaneStaff()
+        {
+            Fire(() =>
+            {
+                const int col = 4;
+                var rows = Enumerable.Range(0, Rows).OrderBy(r => W(col, r).y).ToList();
+                var seconds = player.PlayArcaneStaff(rows.Select(r => W(col, r)).ToList(), rows.Select(r => pieceColors[col, r]).ToList(), 1f,
+                    i => { player.PlayMatch(W(col, rows[i]), pieceColors[col, rows[i]], 1f); HideAt(col, rows[i], 0f); });
+                if (seconds <= 0f) Debug.LogWarning("Arte do Cajado Arcano não encontrada em Resources/Boosters/ArcaneStaff/staff.");
+            });
+        }
+
+        // Rompe Tormenta: o mesmo efeito do jogo, na linha do meio do tabuleiro.
+        void FireStormAxe()
+        {
+            Fire(() =>
+            {
+                const int row = 3;
+                var positions = Enumerable.Range(0, Cols).Select(c => W(c, row)).ToList();
+                var colors = Enumerable.Range(0, Cols).Select(c => pieceColors[c, row]).ToList();
+                var seconds = player.PlayStormAxe(positions, colors, 1f, c => { player.PlayMatch(W(c, row), pieceColors[c, row], 1f); HideAt(c, row, 0f); });
+                if (seconds <= 0f) Debug.LogWarning("Arte do Rompe Tormenta não encontrada em Resources/Boosters/StormAxe (axe e target).");
+            });
+        }
+
+        // Martelo do Trovão: o mesmo efeito do jogo, numa peça do meio do tabuleiro.
+        void FireThor()
+        {
+            Fire(() =>
+            {
+                var cell = new Vector2Int(4, 3);
+                var seconds = player.PlayThor(W(cell.x, cell.y), pieceColors[cell.x, cell.y], 1f, () => HideAt(cell.x, cell.y, 0f));
+                if (seconds <= 0f) Debug.LogWarning("Arte do Martelo do Trovão não encontrada em Resources/Boosters/ThorHammer/hammer.");
+            });
+        }
+
         void FireHammer()
         {
             Fire(() =>
@@ -424,10 +592,109 @@ namespace RoyalAves.EditorTools
                 }
                 else { DestroyImmediate(hammerSr.gameObject); hammerSr = null; }
             }
+            StepHammer3D();
+        }
+
+        // ------------------------------------------------------------------------------------------ Cross-X
+        // A peça em camadas (base, mísseis, engrenagem) como CrossXVisual monta no jogo, e o disparo em cruz ou em X.
+
+        sealed class MockCrossX { public SpriteRenderer body; public Transform rockets, gear; public int step = 1; public float sinceTurn, turnAge = -1f, last, gearAngle; }
+        MockCrossX crossMock;
+
+        MockCrossX MakeCrossX(Vector2Int cell)
+        {
+            if (!CrossXVisual.TryGetArt(out var bodySprite, out var rocketsSprite, out var gearSprite)) { Debug.LogWarning("Arte do Cross-X não encontrada em Resources/Boosters/CrossX."); return null; }
+            pieces[cell.x, cell.y].enabled = false;
+            var mock = new MockCrossX { body = Make("Cross-X", bodySprite, Color.white, W(cell.x, cell.y), 0.9f, 6), last = clock };
+            SpriteRenderer Layer(string label, Sprite sprite, int order)
+            {
+                var go = new GameObject(label);
+                go.transform.SetParent(mock.body.transform, false);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = sprite; sr.sharedMaterial = MaterialFor(sprite); sr.sortingOrder = order;
+                return sr;
+            }
+            mock.rockets = Layer("Mísseis", rocketsSprite, 7).transform;
+            mock.gear = Layer("Engrenagem", gearSprite, 8).transform;
+            comboObjects.Add(mock.body.gameObject);
+            return mock;
+        }
+
+        /// Cross-X parado: a engrenagem gira sem parar e os mísseis trocam de modo (cruz ↔ X) de tempos em tempos.
+        void FireCrossXIdle()
+        {
+            Fire(() =>
+            {
+                crossMock = MakeCrossX(new Vector2Int(4, 3));
+                if (crossMock == null) return;
+                player.PlayCrossXIdle(crossMock.body.transform, crossMock.rockets, 1f, false);
+                StepCrossX();
+            });
+        }
+
+        void StepCrossX()
+        {
+            var mock = crossMock;
+            if (mock == null) return;
+            if (mock.body == null) { crossMock = null; return; }
+            var s = player.crossX;
+            var dt = Mathf.Max(0f, clock - mock.last); mock.last = clock;
+            mock.gearAngle -= s.gearSpin * dt;
+            if (mock.turnAge >= 0f) { mock.turnAge += dt; if (mock.turnAge >= s.turnSeconds) mock.turnAge = -1f; }
+            else
+            {
+                mock.sinceTurn += dt;
+                if (mock.sinceTurn >= Mathf.Min(s.turnEvery, 2.5f)) { mock.sinceTurn = 0f; mock.step++; mock.turnAge = 0f; }      // no preview troca mais rápido, para dar para ver
+            }
+            var angle = mock.step * 45f;
+            if (mock.turnAge >= 0f)
+            {
+                var u = Mathf.Clamp01(mock.turnAge / Mathf.Max(0.05f, s.turnSeconds));
+                angle = (mock.step - 1) * 45f + 45f * (u * u * (3f - 2f * u) + 0.12f * Mathf.Sin(Mathf.PI * u) * (1f - u));
+            }
+            mock.rockets.localRotation = Quaternion.Euler(0f, 0f, -angle);
+            var rocketScale = s.RocketScale(angle);
+            mock.rockets.localScale = new Vector3(rocketScale, rocketScale, 1f);
+            mock.gear.localRotation = Quaternion.Euler(0f, 0f, mock.gearAngle);
+        }
+
+        /// Disparo do Cross-X a partir do meio do tabuleiro: em cruz (linha + coluna) ou em X (as duas diagonais).
+        void FireCrossX(bool diagonal) => Fire(() => BlastCrossX(new Vector2Int(4, 3), !diagonal, diagonal));
+
+        /// Mísseis do Cross-X saindo de "origin": em cruz, em X ou nos dois (a junção de dois Cross-X).
+        void BlastCrossX(Vector2Int origin, bool cross, bool diagonal)
+        {
+            {
+                var cells = new List<Vector2Int>();
+                for (var c = 0; c < Cols; c++)
+                    for (var r = 0; r < Rows; r++)
+                    {
+                        var dc = c - origin.x; var dr = r - origin.y;
+                        if ((diagonal && Mathf.Abs(dc) == Mathf.Abs(dr)) || (cross && (dc == 0 || dr == 0))) cells.Add(new Vector2Int(c, r));
+                    }
+                // a ponta de cada braço é a casa mais distante naquele sentido
+                var far = new Dictionary<Vector2Int, Vector2Int>();
+                foreach (var cell in cells)
+                {
+                    var key = new Vector2Int(System.Math.Sign(cell.x - origin.x), System.Math.Sign(cell.y - origin.y));
+                    if (key == Vector2Int.zero) continue;
+                    if (!far.TryGetValue(key, out var best) || (cell - origin).sqrMagnitude > (best - origin).sqrMagnitude) far[key] = cell;
+                }
+                var o = W(origin.x, origin.y);
+                var ends = far.Values.Select(cell => W(cell.x, cell.y)).ToList();
+                player.PlayCrossX(o, ends, cells.Select(cell => W(cell.x, cell.y)).ToList(), cells.Select(cell => pieceColors[cell.x, cell.y]).ToList(), 1f);
+                foreach (var cell in cells)
+                {
+                    var key = new Vector2Int(System.Math.Sign(cell.x - origin.x), System.Math.Sign(cell.y - origin.y));
+                    var side = key == Vector2Int.zero ? 1f : Vector2.Distance(W(far[key].x, far[key].y), o);
+                    HideAt(cell.x, cell.y, player.LineTimeAt(Vector2.Distance(W(cell.x, cell.y), o), side, 1f) + 0.04f);
+                }
+            }
         }
 
         void StepFlights()
         {
+            StepCrossX();
             StepBoosters();
             StepDouble();
             StepHat();
@@ -435,9 +702,27 @@ namespace RoyalAves.EditorTools
             for (var i = flights.Count - 1; i >= 0; i--)
             {
                 var flight = flights[i];
-                var age = clock - flight.startAt - MockWindUp;
+                var age = clock - flight.startAt - flight.windUp;
+                if (flight.rotor != null && flight.body != null)
+                {
+                    // dupla: órbita achatada, quem está na frente desenha por cima, com rastro de giro
+                    var spin = clock - flight.startAt;
+                    flight.rotor.sprite = flight.body.sprite; flight.rotor.sharedMaterial = flight.body.sharedMaterial; flight.rotor.color = flight.body.color;
+                    flight.body.enabled = false;
+                    var size = flight.rotor.sprite != null ? flight.rotor.sprite.bounds.size.y : 1f;
+                    var angle = spin * Mathf.PI * 2f * SeekerCombo.RevsPerSecond;
+                    var amount = 0.35f + 0.65f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(spin / 0.35f));
+                    var orbit = SeekerCombo.Orbit(angle, size, out var depth) * amount;
+                    flight.rotor.transform.localPosition = orbit;
+                    flight.rotor.transform.localScale = Vector3.one * (1f + 0.1f * depth);
+                    flight.load.transform.localPosition = -orbit;
+                    flight.rotor.sortingOrder = player.sortingBase + (depth >= 0f ? 21 : 19);
+                    flight.load.sortingOrder = player.sortingBase + (depth >= 0f ? 19 : 21);
+                    SeekerCombo.Blur(flight.rotor, ref flight.rotorGhosts, angle, size, 1f, amount);
+                    SeekerCombo.Blur(flight.load, ref flight.loadGhosts, angle, size, -1f, amount);
+                }
                 // rotor novo: gira no próprio plano desde a decolagem (com carga pendurada fica parado, para a carga não rodar junto)
-                if (seekerFrames == null && flight.go.transform.childCount == 0)
+                if (seekerFrames == null && flight.go.transform.childCount == 0 && flight.go.GetComponent<SeekerBeetle>() == null)
                     flight.go.transform.localRotation = Quaternion.Euler(0f, 0f, -player.whirl.flightSpin * (clock - flight.startAt));
                 if (age < 0f) continue;
                 if (!flight.marked) { flight.marked = true; player.PlaySeekerMarker(flight.end, flight.time, 1f); }
@@ -494,14 +779,17 @@ namespace RoyalAves.EditorTools
                 for (var c = 0; c < Cols; c++)
                     for (var r = 0; r < Rows; r++)
                         if ((c != origin.x || r != origin.y) && (wholeBoard || pieceKinds[c, r] == kind)) targets.Add(new Vector2Int(c, r));
-                var step = wholeBoard ? 0.012f : 0.08f;
+                // rajada: todos os projéteis saem juntos depois da carga, e as peças somem quando eles chegam
+                var volley = player.CastIsVolley;
+                var step = volley ? 0f : wholeBoard ? 0.012f : 0.08f;
+                var start = volley ? player.CastWindup : 0.3f;
                 for (var i = 0; i < targets.Count; i++)
                 {
                     var target = targets[i];
-                    queuedTimes.Add(clock + 0.3f + step * i);
+                    queuedTimes.Add(clock + start + step * i);
                     queued.Add(() => player.PlayLightBallBeam(owner, pieces[target.x, target.y].transform, pieceColors[target.x, target.y]));
                 }
-                queuedTimes.Add(clock + 0.3f + step * targets.Count + 0.3f);
+                queuedTimes.Add(clock + start + step * targets.Count + (volley ? player.CastSeconds : 0.3f));
                 queued.Add(() =>
                 {
                     player.DetonateLightBall(owner);
@@ -596,7 +884,9 @@ namespace RoyalAves.EditorTools
                 }
                 if (t < hatPlan.Seconds) return;
                 for (var i = 0; i < hatPieces.Count; i++) { hatPieces[i].transform.position = hatTarget[i]; hatPieces[i].transform.localScale = hatScale[i]; }
+                var magnetic = hatPlan.IsMagnet;
                 hatPlan = null;
+                if (magnetic) return;      // a ferradura só embaralha: sem cajado
 
                 // cajado: troca a figura de algumas peças pela de outra cor
                 staffPieces.Clear(); staffSprites.Clear(); staffNext = 0;
@@ -642,7 +932,7 @@ namespace RoyalAves.EditorTools
         void ClearCombos()
         {
             foreach (var go in comboObjects) if (go != null) DestroyImmediate(go);
-            comboObjects.Clear(); tweens.Clear(); spins.Clear(); arrivals.Clear(); merges.Clear();
+            comboObjects.Clear(); tweens.Clear(); spins.Clear(); arrivals.Clear(); merges.Clear(); lineV2s.Clear(); tops.Clear();
         }
 
         static void Drop(SpriteRenderer sr) { if (sr != null) DestroyImmediate(sr.gameObject); }
@@ -652,6 +942,7 @@ namespace RoyalAves.EditorTools
         {
             pieces[cell.x, cell.y].enabled = false;
             var sr = MakeIcon("Combinação", icon, Color.white, W(cell.x, cell.y), 0.86f, 6);
+            if (IsLineIcon(icon)) sr.transform.localScale *= 1.15f;      // a arte do line tem margem em volta
             if (raise) { sr.sortingLayerName = player.sortingLayer; sr.sortingOrder = player.sortingBase + 18; }
             comboObjects.Add(sr.gameObject);
             return sr;
@@ -677,17 +968,45 @@ namespace RoyalAves.EditorTools
                 if (tween.hide) tween.target.GetComponent<SpriteRenderer>().enabled = false;
                 tweens.RemoveAt(i);
             }
-            StepSpins(); StepArrivals(); StepMerges();
+            StepSpins(); StepArrivals(); StepMerges(); StepLineV2s(); StepTops(); StepBeetles(); StepShines(); StepFuses();
+        }
+
+        // Fogo do pavio da caixa TNT: o mesmo componente do jogo em todo desenho da bomba que estiver na janela.
+        readonly List<TntFuseFlame> fuses = new List<TntFuseFlame>();
+        float fuseClock = -1f;
+        void StepFuses()
+        {
+            if (root == null) return;
+            foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
+                if (sr.enabled && TntBox.IsRest(sr.sprite) && sr.GetComponent<TntFuseFlame>() == null) fuses.Add(TntFuseFlame.Preview(sr, MaterialFor));
+            var dt = fuseClock >= 0f ? Mathf.Clamp(clock - fuseClock, 0f, 0.1f) : 0f; fuseClock = clock;
+            // energia da estrela (color bomb): o mesmo componente do jogo em todo desenho dela que estiver na janela
+            foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
+                if (sr.name != StarEnergy.OverlayName && LightGlobe.Uses(sr))
+                {
+                    // cópias de brilho/borrão penduradas no próprio desenho da estrela não ganham energia
+                    var parent = sr.transform.parent != null ? sr.transform.parent.GetComponent<SpriteRenderer>() : null;
+                    if (parent != null && LightGlobe.Uses(parent)) continue;
+                    var energy = sr.GetComponent<StarEnergy>();
+                    if (energy == null) energy = StarEnergy.Ensure(sr);
+                    if (energy != null) energy.ManualStep(dt);
+                }
+            for (var i = fuses.Count - 1; i >= 0; i--)
+            {
+                if (fuses[i] == null) { fuses.RemoveAt(i); continue; }
+                fuses[i].ManualStep(dt);
+            }
         }
 
         // Globo ativo: os quadros de giro reais, o aperto do começo e a respiração (como ItemMulticolor.SpinCor).
-        sealed class MockSpin { public SpriteRenderer sr; public Vector3 scale; public float last, age, phase; public bool scaleToo; }
+        sealed class MockSpin { public SpriteRenderer sr; public Vector3 scale; public float last, age, phase; public bool scaleToo; public ArcaneStone stone; public LightBallSpin blur; }
         readonly List<MockSpin> spins = new List<MockSpin>();
 
         void Spin(SpriteRenderer sr, bool scaleToo = true)
         {
             if (sr == null) return;
-            spins.Add(new MockSpin { sr = sr, scale = sr.transform.localScale, last = clock, scaleToo = scaleToo });
+            // Light Ball nova: o giro em quadros com motion blur e brilho é do ArcaneStone (o mesmo do jogo)
+            spins.Add(new MockSpin { sr = sr, scale = sr.transform.localScale, last = clock, scaleToo = scaleToo, stone = ArcaneStone.Preview(sr) });
         }
 
         void StepSpins()
@@ -695,18 +1014,29 @@ namespace RoyalAves.EditorTools
             for (var i = spins.Count - 1; i >= 0; i--)
             {
                 var spin = spins[i];
-                if (spin.sr == null || !spin.sr.enabled) { spins.RemoveAt(i); continue; }
+                // a bola sumiu (estourou): apaga também a luz interna e o borrão do giro, que são desenhos filhos dela
+                // (no jogo quem faz isso é o LateUpdate do LightBallSpin, que não roda nesta janela)
+                if (spin.sr == null || !spin.sr.enabled) { if (spin.blur != null) spin.blur.Hide(); spins.RemoveAt(i); continue; }
                 var dt = clock - spin.last; spin.last = clock; spin.age += dt;
                 var period = ballFrames != null ? ballFrames.Length * 0.018f : 360f / Mathf.Max(1f, Mathf.Abs(player.presence.ballSpin));
-                spin.phase += dt * Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(spin.age / 0.16f)) / period;
-                if (ballFrames != null)
+                var speed = ballFrames != null ? LightBallSpin.Speed(spin.age) : Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(spin.age / 0.16f)) / period;
+                spin.phase += dt * speed;
+                if (spin.stone != null) spin.stone.ManualStep(true, dt, clock);
+                else if (ballFrames != null && spin.scaleToo)
+                {
+                    // Light Ball V2: o mesmo giro do jogo (borrão e luz interna)
+                    if (spin.blur == null) spin.blur = LightBallSpin.Get(spin.sr);
+                    spin.blur.Step(ballFrames, spin.phase, speed, spin.age, Mathf.Max(dt, 1f / 60f), player.AdditiveFor, MaterialFor);
+                    spin.sr.sharedMaterial = MaterialFor(spin.sr.sprite);
+                }
+                else if (ballFrames != null)
                 {
                     var frame = ballFrames[Mathf.FloorToInt(spin.phase * ballFrames.Length) % ballFrames.Length];
                     spin.sr.sprite = frame; spin.sr.sharedMaterial = MaterialFor(frame);
                 }
                 else spin.sr.transform.localRotation = Quaternion.Euler(0f, 0f, -spin.phase * 360f);      // medalhão: gira no próprio plano
                 if (!spin.scaleToo) continue;
-                var pose = SweetSugar.Scripts.Items.ItemMulticolor.SpinScaleAt(spin.age);
+                var pose = ballFrames != null ? LightBallSpin.Pose(spin.age) : SweetSugar.Scripts.Items.ItemMulticolor.SpinScaleAt(spin.age);
                 if (ballFrames == null) { var round = (pose.x + pose.y) * 0.5f; pose = new Vector2(round, round); }      // medalhão: sem achatar
                 pose *= 1f - player.presence.ballBreath * (0.5f - 0.5f * Mathf.Cos(spin.age * Mathf.PI * 2f * player.presence.ballBreathFrequency));
                 spin.sr.transform.localScale = Vector3.Scale(spin.scale, new Vector3(pose.x, pose.y, 1f));
@@ -714,28 +1044,88 @@ namespace RoyalAves.EditorTools
         }
 
         // Chegada de um power-up no tabuleiro (como PowerUpArrivalMotion no jogo).
-        sealed class MockArrival { public SpriteRenderer sr; public PowerUpKind kind; public float start; public Vector3 scale; public Sprite rest; public Sprite[] frames; }
+        sealed class MockArrival { public SpriteRenderer sr; public PowerUpKind kind; public float start; public Vector3 scale; public Sprite rest; public Sprite[] frames; public bool still; }
+
+        // Pião (seeker novo): o giro no próprio eixo é do SeekerTopSpin; aqui só o relógio da janela.
+        readonly List<SeekerTopSpin> tops = new List<SeekerTopSpin>();
+        SeekerTopSpin TopOf(SpriteRenderer sr)
+        {
+            var top = SeekerTopSpin.Get(sr, MaterialFor, () => clock);
+            if (top != null && !tops.Contains(top)) tops.Add(top);
+            return top;
+        }
+        void StepTops()
+        {
+            for (var i = tops.Count - 1; i >= 0; i--)
+            {
+                if (tops[i] == null) { tops.RemoveAt(i); continue; }
+                tops[i].Tick();
+            }
+        }
+        // Escaravelho (seeker novo): a carapaça e as asas são do SeekerBeetle (o mesmo do jogo); aqui só o relógio da janela.
+        sealed class MockBeetle { public SeekerBeetle rig; public bool flying; public float last; }
+        readonly List<MockBeetle> beetles = new List<MockBeetle>();
+        MockBeetle BeetleOf(SpriteRenderer sr, bool flying)
+        {
+            var rig = SeekerBeetle.Preview(sr, MaterialFor, clock);
+            if (rig == null) return null;
+            var mock = beetles.Find(b => b.rig == rig);
+            if (mock == null) { mock = new MockBeetle { rig = rig, last = clock }; beetles.Add(mock); }
+            mock.flying = flying;
+            return mock;
+        }
+        void StepBeetles()
+        {
+            for (var i = beetles.Count - 1; i >= 0; i--)
+            {
+                var mock = beetles[i];
+                if (mock.rig == null) { beetles.RemoveAt(i); continue; }
+                var dt = Mathf.Max(0f, clock - mock.last); mock.last = clock;
+                mock.rig.ManualStep(mock.flying, dt, clock);
+            }
+        }
+        // Brilho de joia (feixe de luz, glow, faíscas, fumaça): o mesmo componente do jogo, com o relógio da janela.
+        readonly List<PowerUpJewelShine> shines = new List<PowerUpJewelShine>();
+        void Shine(SpriteRenderer sr, JewelShineKind kind)
+        {
+            var shine = PowerUpJewelShine.Preview(sr, kind);
+            if (shine != null && !shines.Contains(shine)) shines.Add(shine);
+        }
+        void StepShines()
+        {
+            for (var i = shines.Count - 1; i >= 0; i--)
+            {
+                if (shines[i] == null) { shines.RemoveAt(i); continue; }
+                shines[i].ManualStep(clock);
+            }
+        }
         readonly List<MockArrival> arrivals = new List<MockArrival>();
 
         void Arrive(PowerUpKind kind, Vector2Int cell)
         {
-            var icon = kind == PowerUpKind.Bomb ? iconBomb : kind == PowerUpKind.Ball ? iconLightBall : kind == PowerUpKind.Seeker ? iconSeeker : iconRocketH;
+            var icon = kind == PowerUpKind.Bomb ? iconBomb : kind == PowerUpKind.Ball ? iconLightBall : kind == PowerUpKind.Seeker ? iconSeeker : iconX;
             var sr = ComboIcon(icon, cell, false);
-            arrivals.Add(new MockArrival { sr = sr, kind = kind, start = clock, scale = sr.transform.localScale, rest = sr.sprite,
+            Shine(sr, kind == PowerUpKind.Bomb ? JewelShineKind.Bomb : kind == PowerUpKind.Ball ? JewelShineKind.Talisman : kind == PowerUpKind.Seeker ? JewelShineKind.Seeker : JewelShineKind.Cross);
+            var top = kind == PowerUpKind.Seeker && seekerFrames == null ? TopOf(sr) : null;
+            if (top != null) top.PlayEntry();      // o pião não cresce nem roda no plano: só o giro no eixo dele
+            var bug = kind == PowerUpKind.Seeker && top == null ? BeetleOf(sr, false) : null;
+            if (bug != null) bug.rig.PlayEntry();  // escaravelho: abre a carapaça e bate as asas ao chegar
+            arrivals.Add(new MockArrival { sr = sr, kind = kind, start = clock, scale = sr.transform.localScale, rest = sr.sprite, still = top != null,
                 frames = kind == PowerUpKind.Ball ? ballFrames : kind == PowerUpKind.Seeker ? seekerFrames : null });
             player.PlayArrival(sr.transform, kind, 1f);
             if (kind == PowerUpKind.Seeker && seekerFrames == null)
             {
-                player.PlaySeekerWhirl(sr.transform, player.presence.seekerSeconds, 1f, player.whirl.arrivalWind);
+                if (bug == null) player.PlaySeekerWhirl(sr.transform, player.presence.seekerSeconds, 1f, player.whirl.arrivalWind);
                 // depois de pousar, o giro de tempos em tempos (como SeekerIdleSpin no jogo); o primeiro vem logo, para dar para ver
                 idleSpins.Add(new MockIdleSpin { sr = sr, nextAt = clock + player.presence.seekerSeconds + 1f });
             }
+            if (kind == PowerUpKind.Bomb) player.PlayBombIdle(sr.transform, 1f, false);
             if (kind == PowerUpKind.Ball) player.PlayLightBallIdle(sr.transform, 1f, false);      // o brilho permanente fica depois da chegada
             StepArrivals();
         }
 
         // Seeker parado: giro rápido de tempos em tempos, com o vento suave em volta.
-        sealed class MockIdleSpin { public SpriteRenderer sr; public float nextAt, startedAt = -1f; }
+        sealed class MockIdleSpin { public SpriteRenderer sr; public float nextAt, startedAt = -1f; public SeekerTopSpin top; }
         readonly List<MockIdleSpin> idleSpins = new List<MockIdleSpin>();
 
         void StepIdleSpins()
@@ -748,13 +1138,23 @@ namespace RoyalAves.EditorTools
                 if (idle.startedAt < 0f)
                 {
                     if (clock < idle.nextAt) continue;
+                    var rig = idle.sr.GetComponent<SeekerBeetle>();
+                    if (rig != null)
+                    {
+                        // escaravelho: treme as asas em vez de girar
+                        if (rig.IdleSeconds > 0f) rig.Flutter(rig.IdleSeconds);
+                        idle.nextAt = clock + Mathf.Min(s.idleEvery.x, s.idleEvery.y);
+                        continue;
+                    }
                     idle.startedAt = clock;
+                    idle.top = idle.sr.GetComponent<SeekerTopSpin>();
+                    if (idle.top != null) idle.top.PlayBurst(s.idleSeconds, s.idleTurns);
                     player.PlaySeekerWhirl(idle.sr.transform, s.idleSeconds, 1f, s.idleWind);
                 }
                 var u = Mathf.Clamp01((clock - idle.startedAt) / Mathf.Max(0.05f, s.idleSeconds));
-                idle.sr.transform.localRotation = Quaternion.Euler(0f, 0f, -360f * s.idleTurns * (u * u * (3f - 2f * u)));
+                if (idle.top == null) idle.sr.transform.localRotation = Quaternion.Euler(0f, 0f, -360f * s.idleTurns * (u * u * (3f - 2f * u)));
                 if (u < 1f) continue;
-                idle.sr.transform.localRotation = Quaternion.identity;
+                if (idle.top == null) idle.sr.transform.localRotation = Quaternion.identity;
                 idle.startedAt = -1f;
                 idle.nextAt = clock + Mathf.Min(s.idleEvery.x, s.idleEvery.y);      // no preview usa o intervalo mais curto
             }
@@ -768,20 +1168,62 @@ namespace RoyalAves.EditorTools
                 var arrival = arrivals[i];
                 if (arrival.sr == null) { arrivals.RemoveAt(i); continue; }
                 var t = clock - arrival.start;
-                var ended = t >= player.presence.ArrivalSeconds(arrival.kind);
-                player.presence.ArrivalPose(arrival.kind, t, out var scale, out var phase);
+                // caixa TNT e globo de luz: as chegadas próprias, como no PowerUpArrivalMotion
+                var box = arrival.kind == PowerUpKind.Bomb && TntBox.IsRest(arrival.rest) ? TntBox.FramesFor(arrival.sr) : null;
+                var globe = arrival.kind == PowerUpKind.Ball && LightGlobe.IsRest(arrival.rest) && LightGlobe.HasArt;
+                var total = box != null ? Mathf.Max(player.presence.ArrivalSeconds(arrival.kind), TntBox.ArrivalSeconds) : player.presence.ArrivalSeconds(arrival.kind);
+                var ended = t >= total;
+                player.presence.ArrivalPose(arrival.kind, t, out var scale, out var phase, box == null);
+                if (arrival.still) { if (ended) arrivals.RemoveAt(i); continue; }
                 arrival.sr.transform.localScale = ended ? arrival.scale : Vector3.Scale(arrival.scale, new Vector3(scale.x, scale.y, 1f));
-                if (arrival.frames != null)
+                if (box != null || globe)
+                {
+                    var own = ended ? arrival.rest : box != null ? TntBox.ArrivalFrame(t / total) : LightGlobe.TwistFrame(t / total);
+                    if (own != null) { arrival.sr.sprite = own; arrival.sr.sharedMaterial = MaterialFor(own); }
+                }
+                else if (arrival.frames != null)
                 {
                     var sprite = ended ? arrival.rest : arrival.frames[Mathf.FloorToInt(phase * arrival.frames.Length) % arrival.frames.Length];
                     arrival.sr.sprite = sprite; arrival.sr.sharedMaterial = MaterialFor(sprite);
                 }
-                else if (arrival.kind == PowerUpKind.Ball || arrival.kind == PowerUpKind.Seeker) arrival.sr.transform.localRotation = ended ? Quaternion.identity : Quaternion.Euler(0f, 0f, -phase * 360f);
+                else if ((arrival.kind == PowerUpKind.Ball || arrival.kind == PowerUpKind.Seeker) && arrival.sr.GetComponent<SeekerBeetle>() == null) arrival.sr.transform.localRotation = ended ? Quaternion.identity : Quaternion.Euler(0f, 0f, -phase * 360f);
                 if (ended) arrivals.RemoveAt(i);
             }
         }
 
         void FireArrival(PowerUpKind kind) { Fire(() => Arrive(kind, ComboA)); }
+
+        // Line cleaner novo (cápsula listrada): a chegada de sempre mais a animação própria (LineV2Entry): a cápsula inteira
+        // gira, as tampas param e o cilindro segue girando até desacelerar.
+        sealed class MockLineV2 { public LineV2Entry entry; public float start; }
+        readonly List<MockLineV2> lineV2s = new List<MockLineV2>();
+
+        void ArriveLineV2(Vector2Int cell)
+        {
+            if (!LineV2Entry.TryGetArt(out var frames, out _))
+            {
+                Debug.LogWarning("[Correio Mágico] Arte do line cleaner não encontrada em Resources/Boosters/LineV3.");
+                return;
+            }
+            var sr = ComboIcon(frames[0], cell, false);
+            Shine(sr, JewelShineKind.Line);
+            if (!IsLineIcon(frames[0])) sr.transform.localScale *= 1.15f;      // a arte tem margem em volta (o ComboIcon já compensa quando é o ícone do line)
+            player.PlayArrival(sr.transform, PowerUpKind.Line, 1f);      // só a luz da chegada: a cápsula não cresce nem pulsa
+            var entry = LineV2Entry.Begin(sr, MaterialFor);
+            if (entry != null) lineV2s.Add(new MockLineV2 { entry = entry, start = clock });
+            StepArrivals(); StepLineV2s();
+        }
+
+        void StepLineV2s()
+        {
+            for (var i = lineV2s.Count - 1; i >= 0; i--)
+            {
+                var mock = lineV2s[i];
+                if (mock.entry == null || mock.entry.Step(clock - mock.start, player.lineV2)) lineV2s.RemoveAt(i);
+            }
+        }
+
+        void FireArrivalLineV2() { Fire(() => ArriveLineV2(ComboA)); }
 
         void FireArrivalAll()
         {
@@ -790,7 +1232,7 @@ namespace RoyalAves.EditorTools
                 Arrive(PowerUpKind.Bomb, new Vector2Int(1, 3));
                 After(0.15f, () => Arrive(PowerUpKind.Ball, new Vector2Int(3, 3)));
                 After(0.3f, () => Arrive(PowerUpKind.Seeker, new Vector2Int(5, 3)));
-                After(0.45f, () => Arrive(PowerUpKind.Line, new Vector2Int(7, 3)));
+                After(0.45f, () => ArriveLineV2(new Vector2Int(7, 3)));
             });
         }
 
@@ -801,7 +1243,7 @@ namespace RoyalAves.EditorTools
 
         void Merge(SpriteRenderer a, SpriteRenderer b, System.Action then)
         {
-            var plan = player.PlayMerge(a.transform, b.transform, 1f);
+            var plan = player.PlayMerge(a.transform, b.transform, 1f, a.transform.position);      // gira no centro da casa da combinação (a da primeira peça), como no jogo
             a.sortingLayerName = player.sortingLayer; b.sortingLayerName = player.sortingLayer;
             merges.Add(new MockMerge { a = a, b = b, plan = plan, start = clock, posA = a.transform.position, posB = b.transform.position,
                 scaleA = a.transform.localScale, scaleB = b.transform.localScale, orderA = a.sortingOrder, orderB = b.sortingOrder, then = then });
@@ -836,7 +1278,7 @@ namespace RoyalAves.EditorTools
         static bool Inside(int c, int r) => c >= 0 && c < Cols && r >= 0 && r < Rows;
 
         /// Line cleaner para os dois lados a partir da casa, sem escurecer a tela (como no jogo fora de power-up).
-        void LineAt(int c, int r, bool horizontal)
+        void LineAt(int c, int r, bool horizontal, bool fire = false)
         {
             if (!Inside(c, r)) return;
             var length = horizontal ? Cols : Rows;
@@ -849,7 +1291,7 @@ namespace RoyalAves.EditorTools
                 var side = distance < 0 ? (horizontal ? c : r) : (horizontal ? Cols - 1 - c : Rows - 1 - r);
                 HideAt(cc, rr, player.LineTimeAt(Mathf.Abs(distance), side, 1f) + 0.04f);
             }
-            player.PlayLine(W(c, r), horizontal, horizontal ? W(0, r) : W(c, 0), horizontal ? W(Cols - 1, r) : W(c, Rows - 1), false, false, cells, colors, 1f, false, true);
+            player.PlayLine(W(c, r), horizontal, horizontal ? W(0, r) : W(c, 0), horizontal ? W(Cols - 1, r) : W(c, Rows - 1), false, false, cells, colors, 1f, false, true, fire);
         }
 
         void BombAt(int cx, int cy, int radius)
@@ -878,10 +1320,26 @@ namespace RoyalAves.EditorTools
             Fire(() =>
             {
                 var first = ComboIcon(iconRocketH, ComboA); var second = ComboIcon(iconRocketV, ComboB);
+                TurnLine(first, true); TurnLine(second, false);
                 Merge(first, second, () =>
                 {
                     Drop(first); Drop(second);
-                    LineAt(ComboA.x, ComboA.y, true); LineAt(ComboA.x, ComboA.y, false);
+                    LineAt(ComboA.x, ComboA.y, true, true); LineAt(ComboA.x, ComboA.y, false, true);      // combinação: fogo do Cross-X
+                });
+            });
+        }
+
+        // Line + X ou X + X: como no jogo, se um dos dois é o X saem oito mísseis, em cruz e em X.
+        void ComboWithX(bool both)
+        {
+            Fire(() =>
+            {
+                var first = ComboIcon(iconX, ComboA); var second = ComboIcon(both ? iconX : iconRocketH, ComboB);
+                TurnLine(second, true);
+                Merge(first, second, () =>
+                {
+                    Drop(first); Drop(second);
+                    BlastCrossX(ComboA, true, true);
                 });
             });
         }
@@ -892,14 +1350,15 @@ namespace RoyalAves.EditorTools
             Fire(() =>
             {
                 var bomb = ComboIcon(iconBomb, ComboA); var rocket = ComboIcon(iconRocketH, ComboB);
+                TurnLine(rocket, true);
                 Merge(bomb, rocket, () =>
                 {
-                    Tween(rocket, W(ComboA.x, ComboA.y), 0.12f, 0f, 0.70f * 0.55f, true);
-                    Tween(bomb, W(ComboA.x, ComboA.y), 1.55f, 0f, 0.70f);
-                    After(0.70f, () =>
+                    // gira e explode: os dois somem no instante em que o giro termina e os mísseis saem
+                    rocket.enabled = false; bomb.enabled = false;
+                    After(0f, () =>
                     {
                         Drop(bomb); Drop(rocket);
-                        for (var d = -1; d <= 1; d++) { LineAt(ComboA.x - 1, ComboA.y + d, true); LineAt(ComboA.x + d, ComboA.y + 1, false); }
+                        for (var d = -1; d <= 1; d++) { LineAt(ComboA.x, ComboA.y + d, true, true); LineAt(ComboA.x + d, ComboA.y, false, true); }      // três linhas e três colunas saindo da casa da combinação
                     });
                 });
             });
@@ -911,29 +1370,42 @@ namespace RoyalAves.EditorTools
             Fire(() =>
             {
                 var main = ComboIcon(iconBomb, ComboA); var other = ComboIcon(iconBomb, ComboB);
+                // giro da junção; depois sobra uma bomba, que cresce, clica a tampa e explode (o pulso só aparece no jogo)
+                Merge(main, other, () =>
                 {
                     var s = player.presence;
-                    var middle = (W(ComboA.x, ComboA.y) + W(ComboB.x, ComboB.y)) * 0.5f;
-                    var join = s.doubleChargeSeconds * s.doubleJoin;
-                    player.PlayDoubleBombCharge(main.transform, other.transform, s.doubleChargeSeconds, 1f);
-                    Tween(main, middle, 1f, 0f, join);
-                    Tween(other, middle, 0.7f, 0f, join, true);
-                    After(join * 0.8f, () => Tween(main, middle, s.doubleChargeScale, 0f, s.doubleChargeSeconds - join * 0.8f));
+                    var middle = W(ComboA.x, ComboA.y);
+                    const float clickAt = 0.55f;                 // igual ao jogo (ItemDestroyAnimation.DoubleClickAt)
+                    other.enabled = false;
+                    player.PlayDoubleBombCharge(main.transform, main.transform, s.doubleChargeSeconds, 1f);
+                    Tween(main, middle, s.doubleChargeScale, 0f, s.doubleChargeSeconds * clickAt);
+                    // o clique de granada: a tampa afunda e salta fora girando, quadro a quadro
+                    var press = BombPress.Begin(main, MaterialFor);
+                    var pressStart = clock + s.doubleChargeSeconds * clickAt;
+                    var pressSeconds = s.doubleChargeSeconds * (1f - clickAt);
+                    for (var frame = 1; frame <= 12; frame++)
+                    {
+                        var amount = frame / 12f;
+                        queuedTimes.Add(pressStart + pressSeconds * amount * 0.98f);
+                        queued.Add(() => press?.Set(amount));
+                    }
                     After(s.doubleChargeSeconds, () =>
                     {
+                        press?.End();
                         Drop(main); Drop(other);
-                        var radius = Mathf.Max(Mathf.Max(ComboA.x, Cols - 1 - ComboA.x), Mathf.Max(ComboA.y, Rows - 1 - ComboA.y));
+                        var radius = SweetSugar.Scripts.Items.ItemDestroyAnimation.DoubleBlastRadius;      // o mesmo alcance do jogo
                         var cells = new List<Vector3>(); var colors = new List<Color>();
                         for (var c = 0; c < Cols; c++)
                             for (var r = 0; r < Rows; r++)
                             {
+                                if (Mathf.Max(Mathf.Abs(c - ComboA.x), Mathf.Abs(r - ComboA.y)) > radius) continue;
                                 cells.Add(W(c, r)); colors.Add(pieceColors[c, r]);
                                 HideAt(c, r, 0.05f + 0.025f * Mathf.Max(Mathf.Abs(c - ComboA.x), Mathf.Abs(r - ComboA.y)));
                             }
                         player.PlayBomb(middle, radius, 1f, cells, colors, false);
                         player.PlayDoubleBombBurst(middle, radius, 1f);
                     });
-                }
+                });
             });
         }
 
@@ -948,6 +1420,7 @@ namespace RoyalAves.EditorTools
                 Spin(ball);
                 var partnerIcon = mode == 0 ? iconBomb : mode == 1 ? iconRocketH : iconSeeker;
                 SetPiece(ComboB.x, ComboB.y, partnerIcon, 0.86f);
+                if (mode == 1) TurnLine(pieces[ComboB.x, ComboB.y], true);
                 player.PlayLightBallCharge(owner, owner, 1f);
                 var kind = pieceKinds[ComboB.x, ComboB.y];
                 if (mode == 0)
@@ -978,6 +1451,7 @@ namespace RoyalAves.EditorTools
                     After(0.3f + BeamStep * i, () =>
                     {
                         if (target != ComboB) SetPiece(target.x, target.y, mode == 1 ? (across ? iconRocketH : iconRocketV) : partnerIcon, 0.86f);
+                        if (mode == 1) TurnLine(pieces[target.x, target.y], across);
                         player.PlayLightBallBeam(owner, pieces[target.x, target.y].transform, pieceColors[target.x, target.y]);
                     });
                 }
@@ -1010,6 +1484,7 @@ namespace RoyalAves.EditorTools
             Fire(() =>
             {
                 var seeker = ComboIcon(iconSeeker, ComboA); var partner = ComboIcon(bomb ? iconBomb : iconRocketH, ComboB);
+                TurnLine(partner, true);
                 Merge(seeker, partner, () =>
                 {
                     Drop(seeker); Drop(partner);
@@ -1017,9 +1492,8 @@ namespace RoyalAves.EditorTools
                     var target = new Vector2Int(7, 5);
                     LaunchSeeker(target, W(ComboA.x, ComboA.y), bomb ? iconBomb : iconRocketH, () =>
                     {
-                        if (!bomb) { After(0.12f, () => LineAt(target.x, target.y, true)); return; }
-                        var icon = ComboIcon(iconBomb, target);
-                        After(0.32f, () => { Drop(icon); BombAt(target.x, target.y, BlastRadius); });
+                        // direto na chegada: sem bomba parada nem pavio
+                        if (!bomb) LineAt(target.x, target.y, true); else BombAt(target.x, target.y, BlastRadius);
                     });
                 });
             });
@@ -1051,6 +1525,8 @@ namespace RoyalAves.EditorTools
             switch (kind)
             {
                 case "c_lineline": ComboLineLine(); return true;
+                case "c_linex": ComboWithX(false); return true;
+                case "c_xx": ComboWithX(true); return true;
                 case "c_linebomb": ComboLineBomb(); return true;
                 case "c_bombbomb": ComboBombBomb(); return true;
                 case "c_globebomb": ComboGlobe(0); return true;
@@ -1060,6 +1536,7 @@ namespace RoyalAves.EditorTools
                 case "c_seekerbomb": ComboSeekerCargo(true); return true;
                 case "c_seekerseeker": ComboSeekerSeeker(); return true;
                 case "c_arrive": FireArrivalAll(); return true;
+                case "c_linev2": FireArrivalLineV2(); return true;
             }
             return false;
         }
@@ -1090,6 +1567,7 @@ namespace RoyalAves.EditorTools
                     cells.Add(W(c, r)); colors.Add(pieceColors[c, r]);
                 }
                 SetPiece(origin.x, origin.y, horizontal ? iconRocketH : iconRocketV, 0.86f);
+                TurnLine(pieces[origin.x, origin.y], horizontal);
                 var o = W(origin.x, origin.y);
                 var first = horizontal ? W(0, origin.y) : W(origin.x, 0);
                 var last = horizontal ? W(Cols - 1, origin.y) : W(origin.x, Rows - 1);
@@ -1186,13 +1664,21 @@ namespace RoyalAves.EditorTools
                         case "match": FireMatch(new[] { new Vector2Int(3, 3), new Vector2Int(4, 3), new Vector2Int(5, 3) }); break;
                         case "seeker": FireSeeker(new Vector2Int(4, 3)); break;
                         case "line": FireLine(new Vector2Int(4, 3), true, true, true); break;
-                        case "lightball": FireLightBall(false); break;
+                        case "lightball": player.castStyleOverride = (int)PowerUpVfxPlayer.CastStyle.Conexoes; FireLightBall(false); break;
+                        case "lightball_v": player.castStyleOverride = (int)PowerUpVfxPlayer.CastStyle.Rajada; FireLightBall(false); break;
+                        case "lightball_p": player.castStyleOverride = (int)PowerUpVfxPlayer.CastStyle.Projeteis; FireLightBall(false); break;
                         case "lightball2": FireLightBall(true); break;
                         case "double": FireDoubleBall(); break;
                         case "hat": FireHat(); break;
+                        case "crossx": FireCrossX(false); break;
+                        case "crossx_x": FireCrossX(true); break;
+                        case "crossx_idle": FireCrossXIdle(); break;
                         case "arrow": FireArrow(); break;
                         case "cannon": FireCannon(); break;
                         case "hammer": FireHammer(); break;
+                        case "hammer3d": FireHammer3D(Hammer3DMode.Smash); break;
+                        case "hammer3d_pose": FireHammer3D(Hammer3DMode.Pose); break;
+                        case "hammer3d_spin": FireHammer3D(Hammer3DMode.Spin); break;
                         default: if (!FireCombo(kind)) continue; break;
                     }
                     for (var elapsed = 0f; elapsed < time; elapsed += 1f / 120f)
@@ -1246,24 +1732,34 @@ namespace RoyalAves.EditorTools
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                using (new EditorGUILayout.VerticalScope())
+                // o tabuleiro ocupa toda a esquerda, na altura inteira da janela
+                var area = GUILayoutUtility.GetRect(10, 10, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
+                DrawPreview(area);
+                // painel lateral estreito, com os botões e os ajustes separados em abas
+                var side = Mathf.Clamp(position.width * 0.2f, 300f, 420f);
+                using (new EditorGUILayout.VerticalScope(GUILayout.Width(side)))
                 {
-                    var area = GUILayoutUtility.GetRect(10, 10, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
-                    DrawPreview(area);
-                    DrawButtons();
-                }
-                using (var scrollView = new EditorGUILayout.ScrollViewScope(scroll, GUILayout.Width(400)))
-                {
-                    scroll = scrollView.scrollPosition;
-                    DrawSettings();
+                    var picked = GUILayout.SelectionGrid(sideTab, SideTabs, 3);
+                    if (picked != sideTab) { sideTab = picked; scroll = Vector2.zero; }
+                    using (var scrollView = new EditorGUILayout.ScrollViewScope(scroll))
+                    {
+                        scroll = scrollView.scrollPosition;
+                        if (sideTab == SideTabs.Length - 1) DrawSettings(); else DrawButtons();
+                    }
                 }
             }
         }
 
+        // Abas do painel lateral: as cinco primeiras são grupos de botões de teste; a última, os campos do prefab.
+        static readonly string[] SideTabs = { "Peças", "Chegada", "Combos", "Boosters", "No jogo", "Ajustes" };
+        [SerializeField] int sideTab;
+
         void DrawButtons()
         {
+            if (sideTab == 0)
+            {
             EditorGUILayout.LabelField("Match", EditorStyles.boldLabel);
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("Match 3")) FireMatch(Enumerable.Range(3, 3).Select(c => new Vector2Int(c, 3)).ToList());
                 if (GUILayout.Button("Match 4")) FireMatch(Enumerable.Range(2, 4).Select(c => new Vector2Int(c, 3)).ToList());
@@ -1271,65 +1767,132 @@ namespace RoyalAves.EditorTools
                 if (GUILayout.Button("Match em L"))
                     FireMatch(new[] { new Vector2Int(3, 2), new Vector2Int(3, 3), new Vector2Int(3, 4), new Vector2Int(4, 2), new Vector2Int(5, 2) });
             }
+            }
+            if (sideTab == 0)
+            {
             EditorGUILayout.LabelField("Bomba", EditorStyles.boldLabel);
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("Raio 1 (3x3)")) FireBomb(1);
                 if (GUILayout.Button("Raio 2 (5x5)")) FireBomb(2);
                 if (GUILayout.Button("Raio 3 (7x7)")) FireBomb(3);
                 if (GUILayout.Button("3 encadeadas")) FireChain();
             }
+            }
+            if (sideTab == 0)
+            {
             EditorGUILayout.LabelField("Seeker (impacto na peça-alvo)", EditorStyles.boldLabel);
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("Seeker no centro")) FireSeeker(new Vector2Int(4, 3));
                 if (GUILayout.Button("Seeker na borda")) FireSeeker(new Vector2Int(7, 5));
                 if (GUILayout.Button("Seeker em 3 alvos")) FireSeekers();
             }
+            }
+            if (sideTab == 0)
+            {
             EditorGUILayout.LabelField("Light Ball (carga → conexões → explosão)", EditorStyles.boldLabel);
-            using (new EditorGUILayout.HorizontalScope())
+            if (player != null)
+            {
+                var castNow = player.CastStyleNow;
+                var castPick = (PowerUpVfxPlayer.CastStyle)EditorGUILayout.EnumPopup(new GUIContent("Estilo do uso", "Só para olhar aqui no preview. O que vale no jogo é o campo Cast Style do prefab PowerUpVfx."), castNow);
+                if (castPick != castNow) player.castStyleOverride = (int)castPick;
+            }
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("Light ball + cor")) FireLightBall(false);
                 if (GUILayout.Button("Combinação de dois (órbita → vórtice → ondas)")) FireDoubleBall();
             }
+            }
+            if (sideTab == 1)
+            {
             EditorGUILayout.LabelField("Chegada no tabuleiro (gira, pulsa e acende)", EditorStyles.boldLabel);
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("Bomba")) FireArrival(PowerUpKind.Bomb);
                 if (GUILayout.Button("Globo")) FireArrival(PowerUpKind.Ball);
                 if (GUILayout.Button("Giro")) FireArrival(PowerUpKind.Seeker);
-                if (GUILayout.Button("Line")) FireArrival(PowerUpKind.Line);
+                if (GUILayout.Button("Line")) FireArrivalLineV2();
+                if (GUILayout.Button("X")) FireArrival(PowerUpKind.Line);
                 if (GUILayout.Button("Os quatro")) FireArrivalAll();
             }
+            }
+            if (sideTab == 2)
+            {
             EditorGUILayout.LabelField("Combinações de dois power-ups (junção + efeito)", EditorStyles.boldLabel);
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("Line + Line")) ComboLineLine();
                 if (GUILayout.Button("Line + Bomba")) ComboLineBomb();
                 if (GUILayout.Button("Bomba + Bomba")) ComboBombBomb();
             }
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUILayout.VerticalScope())
+            {
+                if (GUILayout.Button("Line + X")) ComboWithX(false);
+                if (GUILayout.Button("X + X")) ComboWithX(true);
+            }
+            }
+            if (sideTab == 2)
+            {
+            EditorGUILayout.LabelField("X cleaner (o efeito dele sozinho)", EditorStyles.boldLabel);
+            using (new EditorGUILayout.VerticalScope())
+            {
+                if (GUILayout.Button("X: disparo nas diagonais")) FireCrossX(true);
+                if (GUILayout.Button("X: disparo em cruz (+)")) FireCrossX(false);
+                if (GUILayout.Button("X parado")) FireCrossXIdle();
+            }
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("Globo + Bomba")) ComboGlobe(0);
                 if (GUILayout.Button("Globo + Line")) ComboGlobe(1);
                 if (GUILayout.Button("Globo + Giro")) ComboGlobe(2);
             }
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("Giro + Line")) ComboSeekerCargo(false);
                 if (GUILayout.Button("Giro + Bomba")) ComboSeekerCargo(true);
                 if (GUILayout.Button("Giro + Giro")) ComboSeekerSeeker();
             }
+            }
+            if (sideTab == 3)
+            {
             EditorGUILayout.LabelField("Power-ups de uso (efeito completo de cada um)", EditorStyles.boldLabel);
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("Flecha (linha)")) FireArrow();
                 if (GUILayout.Button("Canhão (coluna)")) FireCannon();
-                if (GUILayout.Button("Martelo (uma peça)")) FireHammer();
-                if (GUILayout.Button("Chapéu de Mago")) FireHat();
+                if (GUILayout.Button("Martelo do Trovão")) FireThor();
+                if (GUILayout.Button("Rompe Tormenta (linha)")) FireStormAxe();
+                if (GUILayout.Button("Cajado Arcano (coluna)")) FireArcaneStaff();
+                if (GUILayout.Button("Martelo antigo")) FireHammer();
+                if (GUILayout.Button("Ferradura Magnética (embaralhar)")) FireHat();
             }
-            EditorGUILayout.LabelField("Line Cleaner", EditorStyles.boldLabel);
-            using (new EditorGUILayout.HorizontalScope())
+            }
+            if (sideTab == 3)
+            {
+            EditorGUILayout.LabelField("Martelo 3D (modelo novo, shader toon)", EditorStyles.boldLabel);
+            using (new EditorGUILayout.VerticalScope())
+            {
+                if (GUILayout.Button("Pose da referência")) FireHammer3D(Hammer3DMode.Pose);
+                if (GUILayout.Button("Vitrine girando")) FireHammer3D(Hammer3DMode.Spin);
+                if (GUILayout.Button("Golpe 3D (uma peça)")) FireHammer3D(Hammer3DMode.Smash);
+                if (GUILayout.Button("Material", GUILayout.Width(70))) Selection.activeObject = Hammer3DAssets.EnsureMaterial();
+            }
+            }
+            if (sideTab == 2)
+            {
+            EditorGUILayout.LabelField("X cleaner (mesmos testes de cima)", EditorStyles.boldLabel);
+            using (new EditorGUILayout.VerticalScope())
+            {
+                if (GUILayout.Button("Parado (engrenagem, troca de modo, eletricidade)")) FireCrossXIdle();
+                if (GUILayout.Button("Disparo em cruz (+)")) FireCrossX(false);
+                if (GUILayout.Button("Disparo em X (diagonais)")) FireCrossX(true);
+            }
+            }
+            if (sideTab == 2)
+            {
+            EditorGUILayout.LabelField("Mísseis em uma linha (usado nas combinações)", EditorStyles.boldLabel);
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("→ Direita")) FireLine(new Vector2Int(0, 3), true, false, true);
                 if (GUILayout.Button("← Esquerda")) FireLine(new Vector2Int(Cols - 1, 3), true, true, false);
@@ -1339,18 +1902,22 @@ namespace RoyalAves.EditorTools
             }
 
             EditorGUILayout.Space();
+            }
+            if (sideTab == 4)
+            {
             EditorGUILayout.LabelField("No jogo real (Play) — com as animações originais", EditorStyles.boldLabel);
             if (!Application.isPlaying)
             {
                 EditorGUILayout.HelpBox("Entre no Play e comece uma fase: os botões abaixo disparam no tabuleiro de verdade, com os cacos das peças e as metades do foguete originais.", MessageType.None);
                 return;
             }
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUILayout.VerticalScope())
             {
                 if (GUILayout.Button("Quebrar 3 peças")) GameBreak(3);
                 if (GUILayout.Button("Bomba (raio 1)")) GameBomb(1);
                 if (GUILayout.Button("Bomba (raio 2)")) GameBomb(2);
                 if (GUILayout.Button("Foguete na linha")) GameRocket();
+            }
             }
         }
 

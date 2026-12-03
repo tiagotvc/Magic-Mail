@@ -768,12 +768,15 @@ namespace SweetSugar.Scripts
         //show tip coroutine
         IEnumerator showTipCor(List<Item> nextMoveItems)
         {
+            // Achou uma jogada: isso vale mesmo com a dica desligada. Antes o "gotTip" só era marcado depois do teste da
+            // opção "Dica", então com ela desligada o jogo achava que não havia jogadas e embaralhava o tabuleiro sem parar.
+            changeTipAI = false;
+            gotTip = true;
+
             // "Dica" in the lobby's settings screen: with it off, no move is ever pointed out.
             if (PlayerPrefs.GetInt("Hint", 1) <= -80)
                 yield break;
 
-            changeTipAI = false;
-            gotTip = true;
             corCount++;
 
             if (corCount > 1)

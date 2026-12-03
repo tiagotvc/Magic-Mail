@@ -34,6 +34,25 @@ namespace SweetSugar.Scripts.Items
 
         private new Item GetItem => GetComponentInParent<Item>();
 
+        // Correio Mágico: esta classe serve a duas peças.
+        //  - Line cleaner (HORIZONTAL_STRIPED / VERTICAL_STRIPED): a cápsula listrada; nasce de 4 em linha e limpa a linha
+        //    ou a coluna.
+        //  - Cross-X (CROSS_X): a peça evoluída; nasce do L, é montada em camadas (base, mísseis, engrenagem), troca de modo
+        //    a cada 5 s e limpa em cruz ou em X conforme o modo em que está quando é usada.
+        static bool IsCrossX(Item item) => item != null && item.currentType == ItemsTypes.CROSS_X;
+        static bool IsStripedKind(Item item) => item != null && (item.currentType == ItemsTypes.HORIZONTAL_STRIPED ||
+            item.currentType == ItemsTypes.VERTICAL_STRIPED || item.currentType == ItemsTypes.CROSS_X);
+
+        public override void InitItem()
+        {
+            base.InitItem();
+            // X: fica com o desenho do próprio prefab, sempre no modo X (as duas diagonais). O Cross-X em camadas
+            // (base, mísseis, engrenagem girando, troca cruz/X) saiu do jogo.
+            if (!IsCrossX(this)) RoyalAves.Effects.LineV2Visual.Attach(this);
+            // brilho de joia: feixe de luz, glow e faíscas nas pontas (no X o desenho visível é a camada dos mísseis)
+            RoyalAves.Effects.PowerUpJewelShine.Attach(this, IsCrossX(this) ? RoyalAves.Effects.JewelShineKind.Cross : RoyalAves.Effects.JewelShineKind.Line);
+        }
+
         public void Destroy(Item item1, Item item2)
         {
             if (GetItem.IsMulticolorReserved) return;
@@ -58,23 +77,38 @@ namespace SweetSugar.Scripts.Items
             itemMain = item1;
             var square = itemMain.square;
             SoundBase.Instance?.PlayLimitSound(SoundBase.Instance.strippedExplosion);
-            var sqL = GetSquaresInRow(square, itemMain.currentType);
+            var crossX = IsCrossX(GetItem);
+            List<Square> sqL;
+            if (crossX)
+            {
+                // Cross-X: cruz (linha + coluna) ou X (as duas diagonais), conforme o modo da peça neste instante.
+                var diagonal = RoyalAves.Effects.CrossXVisual.IsDiagonal(GetItem);
+                sqL = RoyalAves.Effects.CrossXBlast.Cells(square, diagonal);
+                var body = GetItem.GetSpriteRenderer();
+                if (body != null) body.enabled = false;      // o corpo some; só as cabeças dos mísseis saem voando
+            }
+            else sqL = GetSquaresInRow(square, itemMain.currentType);      // line cleaner: a linha ou a coluna
             // Correio Mágico: cada peça da linha só estoura quando a metade do foguete passa por ela (ver StripedShowPass).
             // A peça de cada quadrado é capturada já aqui, antes do foguete começar a voar - senão, enquanto uma
             // célula já destruída espera sua vez na fila, a gravidade pode puxar a peça vizinha pra preencher o
             // buraco, e quando o callback daquela célula finalmente dispara "sq.Item" já virou null (a peça
             // escapou pro quadrado vazio em vez de explodir).
             var itemsAtCell = sqL.ToDictionary(sq => sq, sq => sq.Item);
-            var wait = LevelManager.THIS.StripedShowPass(gameObject, item1.currentType == ItemsTypes.HORIZONTAL_STRIPED, sqL,
-                sq =>
+            global::System.Action<Square> passed = sq =>
                 {
                     if(sq.type==SquareTypes.JellyBlock)
                         LevelManager.THIS.levelData.GetTargetObject().CheckSquares(new[]{sq});
                     if (itemsAtCell[sq] != null)
                         itemsAtCell[sq].DestroyItem(true, GetItem, this);
                     sq.DestroyBlock();
-                });
-            square.DestroyBlock();
+                };
+            float wait;
+            if (crossX)
+            {
+                wait = RoyalAves.Effects.CrossXBlast.Play(square, sqL, passed);
+                square.DestroyBlock();
+            }
+            else wait = LevelManager.THIS.StripedShowPass(gameObject, item1.currentType == ItemsTypes.HORIZONTAL_STRIPED, sqL, passed);
             yield return new WaitForSeconds(0.2f + wait);
             DestroyBehaviour();
         }
@@ -112,9 +146,7 @@ namespace SweetSugar.Scripts.Items
         private IEnumerator CheckStripePackage(Item item1, Item item2)
         {
             Item[] list = { item1, item2 };
-            var striped = list.Where(i =>
-                    i.currentType == ItemsTypes.HORIZONTAL_STRIPED || i.currentType == ItemsTypes.VERTICAL_STRIPED)
-                ?.FirstOrDefault();
+            var striped = list.Where(IsStripedKind)?.FirstOrDefault();
             var package = list.Where(i => i.currentType == ItemsTypes.PACKAGE)?.FirstOrDefault();
 
             if (striped != null && package != null)
@@ -184,8 +216,7 @@ namespace SweetSugar.Scripts.Items
         private void CheckStripes(Item item1, Item item2)
         {
             var list = new[] { item1, item2 };
-            var stripes = list.Where(i =>
-                i.currentType == ItemsTypes.HORIZONTAL_STRIPED || i.currentType == ItemsTypes.VERTICAL_STRIPED);
+            var stripes = list.Where(IsStripedKind);
             stripes = stripes.OrderBy(i => i == GetItem).ToList();
             if (stripes.Count() < 2) return;
             if (item1.destroying && item2.destroying) return;
@@ -197,26 +228,47 @@ namespace SweetSugar.Scripts.Items
             manager.StartCoroutine(Run());
             IEnumerator Run()
             {
-            // Correio Mágico: junção (brilho atrás, giro no eixo, um em volta do outro) antes de os dois feixes saírem.
+            // Correio Mágico: junção (redemoinho). Dois line cleaners limpam a linha e a coluna (cruz). Se um dos dois
+            // for um Cross-X, saem oito mísseis: em cruz e em X.
             yield return RoyalAves.Effects.PowerUpMerge.Play(self, other);
             if (manager == null || self == null || self.square == null) yield break;
             SoundBase.Instance?.PlayLimitSound(SoundBase.Instance.strippedExplosion);
-            var horizontal = GetSquaresInRow(self.square, ItemsTypes.HORIZONTAL_STRIPED);
-            var vertical = GetSquaresInRow(self.square, ItemsTypes.VERTICAL_STRIPED);
-            var originals = horizontal.Union(vertical).ToDictionary(cell => cell, cell => cell.Item);
+            var origin = self.square;
+            var evolved = IsCrossX(item1) || IsCrossX(item2);
+            var horizontal = GetSquaresInRow(origin, ItemsTypes.HORIZONTAL_STRIPED);
+            var vertical = GetSquaresInRow(origin, ItemsTypes.VERTICAL_STRIPED);
+            var blast = evolved
+                ? RoyalAves.Effects.CrossXBlast.Cells(origin, false).Union(RoyalAves.Effects.CrossXBlast.Cells(origin, true)).Distinct().ToList()
+                : horizontal.Union(vertical).Distinct().ToList();
+            var originals = blast.ToDictionary(cell => cell, cell => cell.Item);
+            if (evolved)
+                foreach (var used in list)
+                {
+                    var body = used != null ? used.GetSpriteRenderer() : null;
+                    if (body != null) body.enabled = false;      // os corpos somem; só as cabeças dos mísseis saem voando
+                }
             var passed = new HashSet<Square>();
             void Hit(Square cell)
             {
                 if (!passed.Add(cell)) return;
                 if(cell.type==SquareTypes.JellyBlock)
                     manager.levelData.GetTargetObject().CheckSquares(new[]{cell});
-                var target = originals[cell];
+                if (!originals.TryGetValue(cell, out var target)) return;
                 if (target != null && target != item1 && target != item2)
                     target.DestroyItem(true, explodedItem: self);
                 cell.DestroyBlock();
             }
-            float wait = manager.StripedShowPass(self.gameObject, false, vertical, Hit);
-            wait = Mathf.Max(wait, manager.StripedShowPass(self.gameObject, true, horizontal, Hit));
+            float wait;
+            if (evolved)
+            {
+                wait = RoyalAves.Effects.CrossXBlast.Play(origin, blast, Hit);
+                origin.DestroyBlock();
+            }
+            else
+            {
+                wait = manager.StripedShowPass(self.gameObject, false, vertical, Hit);
+                wait = Mathf.Max(wait, manager.StripedShowPass(self.gameObject, true, horizontal, Hit));
+            }
             yield return new WaitForSeconds(wait + .2f);
             manager.levelData.GetTargetObject().CheckItems(list);
             item1.DestroyBehaviour(); item2.DestroyBehaviour();

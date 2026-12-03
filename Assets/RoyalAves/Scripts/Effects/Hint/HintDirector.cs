@@ -220,6 +220,8 @@ namespace RoyalAves.Effects
             if (director == null || director.effect == null) return false;
             var lm = LevelManager.THIS;
             if (lm == null) return true;
+            // dica de obstáculo novo (mão + placa) na tela: nenhuma dica automática por cima dela
+            if (RoyalAves.Meta.ObstacleHint.IsActive) { director.Cancel(); return true; }
             if (director.running && director.runMoveID == lm.moveID) return true;   // já está mostrando as dicas desta jogada
             director.StartRun(HintMoveFinder.FromAI(aiItems, aiTip, aiDirection));
             return true;
@@ -299,7 +301,7 @@ namespace RoyalAves.Effects
         {
             var lm = LevelManager.THIS;
             return lm != null && (lm.gameStatus == GameState.Playing || lm.gameStatus == GameState.Tutorial) &&
-                   !lm.DragBlocked && !lm.findMatchesStarted && lm.moveID == moveID;
+                   !lm.DragBlocked && !lm.findMatchesStarted && lm.moveID == moveID && !RoyalAves.Meta.ObstacleHint.IsActive;
         }
 
         static bool StillValid(HintCandidate cand)

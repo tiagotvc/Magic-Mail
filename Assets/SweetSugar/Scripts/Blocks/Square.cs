@@ -235,6 +235,12 @@ namespace SweetSugar.Scripts.Blocks
         /// Check is the square is empty
         /// </summary>
         /// <returns></returns>
+        /// Royal Aves: começa a gerar peças nesta casa se ela é entrada e está vazia (entrada promovida em jogo).
+        public void KickSpawn()
+        {
+            if (item == null && gameObject.activeInHierarchy && isEnterPoint && LevelManager.GetGameStatus() != GameState.RegenLevel) StartCoroutine(CheckNullItem());
+        }
+
          IEnumerator CheckNullItem()
         {
             while (item == null)

@@ -64,6 +64,16 @@ namespace SweetSugar.Scripts
         {
 
             _audioSource = GetComponent<AudioSource>();
+            // Correio Mágico: clique, moedas e quebra de match vêm do asset de sons (menu Royal Aves > Sons do jogo);
+            // sem som escolhido lá nem arquivo padrão, vale o clipe ligado neste componente.
+            var uiClick = RoyalAves.Audio.GameSounds.Click;
+            if (uiClick != null) click = uiClick;
+            // idem para o som de moedas (Resources/Audio/UiCoins)
+            var uiCoins = RoyalAves.Audio.GameSounds.Coins;
+            if (uiCoins != null) cash = uiCoins;
+            // idem para a quebra de peças num match normal (Resources/Audio/MatchBreak): um som só, no lugar da lista antiga
+            var matchBreak = RoyalAves.Audio.GameSounds.MatchBreak;
+            if (matchBreak != null) destroy = new[] { matchBreak };
             audioMixer = _audioSource.outputAudioMixerGroup?.audioMixer;
             if (transform.parent == null)
             {
@@ -81,6 +91,25 @@ namespace SweetSugar.Scripts
         private void Start()
         {
             audioMixer?.SetFloat("SoundVolume", PlayerPrefs.GetInt("Sound"));
+        }
+
+        // Correio Mágico: som de abertura de modal (Resources/Audio/UiModalOpen), o mesmo para todas as janelas.
+        // Chamadas muito próximas contam como uma só (a mesma janela pode avisar por mais de um caminho).
+        static float modalOpenAt = -10f;
+        public static void PlayModalOpen()
+        {
+            if (Instance == null || Time.unscaledTime - modalOpenAt < 0.25f) return;
+            var modalOpen = RoyalAves.Audio.GameSounds.ModalOpen;
+            if (modalOpen == null) return;
+            modalOpenAt = Time.unscaledTime;
+            Instance.PlayOneShot(modalOpen);
+        }
+
+        // Correio Mágico: som da troca de duas peças no tabuleiro (Resources/Audio/PieceSwap).
+        public static void PlayPieceSwap()
+        {
+            if (Instance == null) return;
+            Instance.PlayOneShot(RoyalAves.Audio.GameSounds.PieceSwap);
         }
 
         public void PlayOneShot(AudioClip audioClip)
