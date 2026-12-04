@@ -2,8 +2,8 @@
 //
 // A primeira cena do build ("main", do motor) continua sendo carregada, porque é ela que cria o som, a música, o idioma
 // e a hora do servidor. A antiga tela de título dela (botão Play) não é mais usada: a arte da empresa cobre tudo e, em
-// seguida, a mesma tela de carregamento que o Play abria é ligada e o jogo é carregado sozinho. A única parada possível
-// é o aviso de privacidade do primeiro acesso.
+// seguida, a tela de carregamento Royal Magic (RoyalLoadingScreen) carrega o jogo sozinha. A única parada possível é o
+// aviso de privacidade do primeiro acesso.
 // A arte é carregada por nome: Resources/Brand/company-screen.
 using System.Collections;
 using SweetSugar.Scripts.MapScripts.StaticMap.Editor;
@@ -20,7 +20,6 @@ namespace RoyalAves.Meta
         const string ConsentKey = "npa";     // gravado pelo aviso de privacidade do motor; -1/ausente = ainda sem resposta
         const float HoldSeconds = 2.2f;      // tempo com a arte da empresa parada
         const float FadeSeconds = 0.4f;      // esmaecimento da arte para o carregamento
-        const float LoadingSeconds = 1.8f;   // tempo mínimo da tela de carregamento, para não piscar
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { SceneManager.sceneLoaded -= OnSceneLoaded; }
@@ -80,7 +79,10 @@ namespace RoyalAves.Meta
                 while (NeedsConsent()) yield return null;
             }
 
-            ShowTitleLoading();
+            // a tela de carregamento nasce logo abaixo da arte da empresa, que esmaece por cima dela
+            var switcher = Resources.Load<MapSwitcher>("Scriptable/MapSwitcher");
+            var scene = switcher != null ? switcher.GetSceneName() : "game";
+            var loading = RoyalLoadingScreen.Show(scene);
             for (var t = 0f; t < FadeSeconds && group.alpha > 0f; t += Time.unscaledDeltaTime)
             {
                 group.alpha = 1f - t / FadeSeconds;
@@ -88,9 +90,7 @@ namespace RoyalAves.Meta
             }
             SetVisible(group, 0f);
 
-            yield return new WaitForSecondsRealtime(LoadingSeconds);
-            var switcher = Resources.Load<MapSwitcher>("Scriptable/MapSwitcher");
-            SceneManager.LoadScene(switcher != null ? switcher.GetSceneName() : "game");
+            if (!loading) SceneManager.LoadScene(scene); // sem o prefab, entra direto no jogo
             Destroy(gameObject);
         }
 
@@ -99,19 +99,6 @@ namespace RoyalAves.Meta
         {
             foreach (var button in FindObjectsByType<Button>(FindObjectsInactive.Include))
                 if (button.name == "Play") button.gameObject.SetActive(false);
-        }
-
-        // Liga a tela de carregamento que o botão Play abria (o objeto que ele ativava), na orientação em uso.
-        static void ShowTitleLoading()
-        {
-            foreach (var button in FindObjectsByType<Button>(FindObjectsInactive.Include))
-            {
-                if (button.name != "Play" || button.transform.parent == null) continue;
-                if (!button.transform.parent.gameObject.activeInHierarchy) continue;
-                for (var i = 0; i < button.onClick.GetPersistentEventCount(); i++)
-                    if (button.onClick.GetPersistentMethodName(i) == "SetActive" && button.onClick.GetPersistentTarget(i) is GameObject loading)
-                        loading.SetActive(true);
-            }
         }
 
         static void SetVisible(CanvasGroup group, float alpha)
