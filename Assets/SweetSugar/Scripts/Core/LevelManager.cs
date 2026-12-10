@@ -1350,7 +1350,7 @@ namespace SweetSugar.Scripts.Core
 #if UNITY_EDITOR
                 // [ToqueBooster] diagnóstico: por que um toque num power-up não disparou.
                 if (Item.IsPlayerPowerUpType(lastTouchedItem.currentType))
-                    Debug.Log($"[ToqueBooster] {lastTouchedItem.currentType} tocado={tapped} direcao={lastTouchedItem.switchDirection} sobOToque={(ItemAt(pos) != null ? ItemAt(pos).currentType.ToString() : "nada")} lobby={LobbyController.Instance != null} travado={lastTouchedItem.square != null && lastTouchedItem.square.IsItemLocked} DragBlocked={DragBlocked} procurando={findMatchesStarted} caindo={lastTouchedItem.falling} destruindo={lastTouchedItem.destroying}");
+                    Debug.Log($"[ToqueBooster] {lastTouchedItem.currentType} tocado={tapped} direcao={lastTouchedItem.switchDirection} arraste={(InputHandler.Instance != null ? InputHandler.Instance.GetDragFromDown().magnitude : 0f)} folga={squareWidth * Item.DragSlack} lobby={LobbyController.Instance != null} travado={lastTouchedItem.square != null && lastTouchedItem.square.IsItemLocked} DragBlocked={DragBlocked} procurando={findMatchesStarted} caindo={lastTouchedItem.falling} destruindo={lastTouchedItem.destroying}");
 #endif
                 if (tapped)
                     ActivateTappedBonus(lastTouchedItem);
