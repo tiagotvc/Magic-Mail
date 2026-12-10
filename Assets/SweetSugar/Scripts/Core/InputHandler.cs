@@ -19,6 +19,8 @@ namespace SweetSugar.Scripts.Core
     {
         private Vector2 mousePos;
         private Vector2 _delta;
+        // Correio Mágico: posição do toque inicial, para medir o arrasto inteiro (e não só o do quadro).
+        private Vector2 _downPos;
         private bool down;
         private Camera _camera;
 
@@ -59,6 +61,8 @@ namespace SweetSugar.Scripts.Core
         public void MouseDown(Vector2 pos)
         {
             mousePos = pos;
+            _downPos = pos;
+            _delta = Vector2.zero;
             OnDown?.Invoke(mousePos);
         }
         
@@ -82,5 +86,9 @@ namespace SweetSugar.Scripts.Core
         }
 
         public Vector2 GetMouseDelta() => _delta;
+
+        /// Arrasto acumulado desde o toque inicial, na mesma convenção de sinal de GetMouseDelta
+        /// (positivo em x = dedo indo para a esquerda). Usado para separar toque de arrasto.
+        public Vector2 GetDragFromDown() => _downPos - mousePos;
     }
 }

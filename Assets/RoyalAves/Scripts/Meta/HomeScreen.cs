@@ -10,6 +10,7 @@
 // O objeto "Home" fica sempre ativo (MenuReference.HideAll o poupa pelo nome) e liga/desliga o filho "Content".
 // Montagem: menu Royal Aves > Tela inicial > Criar no CanvasGlobal. Todos os campos são opcionais.
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SweetSugar.Scripts;
 using SweetSugar.Scripts.Core;
@@ -89,12 +90,19 @@ namespace RoyalAves.Meta
         [SerializeField] float iconLift = 55f;
         [SerializeField] float iconGrow = 1.3f;
 
+        [Header("Só na aba Home")]
+        [Tooltip("Objetos que aparecem apenas na aba inicial e somem nas outras (ranking, álbum, eventos…). "
+                 + "Vazio = o HUD de cima (um filho chamado TopHud) é achado sozinho. Arraste aqui o que mais "
+                 + "tiver que sumir junto.")]
+        [SerializeField] GameObject[] homeOnly = new GameObject[0];
+
         [Header("Abas sem tela (\"Coming soon\")")]
         [Tooltip("Aba sem tela ligada (fora a inicial) abre a tela provisória \"Coming soon\". Desligue para a aba só trocar o visual.")]
         [SerializeField] bool comingSoonForEmptyTabs = true;
         [Tooltip("Opcional: tela provisória já colocada na cena. Vazio = criada sozinha a partir de Resources/UI/ComingSoonScreen.")]
         [SerializeField] ComingSoonScreen comingSoon;
 
+        AvatarProfileScreen avatarProfile;
         bool comingSoonWired;
         int selected = -1;
         Vector2[] iconHome;
@@ -285,6 +293,13 @@ namespace RoyalAves.Meta
         void Awake()
         {
             AutoWire();
+            var avatar = content != null ? content.transform.Find("TopHud/Avatar")?.GetComponent<Image>() : null;
+            if (avatar != null)
+            {
+                var art = Resources.Load<AvatarProfileArt>("UI/AvatarProfileArt");
+                if (art != null)
+                    avatarProfile = new AvatarProfileScreen(content, avatar, art, levelText != null ? levelText.font : null);
+            }
             iconHome = new Vector2[tabs.Length];
             iconScale = new Vector3[tabs.Length];
             for (var i = 0; i < tabs.Length; i++)
@@ -293,6 +308,7 @@ namespace RoyalAves.Meta
                 if (tabs[i].icon != null) { iconHome[i] = tabs[i].icon.anchoredPosition; iconScale[i] = tabs[i].icon.localScale; }
                 if (tabs[i].button != null) tabs[i].button.onClick.AddListener(() => Select(index));
             }
+            ResolveHomeOnly();
             if (playButton != null) playButton.onClick.AddListener(Play);
             if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
             if (coinsPlusButton != null) coinsPlusButton.onClick.AddListener(OpenCoinShop);
@@ -325,12 +341,30 @@ namespace RoyalAves.Meta
             Refresh();
         }
 
-        void Update() => Refresh();
+        void OnEnable() => MetaProgress.Changed += RefreshProfile;
+        void OnDisable()
+        {
+            MetaProgress.Changed -= RefreshProfile;
+            avatarProfile?.Close();
+        }
+
+        void RefreshProfile() => avatarProfile?.RefreshHud();
+
+        void Update()
+        {
+            Refresh();
+            avatarProfile?.FitPage();
+        }
 
         void Refresh()
         {
             var onMap = LevelManager.THIS != null && LevelManager.GetGameStatus() == GameState.Map;
-            if (content != null && content.activeSelf != onMap) content.SetActive(onMap);
+            if (content != null && content.activeSelf != onMap)
+            {
+                if (!onMap) avatarProfile?.Close();
+                else RefreshProfile();
+                content.SetActive(onMap);
+            }
             if (!onMap) return;
 
             if (coinsText != null && InitScript.Gems != shownCoins)
@@ -442,6 +476,7 @@ namespace RoyalAves.Meta
 
         public void Select(int index)
         {
+            avatarProfile?.Close();
             if (index < 0 || index >= tabs.Length) return;
             selected = index;
             for (var i = 0; i < tabs.Length; i++)
@@ -455,6 +490,17 @@ namespace RoyalAves.Meta
                 }
                 if (tab.screen != null) tab.screen.SetActive(on);
             }
+
+            var atHome = index == HomeTab;
+            if (playButton != null && playButton.gameObject.activeSelf != atHome)
+                playButton.gameObject.SetActive(atHome);
+
+            for (var i = 0; i < homeOnlyFound.Count; i++)
+            {
+                var go = homeOnlyFound[i];
+                if (go != null && go.activeSelf != atHome) go.SetActive(atHome);
+            }
+
             var target = tabs[index].button != null ? (RectTransform)tabs[index].button.transform : null;
             if (indicator != null && target != null)
             {
@@ -464,6 +510,23 @@ namespace RoyalAves.Meta
             }
             RefreshTabLabels();
             ShowComingSoon(index);
+        }
+
+        // ---------- O que só existe na aba inicial ----------
+
+        readonly List<GameObject> homeOnlyFound = new List<GameObject>();
+
+        /// Monta a lista do que some fora da Home. Sem nada arrastado no Inspector, procura o HUD de cima
+        /// pelo nome, para funcionar sem ninguém ter que ligar o campo à mão.
+        void ResolveHomeOnly()
+        {
+            homeOnlyFound.Clear();
+            for (var i = 0; i < homeOnly.Length; i++)
+                if (homeOnly[i] != null && !homeOnlyFound.Contains(homeOnly[i])) homeOnlyFound.Add(homeOnly[i]);
+            if (homeOnlyFound.Count > 0) return;
+
+            foreach (var child in GetComponentsInChildren<Transform>(true))
+                if (child.name == "TopHud") { homeOnlyFound.Add(child.gameObject); return; }
         }
 
         // ---------- Abas sem tela: tela provisória "Coming soon" ----------

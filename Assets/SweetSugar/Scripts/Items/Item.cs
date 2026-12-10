@@ -110,6 +110,9 @@ namespace SweetSugar.Scripts.Items
         //direction of switching this item
         [HideInInspector]
         public Vector3 switchDirection;
+        /// Uma tentativa de troca por gesto: enquanto o dedo não levanta, o arrasto não tenta trocar de novo
+        /// (o evento de movimento chega todo quadro, mesmo com o dedo parado).
+        [HideInInspector] public bool swapTried;
         //neighborSquare for switching
         private Square neighborSquare;
         //Item switching with
@@ -266,14 +269,22 @@ namespace SweetSugar.Scripts.Items
             }
         }
         
+        /// Correio Mágico: quanto o dedo precisa andar (em fração da casa) para o gesto virar arrasto.
+        /// Abaixo disso ele continua sendo um toque, que ativa o power-up no MouseUp.
+        public const float DragSlack = 0.3f;
+
         // Event handler for mouse movement
         public void OnMouseMove(Vector2 mousePosition)
         {
             if (dragThis && !LevelManager.THIS.findMatchesStarted)
             {
-                deltaPos = InputHandler.Instance.GetMouseDelta();
-                if (switchDirection == Vector3.zero)
+                // O arrasto é medido desde o toque inicial, não quadro a quadro: antes, qualquer tremida do dedo
+                // (mais de 0.1 unidade em um quadro) já trocava as peças e nenhum toque era reconhecido.
+                deltaPos = InputHandler.Instance.GetDragFromDown();
+                if (switchDirection == Vector3.zero && !swapTried &&
+                    deltaPos.magnitude >= LevelManager.THIS.squareWidth * DragSlack)
                 {
+                    swapTried = true;
                     (usedItem, usedItemSecond) = SwitchDirection(deltaPos);
                 }
             }

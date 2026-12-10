@@ -1,8 +1,9 @@
 // Dica animada de obstáculo novo: na fase em que um obstáculo aparece pela primeira vez (entrada do ElementIntroCatalog),
 // depois da tela "Novo item desbloqueado!", o tabuleiro escurece, as peças de uma jogada que acerta o obstáculo ficam
 // acesas, uma mão mostra o arrasto e uma placa (a mesma da tela "Novo item desbloqueado!") explica como destruir.
-// Enquanto a dica está na tela só as duas peças da jogada respondem ao toque (trava de tutorial do motor) e as dicas
-// automáticas de jogada (HintDirector) ficam desligadas; feita a jogada, a dica some e tudo volta ao normal.
+// A dica não prende o tabuleiro: ela só mostra. O jogador pode jogar onde quiser, e no primeiro toque fora da jogada
+// sugerida (ou na primeira jogada) ela sai. As dicas automáticas de jogada (HintDirector) ficam desligadas enquanto
+// ela está na tela.
 // O tipo da dica e o texto vêm da entrada do catálogo (ver ElementIntroCatalog.Entry: hintKind, hintPt, hintEn).
 using System;
 using System.Collections;
@@ -14,6 +15,7 @@ using SweetSugar.Scripts.Items;
 using SweetSugar.Scripts.Level;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace RoyalAves.Meta
@@ -34,6 +36,11 @@ namespace RoyalAves.Meta
         LevelData data;
         int startMove;
         Item moveA, moveB;
+        Square squareA, squareB;
+        int colorA, colorB;
+
+        /// Tempo máximo da dica na tela: passado isso ela sai sozinha, mesmo que o jogador não tenha jogado.
+        const float MaxSeconds = 12f;
 
         /// A dica com a mão está na tela (as dicas automáticas não aparecem por cima dela).
         public static bool IsActive => current != null && current.sprites.Count > 0 && current.closing < 0f;
@@ -73,7 +80,9 @@ namespace RoyalAves.Meta
             {
                 if (manager == null || manager.levelData != data || manager.moveID != startMove || waited > 40f) { Destroy(gameObject); yield break; }
                 var busy = FindFirstObjectByType<ElementIntroScreen>() != null || FindFirstObjectByType<ElementIntroPrototype>() != null;
-                if (!busy && manager.gameStatus == GameState.Playing) break;
+                // O tabuleiro precisa estar parado: com ele ainda resolvendo a primeira cascata, as cores mudam
+                // depois da busca e a jogada sugerida nasce velha (era o que travava a fase).
+                if (!busy && manager.gameStatus == GameState.Playing && !manager.DragBlocked && !manager.findMatchesStarted) break;
                 waited += Time.unscaledDeltaTime;
                 yield return null;
             }
@@ -85,6 +94,7 @@ namespace RoyalAves.Meta
             for (var attempt = 0; attempt < 12; attempt++)
             {
                 if (manager == null || manager.levelData != data || manager.moveID != startMove || manager.gameStatus != GameState.Playing) { Destroy(gameObject); yield break; }
+                if (manager.DragBlocked || manager.findMatchesStarted) { yield return new WaitForSeconds(0.3f); continue; }
                 if (FindMove(manager.field, type, over, out a, out b, out lit)) break;
                 yield return new WaitForSeconds(0.3f);
             }
@@ -97,7 +107,10 @@ namespace RoyalAves.Meta
         static bool HasType(Square square, SquareTypes type) =>
             square != null && (square.type == type || (square.subSquares != null && square.subSquares.Any(s => s != null && s.type == type)));
 
-        static bool Plain(Square square) => square != null && !square.IsNone() && square.Item != null && square.Item.currentType == ItemsTypes.NONE;
+        // Peça comum que o motor aceita combinar agora: sem bônus, sem reserva do globo de luz, parada e inteira.
+        static bool Plain(Square square) => square != null && !square.IsNone() && square.Item != null &&
+            square.Item.currentType == ItemsTypes.NONE && square.Item.Combinable && square.Item.isActiveAndEnabled &&
+            !square.Item.falling && !square.Item.destroying && !square.Item.IsMulticolorReserved;
 
         static bool Movable(Square square) =>
             Plain(square) && !square.IsItemLocked && square.GetSubSquare() != null && square.GetSubSquare().CanGoOut() && square.GetSubSquare().CanGoInto();
@@ -121,6 +134,10 @@ namespace RoyalAves.Meta
                     {
                         var b = At(c + step.x, r + step.y);
                         if (!Movable(b) || b.Item.color == color) continue;
+                        // Casas com seta/mão única: o motor recusa a troca nesse sentido, então ela não serve de dica.
+                        var dv = new Vector2(step.x, step.y);
+                        if (a.IsDirectionRestricted(dv) || a.IsDirectionRestricted(-dv) ||
+                            b.IsDirectionRestricted(dv) || b.IsDirectionRestricted(-dv)) continue;
                         int bc = c + step.x, br = r + step.y;
                         // cor de cada casa depois da troca (a peça "a" passa a estar na casa de "b")
                         int ColorAt(int x, int y)
@@ -201,6 +218,8 @@ namespace RoyalAves.Meta
         {
             EnsureArt();
             moveA = a.Item; moveB = b.Item;
+            squareA = a; squareB = b;
+            colorA = moveA.color; colorB = moveB.color;
             RoyalAves.Effects.HintDirector.CancelAll();
             from = a.transform.position; to = b.transform.position;
             cell = Mathf.Max(0.1f, Vector2.Distance(from, to));
@@ -345,33 +364,18 @@ namespace RoyalAves.Meta
 
         public void Close() { if (closing < 0f) { closing = 0f; Release(); } }
 
-        // Trava de tutorial do motor: com ela ligada só as peças marcadas respondem ao toque. O motor desliga a trava a
-        // cada toque válido, por isso ela é religada a cada quadro enquanto a dica está na tela.
-        void Hold()
-        {
-            var manager = LevelManager.THIS;
-            if (manager == null) return;
-            manager.tutorialTime = true;
-            if (moveA != null) moveA.tutorialUsableItem = true;
-            if (moveB != null) moveB.tutorialUsableItem = true;
-        }
-
-        void Release()
-        {
-            if (moveA == null && moveB == null) return;
-            if (moveA != null) moveA.tutorialUsableItem = false;
-            if (moveB != null) moveB.tutorialUsableItem = false;
-            moveA = moveB = null;
-            var manager = LevelManager.THIS;
-            if (manager != null) manager.tutorialTime = false;
-        }
+        // A dica não usa a trava de tutorial do motor (tutorialTime/tutorialUsableItem): o jogador fica livre para
+        // mexer em qualquer peça enquanto ela está na tela, então não há nada para destravar na saída. Mexer na trava
+        // aqui atrapalharia o tutorial de verdade do motor (HandTutorial), que pode estar rodando na mesma fase.
+        void Release() => moveA = moveB = null;
 
         void Update()
         {
             if (sprites.Count == 0) return;                      // ainda esperando a fase começar
             var manager = LevelManager.THIS;
             if (closing < 0f && (manager == null || manager.levelData != data || manager.gameStatus != GameState.Playing || manager.moveID != startMove)) Close();
-            if (closing < 0f) Hold();
+            // A dica tem fim: jogada sugerida desfeita pelo tabuleiro, ou tempo esgotado.
+            if (closing < 0f && (shown > MaxSeconds || !MoveStillValid())) Close();
             shown += Time.unscaledDeltaTime;
             var fade = Mathf.Clamp01(shown / 0.25f);
             if (closing >= 0f)
@@ -399,6 +403,33 @@ namespace RoyalAves.Meta
             var scale = hand != null ? cell * 1.25f / hand.bounds.size.x : 1f;
             handTransform.localScale = Vector3.one * (scale * (1.12f - 0.12f * press));
             handRenderer.color = new Color(1f, 1f, 1f, fade * Mathf.Clamp01(t / 0.1f) * (1f - leave));
+        }
+
+        void OnEnable() { InputHandler.OnDown += OnTouch; }
+        void OnDisable() { InputHandler.OnDown -= OnTouch; }
+
+        /// Toque fora das duas peças sugeridas: o jogador quer jogar outra coisa, então a dica sai de cena. O toque
+        /// em si vale normalmente — a dica não bloqueia nada.
+        void OnTouch(Vector2 position)
+        {
+            if (sprites.Count == 0 || closing >= 0f) return;
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(-1)) return;
+            var hit = Physics2D.OverlapPoint(position, 1 << LayerMask.NameToLayer("Item"));
+            var item = hit != null ? hit.GetComponent<Item>() : null;
+            if (item != moveA && item != moveB) Close();
+        }
+
+        /// A jogada sugerida continua existindo como foi mostrada (mesmas peças, nas mesmas casas, nas mesmas cores).
+        bool MoveStillValid()
+        {
+            if (moveA == null || moveB == null) return false;
+            if (!moveA.isActiveAndEnabled || !moveB.isActiveAndEnabled) return false;
+            if (moveA.destroying || moveB.destroying || moveA.falling || moveB.falling) return false;
+            if (moveA.square != squareA || moveB.square != squareB) return false;
+            if (squareA.Item != moveA || squareB.Item != moveB) return false;
+            if (moveA.color != colorA || moveB.color != colorB) return false;
+            if (moveA.currentType != ItemsTypes.NONE || moveB.currentType != ItemsTypes.NONE) return false;
+            return !squareA.IsItemLocked && !squareB.IsItemLocked;
         }
 
         void OnDestroy() { Release(); if (current == this) current = null; }

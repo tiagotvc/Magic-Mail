@@ -28,6 +28,7 @@ namespace RoyalAves.Meta
             public string teamId = "";
             public string profileName = "Mensageiro";
             public int avatar;
+            public int avatarFrame;
         }
 
         [Serializable]
@@ -238,12 +239,16 @@ namespace RoyalAves.Meta
 
         public static string ProfileName => string.IsNullOrEmpty(Data.profileName) ? "Mensageiro" : Data.profileName;
         public static int Avatar => Data.avatar;
+        public static int AvatarFrame => Data.avatarFrame;
 
-        public static void SetProfile(string name, int avatar)
+        public static void SetProfile(string name, int avatar) => SetProfile(name, avatar, AvatarFrame);
+
+        public static void SetProfile(string name, int avatar, int frame)
         {
             name = (name ?? "").Trim();
             Data.profileName = name.Length == 0 ? "Mensageiro" : name.Length > 30 ? name.Substring(0, 30) : name;
             Data.avatar = Mathf.Max(0, avatar);
+            Data.avatarFrame = Mathf.Max(0, frame);
             Save();
         }
 
