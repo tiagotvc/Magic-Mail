@@ -17,8 +17,8 @@ namespace RoyalAves.Effects
             public float age, life, size, turn, spin, grow, gravity, aspect = 1f, fade = 1f, flutter;
         }
 
-        static Texture2D leafTexture, petalTexture, dustTexture;
-        static Sprite leafSprite, petalSprite, dustSprite;
+        static Texture2D leafTexture, petalTexture, dustTexture, crumbTexture;
+        static Sprite leafSprite, petalSprite, dustSprite, crumbSprite;
 
         /// Folha: amêndoa com ponta, nervura clara no meio, uma metade mais clara que a outra.
         public static Texture2D LeafTexture()
@@ -85,6 +85,35 @@ namespace RoyalAves.Effects
             return dustTexture;
         }
 
+        /// Caquinho: lasca triangular de cerâmica, com uma face clara e uma quina escura.
+        public static Texture2D CrumbTexture()
+        {
+            if (crumbTexture != null) return crumbTexture;
+            const int n = 32;
+            crumbTexture = new Texture2D(n, n, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color[n * n];
+            Vector2 a = new Vector2(0.08f, 0.14f), b = new Vector2(0.94f, 0.30f), c = new Vector2(0.38f, 0.94f);
+            for (var y = 0; y < n; y++)
+                for (var x = 0; x < n; x++)
+                {
+                    var p = new Vector2((x + 0.5f) / n, (y + 0.5f) / n);
+                    // distância (com sinal) até cada lado do triângulo: dentro, todas positivas
+                    float d = Mathf.Min(Edge(a, b, p), Mathf.Min(Edge(b, c, p), Edge(c, a, p)));
+                    var alpha = Mathf.Clamp01(d * n * 0.9f);
+                    var shade = d < 0.07f ? 0.72f : Mathf.Lerp(0.90f, 1.08f, p.y);
+                    pixels[y * n + x] = new Color(shade, shade, shade, alpha);
+                }
+            crumbTexture.SetPixels(pixels); crumbTexture.Apply();
+            return crumbTexture;
+        }
+
+        static float Edge(Vector2 from, Vector2 to, Vector2 p)
+        {
+            var side = to - from;
+            return (side.x * (p.y - from.y) - side.y * (p.x - from.x)) / side.magnitude;
+        }
+
+        public static Sprite CrumbSprite => crumbSprite != null ? crumbSprite : crumbSprite = Whole(CrumbTexture());
         public static Sprite DustSprite => dustSprite != null ? dustSprite : dustSprite = Whole(DustTexture());
         public static Sprite LeafSprite => leafSprite != null ? leafSprite : leafSprite = Whole(LeafTexture());
         public static Sprite PetalSprite => petalSprite != null ? petalSprite : petalSprite = Whole(PetalTexture());
@@ -125,6 +154,32 @@ namespace RoyalAves.Effects
                 var cloud = New(field, DustSprite, new Color(0.80f, 0.95f, 0.55f, 0.45f), centre + (Vector3)(Random.insideUnitCircle * radius * unit), layer, 1);
                 cloud.speed = Random.insideUnitCircle * 0.9f; cloud.gravity = 0.3f; cloud.grow = Random.Range(0.5f, 0.9f);
                 cloud.life = Random.Range(0.3f, 0.5f); cloud.size = Random.Range(0.35f, 0.55f);
+                bits.Add(cloud);
+            }
+            Fly(field, bits, unit);
+        }
+
+        /// Caquinhos de cerâmica saltando de "centre" e um sopro de pó. colors = tons dos cacos.
+        public static void Crumbs(FieldBoard field, Vector3 centre, float unit, float radius, int count, float force, int layer, Color[] colors, bool puff)
+        {
+            if (field == null || unit <= 0f) return;
+            var bits = new List<Bit>();
+            centre.z -= 0.06f;
+            for (var i = 0; i < count; i++)
+            {
+                var angle = Random.Range(0f, Mathf.PI * 2f); var speed = Random.Range(1.5f, 4.2f) * force;
+                var bit = New(field, CrumbSprite, colors[Random.Range(0, colors.Length)], centre + (Vector3)(Random.insideUnitCircle * radius * unit), layer, 4);
+                bit.speed = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.7f + 1.1f) * speed;
+                bit.gravity = -12f; bit.life = Random.Range(0.45f, 0.85f); bit.size = Random.Range(0.08f, 0.17f);
+                bit.turn = Random.Range(0f, 360f); bit.spin = Random.Range(-900f, 900f);
+                bit.age = -Random.Range(0f, 0.04f);
+                bits.Add(bit);
+            }
+            for (var i = 0; puff && i < 6; i++)
+            {
+                var cloud = New(field, DustSprite, new Color(1f, 0.93f, 0.84f, 0.5f), centre + (Vector3)(Random.insideUnitCircle * radius * unit), layer, 1);
+                cloud.speed = Random.insideUnitCircle * 1.0f; cloud.gravity = 0.3f; cloud.grow = Random.Range(0.6f, 1.0f);
+                cloud.life = Random.Range(0.35f, 0.55f); cloud.size = Random.Range(0.4f, 0.6f);
                 bits.Add(cloud);
             }
             Fly(field, bits, unit);

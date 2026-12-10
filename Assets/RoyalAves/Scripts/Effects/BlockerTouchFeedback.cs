@@ -36,8 +36,14 @@ namespace RoyalAves.Effects
                 var candidate = square.GetSubSquare();
                 if (candidate == null || candidate == square || !IsBlocker(candidate.type)) continue;
                 var renderer = candidate.GetComponent<SpriteRenderer>();
-                if (renderer == null || !renderer.enabled) renderer = candidate.GetComponentInChildren<SpriteRenderer>();
-                if (renderer == null || !renderer.enabled) continue;
+                if (renderer == null || !renderer.enabled)
+                {
+                    // quem desenha pode ser um filho (o vaso desliga o desenho da camada e desenha preso pelo pé)
+                    renderer = null;
+                    foreach (var child in candidate.GetComponentsInChildren<SpriteRenderer>())
+                        if (child.enabled) { renderer = child; break; }
+                }
+                if (renderer == null) continue;
                 var bounds = renderer.bounds;
                 if (position.x < bounds.min.x || position.x > bounds.max.x || position.y < bounds.min.y || position.y > bounds.max.y) continue;
                 cell = square; top = candidate; visual = renderer;
@@ -52,6 +58,9 @@ namespace RoyalAves.Effects
             // Folhagem: solta folhas e balança em dominó pela coluna (ver FoliageLayer.Rustle).
             var foliage = top.GetComponent<FoliageLayer>();
             if (foliage != null) { foliage.Rustle(); return; }
+            // Vaso: balança no pé.
+            var vase = top.GetComponent<VaseLayer>();
+            if (vase != null) { vase.Touch(); return; }
             var parcel = top.GetComponent<ParcelStackLayer>();
             if (parcel != null)
             {
@@ -76,6 +85,7 @@ namespace RoyalAves.Effects
                 case SquareTypes.RoutePotions:
                 case SquareTypes.BagOpenings:
                 case FoliageLayer.BlockType:
+                case VaseLayer.BlockType:
                 case SquareTypes.SortingSignals:
                     return true;
                 default:

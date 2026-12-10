@@ -489,7 +489,7 @@ namespace RoyalAves.EditorTools
 
         static readonly (string title, SquareTypes[] types)[] BlockGroups =
         {
-            ("Quebram com match ao lado", new[] { SquareTypes.SolidBlock, SquareTypes.Safe, BushLayer.BlockType, BambooLayer.BlockType }),
+            ("Quebram com match ao lado", new[] { SquareTypes.SolidBlock, SquareTypes.Safe, BushLayer.BlockType, BambooLayer.BlockType, VaseLayer.BlockType }),
             ("Só power-up quebra", new[] { SquareTypes.EnchantedStone }),
             ("Soltam o objetivo a cada golpe", new[] { SquareTypes.MailCubby, SquareTypes.FrankingMachine, SquareTypes.BagOpenings }),
             ("Pedem a cor ou a ordem certa", new[] { SquareTypes.RoutePotions, SquareTypes.SortingSignals }),

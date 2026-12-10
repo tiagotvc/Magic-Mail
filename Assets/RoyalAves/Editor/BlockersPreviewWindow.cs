@@ -10,7 +10,7 @@ namespace RoyalAves.EditorTools
     /// Menu Royal Magic/Blockers. Os bloqueadores separados por tipo, cada um com um preview num tabuleiro de mentira, sem
     /// precisar dar Play: clicar no bloqueador é um golpe. Os tempos e tamanhos são os campos estáticos do script do
     /// bloqueador (valem no jogo até a próxima recompilação).
-    public sealed class BlockersPreviewWindow : EditorWindow
+    public sealed partial class BlockersPreviewWindow : EditorWindow
     {
         static readonly string[] Types = { "Layered", "Column", "Generator", "Container", "Consecutive", "Downward", "Upper Layer", "Lower Layer", "Other", "Special" };
         const int Cols = 8, Rows = 8, BushCol = 3, BushRow = 3;
@@ -28,10 +28,10 @@ namespace RoyalAves.EditorTools
         readonly List<Leaf> leaves = new List<Leaf>();
         float clock;
         // Objetivo: quadrinho em cima do tabuleiro com o ícone e quanto falta; cada peça coletada voa até ele girando.
-        // Tipos: 0 bambu, 1 folhagem, 2 grama.
+        // Tipos: 0 bambu, 1 folhagem, 2 grama, 3 vaso.
         sealed class Flyer { public Vector2 from, to, bend; public float age, life, spin; public int kind; }
         readonly List<Flyer> flyers = new List<Flyer>();
-        readonly int[] goalLeft = new int[3]; readonly float[] goalPulse = { 10f, 10f, 10f };
+        readonly int[] goalLeft = new int[4]; readonly float[] goalPulse = { 10f, 10f, 10f, 10f };
         Sprite bambooGoal, grassGoal; Rect lastBoard, goalBox; float lastCell = 1f;
         // Corte da grama: o mesmo efeito do jogo (GrassDefoliateEffect): um risco claro atravessa a casa e, atrás dele,
         // lâminas recortadas da própria arte da grama saltam, giram e caem.
@@ -74,6 +74,7 @@ namespace RoyalAves.EditorTools
             ResetBamboo();
             ResetFoliage();
             ResetGrass();
+            ResetVase();
         }
 
         void OnDisable() => EditorApplication.update -= Tick;
@@ -96,6 +97,7 @@ namespace RoyalAves.EditorTools
             grassGoal = AssetDatabase.LoadAssetAtPath<Sprite>(RoyalAvesAssetImporter.GrassObjectiveAsset);
             folArt = FoliageTools.Art; leafArt = RoyalAves.Effects.BlockerBits.LeafTexture(); petalArt = RoyalAves.Effects.BlockerBits.PetalTexture();
             bFront = BambooTools.Front; bMiddle = BambooTools.Middle; bLong = BambooTools.Long; bRing = BambooTools.Ring; bMachine = BambooTools.Machine; bTeeth = BambooTools.Teeth;
+            LoadVaseArt();
             if (shine == null) shine = BambooLayer.ShineTexture();
             if (chipArt == null) chipArt = BambooLayer.ChipTexture();
             if (dustArt == null) dustArt = BambooLayer.DustTexture();
@@ -212,7 +214,9 @@ namespace RoyalAves.EditorTools
             }
             for (var i = 0; i < goalPulse.Length; i++) goalPulse[i] += dt;
             for (var i = cuts.Count - 1; i >= 0; i--) { cuts[i].age += dt; if (cuts[i].age >= 0.8f) cuts.RemoveAt(i); }
+            TickVase(dt);
             if (Types[type] == "Column") { TickBamboo(dt); Repaint(); }
+            else if (Types[type] == "Layered" && layeredKind == 1) Repaint();
             else if (Types[type] == "Upper Layer" || Types[type] == "Lower Layer") Repaint();
             else if (busy) Repaint();
         }
@@ -255,7 +259,14 @@ namespace RoyalAves.EditorTools
             EditorGUI.DrawRect(area, new Color(0.16f, 0.15f, 0.21f, 1f));
             switch (Types[type])
             {
-                case "Layered": DrawBush(area); GUILayout.BeginArea(side); BushPanel(); GUILayout.EndArea(); break;
+                case "Layered":
+                    if (layeredKind == 1) DrawVase(area); else DrawBush(area);
+                    GUILayout.BeginArea(side);
+                    layeredKind = GUILayout.Toolbar(layeredKind, LayeredKinds);
+                    EditorGUILayout.Space();
+                    if (layeredKind == 1) VasePanel(); else BushPanel();
+                    GUILayout.EndArea();
+                    break;
                 case "Column": DrawBamboo(area); GUILayout.BeginArea(side); BambooPanel(); GUILayout.EndArea(); break;
                 case "Lower Layer": DrawGrass(area); GUILayout.BeginArea(side); LowerPanel(); GUILayout.EndArea(); break;
                 case "Upper Layer": DrawFoliage(area); GUILayout.BeginArea(side); UpperPanel(); GUILayout.EndArea(); break;
@@ -597,7 +608,7 @@ namespace RoyalAves.EditorTools
 
         void DrawIcon(int kind, Vector2 centre, float size, float angle, float alpha)
         {
-            var sprite = kind == 0 ? bambooGoal : kind == 1 ? folArt : grassGoal;
+            var sprite = kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : grassGoal;
             var texture = sprite != null ? sprite.texture : kind == 2 ? grass : null;
             if (texture == null) return;
             float h = size, w = size * texture.width / Mathf.Max(1f, texture.height);

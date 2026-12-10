@@ -12,6 +12,7 @@ namespace RoyalAves.Effects
         public const string BushCut = "bush_cut", BushClear = "bush_clear";
         public const string BambooGrind = "bamboo_grind", BambooDone = "bamboo_done";
         public const string FoliageRustle = "foliage_rustle", FoliageBreak = "foliage_break";
+        public const string VaseTouch = "vase_touch", VaseCrack = "vase_crack", VaseBreak = "vase_break";
 
         public static System.Action<AudioClip, float> PreviewSound;
         static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
