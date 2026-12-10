@@ -282,6 +282,33 @@ namespace RoyalAves.EditorTools
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 return;
             }
+            if (assetPath.StartsWith("Assets/Royal Postman Art/Resources/Boosters/Firework/"))
+            {
+                // Fogo de artifício (FireworkRocket, o seeker novo): lido como textura; o sprite é montado em código.
+                importer.textureType = TextureImporterType.Default;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                return;
+            }
+            if (assetPath.StartsWith("Assets/Royal Postman Art/Resources/Boosters/ColorPotion/"))
+            {
+                // Poção de cores (ColorPotion): lidas como textura e recortadas em código. A máscara do líquido guarda
+                // um dado em cada canal, então não pode ter as cores "esticadas" para onde o alfa é zero nem compressão.
+                var mask = assetPath.EndsWith("liquid-mask.png");
+                importer.textureType = TextureImporterType.Default;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.alphaIsTransparency = !mask;
+                importer.sRGBTexture = !mask;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                return;
+            }
             if (assetPath.StartsWith("Assets/RoyalAves/Art/Obstacles/RouteCentral/"))
             {
                 ConfigureCellSprite(importer, CanvasPixelsPerUnit(assetPath, 4f));

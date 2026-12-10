@@ -28,6 +28,87 @@ namespace RoyalAves.Effects
         const float DiagonalNotch = 0.24f;
         /// Ondulação da borda, em fração da casa.
         public static float Wobble = 0.022f;
+        /// Onda que atravessa a massa inteira quando uma casa é destruída: velocidade (casas por segundo), comprimento de
+        /// cada ondulação (casas), quanto ela empurra o gel (fração da casa), brilho da crista (0 a 1,5) e duração (segundos).
+        public static float WaveSpeed = 6.5f, WaveLength = 1.5f, WavePush = 0.075f, WaveShine = 1f, WaveSeconds = 2.0f;
+        const int MaxWaves = 4;
+        static readonly int WavesId = Shader.PropertyToID("_Waves"), WaveParamsId = Shader.PropertyToID("_WaveParams");
+        readonly Vector4[] waves = new Vector4[MaxWaves];      // x, y = origem em casas; z = idade; w = força
+        readonly float[] waveAge = { -1f, -1f, -1f, -1f };     // negativo = vaga livre
+        readonly float[] waveGain = new float[MaxWaves];
+        bool waving;
+        /// Onda ao passar o mouse (ou arrastar o dedo) por cima: força em relação à onda de uma casa destruída, e o
+        /// intervalo mínimo entre duas ondas enquanto o ponteiro continua em cima (segundos). Força 0 = desligado.
+        public static float HoverWave = 0.55f, HoverEvery = 0.32f;
+        Vector2Int hoverCell = new Vector2Int(int.MinValue, 0); float hoverAt = -10f; Vector2 hoverFrom; Camera view;
+
+        /// Solta uma onda a partir da casa (col, row). Se já há quatro, a mais velha dá lugar.
+        public void Wave(int col, int row) => Wave(new Vector2(col + 1.5f, 1.5f - row), 1f);
+
+        // origin: posição em casas do tabuleiro, y para cima (a mesma conta do shader).
+        void Wave(Vector2 origin, float gain)
+        {
+            if (material == null || !isActiveAndEnabled) return;
+            var slot = 0;
+            for (var i = 0; i < MaxWaves; i++)
+            {
+                if (waveAge[i] < 0f) { slot = i; break; }
+                if (waveAge[i] > waveAge[slot]) slot = i;
+            }
+            waves[slot] = new Vector4(origin.x, origin.y, 0f, 0f);
+            waveAge[slot] = 0f; waveGain[slot] = gain;
+            waving = true;
+        }
+
+        void StepWaves(float dt)
+        {
+            waving = false;
+            var life = Mathf.Max(0.1f, WaveSeconds);
+            for (var i = 0; i < MaxWaves; i++)
+            {
+                if (waveAge[i] < 0f) { waves[i].w = 0f; continue; }
+                waveAge[i] += dt;
+                var k = waveAge[i] / life;
+                if (k >= 1f) { waveAge[i] = -1f; waves[i].w = 0f; continue; }
+                waving = true;
+                waves[i].z = waveAge[i];
+                waves[i].w = Mathf.Clamp01(waveAge[i] / 0.06f) * Mathf.Pow(1f - k, 0.8f) * waveGain[i];
+            }
+            material.SetVector(WaveParamsId, new Vector4(WaveSpeed, WaveLength, WavePush, WaveShine));
+            material.SetVectorArray(WavesId, waves);
+        }
+
+        // Ponteiro em cima da massa: uma onda menor sai de onde ele está, ao entrar numa casa coberta e de tempos em
+        // tempos enquanto continua em cima. No celular vale enquanto o dedo está na tela.
+        void StepHover()
+        {
+            if (HoverWave <= 0f || field == null || cells.Count == 0) return;
+            Vector3 screen;
+            if (Input.touchCount > 0) screen = Input.GetTouch(0).position;
+            else if (Input.mousePresent) screen = Input.mousePosition;
+            else { hoverCell.x = int.MinValue; return; }
+            if (view == null) view = Camera.main;
+            if (view == null) return;
+            if (screen.x < 0f || screen.y < 0f || screen.x > Screen.width || screen.y > Screen.height) { hoverCell.x = int.MinValue; return; }
+            screen.z = Mathf.Abs(view.transform.position.z - transform.position.z);
+            var local = transform.InverseTransformPoint(view.ScreenToWorldPoint(screen));
+            float cellW = field.squareWidth, cellH = field.squareHeight;
+            foreach (var entry in cells)
+            {
+                float dx = (local.x - entry.Value.x) / cellW, dy = (local.y - entry.Value.y) / cellH;
+                if (Mathf.Abs(dx) > 0.5f || Mathf.Abs(dy) > 0.5f) continue;
+                // ponteiro parado em cima não fica soltando onda: só ao entrar na casa ou ao se mexer dentro dela
+                var moved = ((Vector2)local - hoverFrom).magnitude > 0.2f * cellW;
+                if (entry.Key != hoverCell || (moved && Time.unscaledTime - hoverAt >= Mathf.Max(0.08f, HoverEvery)))
+                {
+                    hoverCell = entry.Key; hoverAt = Time.unscaledTime; hoverFrom = local;
+                    Wave(new Vector2(entry.Key.x + 1.5f + dx, 1.5f - entry.Key.y + dy), HoverWave);
+                }
+                return;
+            }
+            hoverCell.x = int.MinValue;      // saiu de cima
+        }
+
         /// Gotas ao remover uma casa.
         public static int DropletsMin = 5, DropletsMax = 8;
 
@@ -92,6 +173,7 @@ namespace RoyalAves.Effects
             if (shader == null) return null;
             var made = new Material(shader) { name = "Slime", hideFlags = HideFlags.HideAndDontSave };
             made.SetTexture("_BubbleTex", Resources.Load<Texture2D>(BubblePath));
+            made.SetVectorArray(WavesId, new Vector4[MaxWaves]);      // sem onda (o tamanho da lista fica fixo aqui)
             return made;
         }
 
@@ -114,7 +196,7 @@ namespace RoyalAves.Effects
             if (!cells.TryGetValue(key, out var center)) return;
             cells.Remove(key);
             dirty = true;
-            if (animate && isActiveAndEnabled) Burst(center);
+            if (animate && isActiveAndEnabled) { Burst(center); Wave(col, row); }
         }
 
         void LateUpdate()
@@ -127,6 +209,8 @@ namespace RoyalAves.Effects
                 material.SetFloat("_Alpha", 0.55f + 0.45f * pulse);
             }
             if (droplets.Count > 0) MoveDroplets();
+            if (Application.isPlaying && material != null) StepHover();
+            if (waving && material != null) StepWaves(Time.deltaTime);
         }
 
         void Rebuild()
@@ -332,6 +416,9 @@ namespace RoyalAves.Effects
                 idle.Push(drop);
             }
             droplets.Clear();
+            for (var i = 0; i < MaxWaves; i++) { waveAge[i] = -1f; waves[i] = Vector4.zero; }
+            waving = false;
+            if (material != null) material.SetVectorArray(WavesId, waves);
             pulse = 1f;
             if (material != null) material.SetFloat("_Alpha", 1f);
         }

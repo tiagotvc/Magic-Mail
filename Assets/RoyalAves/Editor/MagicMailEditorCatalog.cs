@@ -13,7 +13,7 @@ namespace RoyalAves.EditorTools
     {
         public static readonly SquareTypes[] Blocks={SquareTypes.EmptySquare,SquareTypes.SolidBlock,
             SquareTypes.SugarSquare,SquareTypes.MailCubby,SquareTypes.FrankingMachine,SquareTypes.IceBlock,
-            SquareTypes.EnchantedStone,SquareTypes.Inkwell,SquareTypes.Safe,SquareTypes.PostalTape,SquareTypes.RoutePotions,SquareTypes.BagOpenings,SquareTypes.SortingSignals,RoyalAves.Gameplay.FoliageLayer.BlockType,RoyalAves.Gameplay.MossLayer.BlockType};
+            SquareTypes.EnchantedStone,SquareTypes.Inkwell,SquareTypes.Safe,SquareTypes.PostalTape,SquareTypes.RoutePotions,SquareTypes.BagOpenings,SquareTypes.SortingSignals,RoyalAves.Gameplay.FoliageLayer.BlockType,RoyalAves.Gameplay.MossLayer.BlockType,RoyalAves.Gameplay.BushLayer.BlockType,RoyalAves.Gameplay.BambooLayer.BlockType};
         public static readonly Spawners[] Generators={Spawners.None,Spawners.HORIZONTAL_STRIPED,
             Spawners.VERTICAL_STRIPED,Spawners.MARMALADE,Spawners.MULTICOLOR};
         static readonly string[] Targets={"CollectItems","SugarSquare","SolidBlock","Stars","MachineLetters",
@@ -58,8 +58,10 @@ namespace RoyalAves.EditorTools
                 case SquareTypes.EmptySquare:return "Chão normal";
                 case SquareTypes.SolidBlock:return "Caixa de madeira";
                 case SquareTypes.SugarSquare:return "Grama";
-                case RoyalAves.Gameplay.FoliageLayer.BlockType:return "Folhagem (cobre a peça)";
+                case RoyalAves.Gameplay.FoliageLayer.BlockType:return "Folhagem (esconde a peça, dá para combinar por trás, 1 golpe)";
                 case RoyalAves.Gameplay.MossLayer.BlockType:return "Slime mágico (cobre a peça)";
+                case RoyalAves.Gameplay.BushLayer.BlockType:return "Arbusto (2×2, 5 golpes, espalha grama)";
+                case RoyalAves.Gameplay.BambooLayer.BlockType:return "Bambu (coluna: fileira de casas, a da direita é a máquina)";
                 case SquareTypes.MailCubby:return "Escaninho (2×2)";
                 case SquareTypes.FrankingMachine:return "Franqueadora";
                 case SquareTypes.RoutePotions:return "Po\u00e7\u00f5es (2\u00d72)";

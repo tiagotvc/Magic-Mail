@@ -92,7 +92,151 @@ namespace RoyalAves.Effects
         static Vector2 BodyShift => BodyCenterPixels / PixelsPerUnit;
 
         /// Ajustes do escaravelho (o voo usa estes, não os do pião).
-        public static PowerUpVfxPlayer.BeetleSettings Tuning => RocketMode && HasBat ? RocketTuning : Settings;
+        public static PowerUpVfxPlayer.BeetleSettings Tuning => Firework ? FireworkTuning : RocketMode && HasBat ? RocketTuning : Settings;
+
+        // ---- Fogo de artifício (FireworkRocket): o seeker novo, o mesmo da janela de preview.
+        // No jogo o motor continua decidindo alvo, caminho lógico e a hora do impacto. O que se vê é outro objeto: quando o
+        // voo do motor começa, o desenho da peça some e um foguete solto faz o voo do FireworkRocket (acende, sobe, some por
+        // cima, volta pelo lado e estoura no alvo), durando o mesmo tempo do voo do motor. Com carga (line cleaner, bomba) o
+        // voo do motor fica como está e ganha o redemoinho de vento e fogo (ComboWhirl). Giro + giro: PowerUpMerge faz a
+        // carga azul e a subida, e cada um dos três voos do grupo vira um foguete pequeno voltando pelo lado.
+        /// false = volta para o foguete antigo (folha de quadros).
+        public static bool FireworkMode = true;
+        /// Largura do quadro da arte do fogo de artifício, em unidades do desenho da peça (a arte antiga tem 3,38).
+        public static float FireworkSize = 3.34f;
+        /// Giro + giro: tamanho dos foguetes pequenos em relação ao normal, e o tamanho do fogo e do estouro deles.
+        public static float FireworkSmallScale = 0.62f, FireworkSmallCell = 0.72f;
+        /// true = o seeker do jogo é o fogo de artifício (a arte existe e o jogo está rodando).
+        public static bool Firework => FireworkMode && Application.isPlaying && FireworkRocket.HasArt;
+        static PowerUpVfxPlayer.BeetleSettings fireworkTuning;
+        static PowerUpVfxPlayer.BeetleSettings FireworkTuning
+        {
+            get
+            {
+                if (fireworkTuning == null) fireworkTuning = new PowerUpVfxPlayer.BeetleSettings();
+                // o voo do motor dura o mesmo que o voo do foguete, para o impacto cair junto com o estouro
+                fireworkTuning.flySpeed = RocketSpeed; fireworkTuning.flyArc = RocketArc; fireworkTuning.flySeconds = Vector2.one * FireworkRocket.FlightSeconds;
+                return fireworkTuning;
+            }
+        }
+        FireworkRocket flightRocket; ComboWhirl whirl;
+        bool cargoFlight, hidMain, comboHidden;
+        readonly List<Renderer> hiddenParts = new List<Renderer>();
+        static readonly List<Renderer> partScratch = new List<Renderer>();
+        static readonly List<AudioSource> audioScratch = new List<AudioSource>();
+
+        void StepFirework(bool flying, float dt)
+        {
+            var art = FireworkRocket.BoardSprite(FireworkSize);
+            if (art != null && main.sprite != art) SetMain(art);      // o jogo pode ter devolvido o desenho original
+            VisualPosition = main.transform.position;
+            if (!flying)
+            {
+                if (wasFlying) EndFireworkFlight();
+                wasFlying = false;
+                main.transform.localRotation = Quaternion.identity;
+                if (comboHidden) HideDrawing();
+                return;
+            }
+            if (fly == null) fly = GetComponent<MarmaladeFly>();
+            var at = main.transform.position;
+            if (!wasFlying)
+            {
+                wasFlying = true; launched = false; lastBase = at; restScale = main.transform.localScale;
+                cargoFlight = fly != null && (fly.nextItemType == ItemsTypes.PACKAGE || fly.nextItemType == ItemsTypes.HORIZONTAL_STRIPED || fly.nextItemType == ItemsTypes.VERTICAL_STRIPED);
+                if (cargoFlight)
+                {
+                    whirl = ComboWhirl.Begin(transform, PowerUpVfx.Cell, main.sortingLayerID, main.sortingOrder + 5);
+                    BoosterSounds.Play(BoosterSounds.ComboWhirl);
+                }
+            }
+            // o som de helicóptero do voo antigo não combina com foguete: fica mudo
+            GetComponents(audioScratch);
+            foreach (var source in audioScratch) { source.mute = true; if (source.isPlaying) source.Stop(); }
+            var moving = dt > 0f && (at - lastBase).magnitude / dt > 0.5f; lastBase = at;
+            if (cargoFlight)
+            {
+                // voa girando com a carga, no caminho do motor; só não cresce (o voo do motor aumenta a peça em 50%)
+                if (main.transform.localScale.x > restScale.x) main.transform.localScale = new Vector3(restScale.x, restScale.y, main.transform.localScale.z);
+                return;
+            }
+            var group = fly != null && fly.IsCombinedPropeller;
+            if (!launched && moving && FlightTarget != null) { launched = true; flightRocket = SpawnRocket(at, group, false, null); }
+            if (flightRocket != null && FlightTarget != null) flightRocket.Aim(FlightTarget.Value);
+            if (launched || group) HideDrawing();
+        }
+
+        // Some com o desenho da peça (e o que estiver pendurado nele) enquanto o foguete solto voa.
+        void HideDrawing()
+        {
+            if (main.enabled) main.enabled = false;
+            hidMain = true;
+            GetComponentsInChildren(false, partScratch);
+            foreach (var part in partScratch)
+                if (part != null && part != main && part.enabled) { part.enabled = false; hiddenParts.Add(part); }
+        }
+
+        FireworkRocket SpawnRocket(Vector3 at, bool small, bool super, Action onGone)
+        {
+            var art = FireworkRocket.BoardSprite(FireworkSize);
+            if (art == null) return null;
+            var holder = new GameObject(super ? "Fogo de artifício (carga)" : "Fogo de artifício (voo)") { hideFlags = HideFlags.DontSave };
+            holder.layer = gameObject.layer;
+            var parent = main.transform.parent;
+            var size = parent != null ? parent.lossyScale : Vector3.one;
+            var k = small ? FireworkSmallScale : 1f;
+            holder.transform.position = at;
+            holder.transform.localScale = new Vector3(Mathf.Abs(size.x) * k, Mathf.Abs(size.y) * k, 1f);
+            var drawn = holder.AddComponent<SpriteRenderer>();
+            drawn.sprite = art; drawn.sharedMaterial = main.sharedMaterial;
+            drawn.sortingLayerName = PowerUpEffectOrder.SortingLayer; drawn.sortingOrder = PowerUpEffectOrder.Value + 3;
+            var cell = PowerUpVfx.Cell; var board = PowerUpVfx.BoardRect(at);
+            if (super) FireworkRocket.LaunchSuper(holder.transform, cell, board, onGone);
+            else
+            {
+                var target = FlightTarget != null ? FlightTarget.Value : at;
+                var color = fly != null && fly.TargetItem is Item hit && hit != null ? PieceColors.Of(hit) : Color.clear;
+                if (color.a <= 0.01f) color = new Color(1f, 0.78f, 0.20f);      // alvo sem cor (bloco, obstáculo): dourado
+                var left = PowerUpVfx.SeekerFlightLeft(target);
+                if (small) FireworkRocket.Return(holder.transform, target, color, cell * FireworkSmallCell, board, null, 0f, left > 0f ? left : 0.6f);
+                else FireworkRocket.Launch(holder.transform, target, color, cell, board, null, left);
+            }
+            var rocket = holder.GetComponent<FireworkRocket>();
+            if (rocket == null || !rocket.IsFlying) { Destroy(holder); return null; }
+            rocket.DestroyWhenDone();
+            return rocket;
+        }
+
+        void EndFireworkFlight()
+        {
+            if (flightRocket != null) { flightRocket.FinishNow(); flightRocket = null; }      // o jogo acertou: estoura agora
+            if (whirl != null) { whirl.End(); whirl = null; }
+            foreach (var part in hiddenParts) if (part != null) part.enabled = true;
+            hiddenParts.Clear();
+            if (hidMain && main != null) main.enabled = true;
+            hidMain = false; comboHidden = false; launched = false; cargoFlight = false;
+        }
+
+        /// Giro + giro, depois da junção: um foguete solto cresce com a aura azul, sobe reto e some por cima; onGone avisa
+        /// quando ele sumiu. false = sem fogo de artifício (o jogo segue como antes).
+        public bool LaunchSuper(Vector3 at, Action onGone)
+        {
+            if (!Firework) return false;
+            if (main == null) main = GetComponent<SpriteRenderer>();
+            if (main == null) return false;
+            at.z = main.transform.position.z;
+            return SpawnRocket(at, false, true, onGone) != null;
+        }
+
+        /// Esconde o desenho da peça até ela sair do tabuleiro (o foguete da combinação já está no lugar dela).
+        public void HideForCombo()
+        {
+            if (!Firework) return;
+            if (main == null) main = GetComponent<SpriteRenderer>();
+            if (main == null) return;
+            comboHidden = true;
+            HideDrawing();
+        }
 
         /// Voo do foguete: velocidade (unidades por segundo), tempo mínimo e máximo do voo e altura do arco (fração da distância).
         public static float RocketSpeed = 6.5f, RocketArc = 0.2f;
@@ -474,10 +618,17 @@ namespace RoyalAves.Effects
 
         public static SeekerBeetle Get(SpriteRenderer main)
         {
-            if (main == null || !(HasBat || HasArt) || SeekerHeli.HasArt) return null;      // o seeker com hélice substitui o escaravelho
+            if (main == null || !(Firework || HasBat || HasArt) || SeekerHeli.HasArt) return null;      // o seeker com hélice substitui o escaravelho
             var beetle = main.GetComponent<SeekerBeetle>();
             if (beetle == null) beetle = main.gameObject.AddComponent<SeekerBeetle>();
             beetle.main = main;
+            if (Firework)
+            {
+                var art = FireworkRocket.BoardSprite(FireworkSize);
+                if (art != null && main.sprite != art) beetle.SetMain(art);
+                FireworkRocket.Attach(main);      // pavio aceso enquanto está parado
+                return beetle;
+            }
             if (HasBat) { if (!IsBat(main.sprite)) beetle.SetMain(bat[0]); return beetle; }
             if (main.sprite != null && main.sprite != body)
             {
@@ -588,6 +739,7 @@ namespace RoyalAves.Effects
         {
             if (main == null) main = GetComponent<SpriteRenderer>();
             if (main == null) return;
+            if (Firework) { StepFirework(flying, dt); return; }
             if (HasBat) { StepBat(flying, dt); return; }
             if (!HasArt) return;
             var s = Settings;
@@ -636,6 +788,7 @@ namespace RoyalAves.Effects
 
         void OnDisable()
         {
+            EndFireworkFlight(); wasFlying = false;
             openUntil = 0f; flapping = false; gustLevel = 0f;
             foreach (var gust in gusts) if (gust != null) gust.enabled = false;
             foreach (var flame in flames) if (flame != null) flame.enabled = false;

@@ -200,3 +200,36 @@ Feedback do usu?rio: n?o repetir quadrados perfeitos em todos os n?veis. Planeja
 ## Verifica??o de merges ? 29/10/2026
 
 Usu?rio confirmou a recupera??o do jogo e pediu um roteiro para evitar recorr?ncia. Seguir `Docs/Roteiro_Verificacao_Merge.md` antes do pr?ximo merge/publica??o autorizada. Compila??o n?o substitui conferir hierarquia, Canvases habilitados, clique real e uma fase completa at? vit?ria e retorno ? home. Causas e corre??es em `Docs/Correcao_Tela_Preta_Merge_2026-10-29.md`.
+
+## Tipos de bloqueador e a mecânica de COLUNA — 10/12/2026
+
+Os bloqueadores são separados por tipo (janela **Royal Magic > Blockers**, uma aba por tipo, com preview e sons): Layered, Column, Generator, Container, Consecutive, Downward, Upper Layer, Lower Layer, Other, Special.
+
+### Regra permanente do tipo Column
+
+- Ocupa uma fileira de casas, **em linha ou em coluna**. Cada tema escolhe uma direção e fica nela (o **bambu é sempre em linha**).
+- **Nada quebra.** A sensação é sempre de algo sendo **consumido aos poucos por uma ponta**: sugado, entrando num pote, triturado por uma máquina, furado por uma furadeira.
+- Cada golpe em **qualquer casa** da fileira (combinação ao lado ou **power-up**) ativa o que está na ponta, e **uma casa** do bloqueador entra/é consumida. O corpo inteiro anda uma casa na direção da ponta; a casa da outra extremidade fica livre.
+- O que consome tem que parecer vivo: **vibra** enquanto trabalha, tem **som próprio** de processar, **solta resíduo** (lascas, pó, gotas), e o corpo consumido **treme de leve** e visivelmente se move para dentro.
+- Se o que consome é de metal, alguns pontos **brilham de vez em quando** (parado também), para mostrar que é afiado.
+- Quando o último pedaço entra, o que consome vai embora e libera a casa dele.
+- Mecânicas futuras mais avançadas podem ir além de processar, esconder e destruir, e também **criar coisas no tabuleiro**. O bambu não: ele só consome e coleta bambu.
+
+### Bambu (primeiro Column)
+
+- Script `Assets/RoyalAves/Scripts/Gameplay/BambooLayer.cs`, tipo 25 (prefab `Assets/RoyalAves/Resources/Blocks/25.prefab`), mesmo padrão do Arbusto e do Slime (sem mexer no SweetSugar: a camada observa o marcador de golpe da casa).
+- O bambu vai **sempre da primeira à última coluna** do tabuleiro, e começa inteiro. Na fase, pinta-se a linha inteira com o bloco; a **casa mais à direita é a máquina**. N casas = N-1 casas de bambu = N-1 golpes. Duas fileiras na mesma linha precisam de uma casa de intervalo.
+- Artes em `Assets/RoyalAves/Art/Obstacles/Column/Bamboo/` (ponta, gomo, gomo longo, anel, corpo da máquina, dentes).
+- Encaixe: a máquina inteira (dentes e corpo) cabe na casa dela, na ponta da fileira. A peça junto da máquina é sempre o **gomo longo** (`bamboo-long`), que entra por baixo dos dentes e não tem anel à direita. Cada peça fica **atrás** da que está à esquerda: a ponta aberta é a da frente, o anel seguinte atrás dela, o gomo seguinte atrás do anel, até a máquina. Sons em `Resources/Audio/Blockers/` (`bamboo_grind`, `bamboo_done`).
+- Ferramentas: `Royal Aves/Elementos/Bambu/Preparar bambu` e `Jogar fase de teste`; preview na aba Column da janela Blockers.
+- Pendente: objetivo de fase "coletar bambu" (hoje o bambu não conta em objetivo nenhum).
+
+### Folhagem (Upper Layer) — 10/12/2026
+
+- É cobertura de cima, mas fica **abaixo do slime** na mesma casa. Não é o Arbusto (Layered, 2x2, 5 golpes).
+- Funciona **como a grama**: ocupa a casa de forma uniforme e emenda com as vizinhas (as pontas das folhas passam um pouco). A diferença é que sai com **um golpe só**: combinação que use a peça da casa ou power-up que acerte a casa.
+- **Dá para combinar por trás dela**: a peça continua no jogo, entra, sai e combina; a folhagem só esconde e atrapalha. O slime é o contrário: prende a peça.
+- Vida: mexer numa folhagem (golpe **ou toque**) solta folhas e pétalas e faz **todas as folhagens por perto balançarem em onda** a partir dela, como um bicho passando no mato.
+- Script `Assets/RoyalAves/Scripts/Gameplay/FoliageLayer.cs`, tipo 22 (prefab `Assets/RoyalAves/Resources/Blocks/22.prefab`); arte `Assets/RoyalAves/Art/Obstacles/Foliage/foliage.png`; sons `foliage_rustle` e `foliage_break`; pedacinhos em `Scripts/Effects/BlockerBits.cs`.
+- Ferramentas: `Royal Aves/Elementos/Folhagem/Preparar folhagem` e `Jogar fase de teste`; preview na aba Upper Layer da janela Blockers.
+- Pendente: objetivo de fase "remover a folhagem" não está registrado na lista de objetivos.

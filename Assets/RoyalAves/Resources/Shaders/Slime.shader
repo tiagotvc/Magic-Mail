@@ -3,6 +3,9 @@
 //   G = "altura" do gel (0,25 na borda, 1 no miolo, reta com a distância até a borda). O contorno é cortado nela.
 // O volume aparece só na beirada exposta: a inclinação da altura vira a normal usada no brilho.
 // Sem luz de cena (unlit) e sem nada fora do contorno.
+// Ondas: quando uma casa é destruída, o SlimeOverlay solta uma onda (_Waves) que sai dali e atravessa a massa inteira.
+// Ela empurra a leitura da máscara para fora e para dentro (o contorno, os reflexos e as bolhas balançam juntos) e
+// clareia a crista / escurece o vale, como gel tremendo.
 Shader "RoyalAves/Slime"
 {
     Properties
@@ -34,6 +37,8 @@ Shader "RoyalAves/Slime"
             float4 _Mask_TexelSize, _Grid;
             fixed4 _Body, _Deep, _Edge, _Rim, _Sheen, _Gloss;
             float _BubbleStrength, _Alpha;
+            float4 _Waves[4];          // x, y = origem (em casas do tabuleiro); z = idade em segundos; w = força (0 = sem onda)
+            float4 _WaveParams;        // x = velocidade (casas/s), y = comprimento (casas), z = empurrão (casas), w = brilho da crista
 
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -66,16 +71,30 @@ Shader "RoyalAves/Slime"
             {
                 const float cut = 0.25;                                                  // nível da borda na máscara
                 float2 t = _Mask_TexelSize.xy * 1.5;
-                float g = tex2D(_Mask, i.uv).g;
+                // ondas: um pacote curto de ondulações atrás de uma frente que anda para fora da casa destruída
+                float2 q0 = i.uv * _Grid.xy + _Grid.zw;
+                float2 push = 0; float lift = 0;
+                for (int k = 0; k < 4; k++)
+                {
+                    float4 wave = _Waves[k];
+                    float2 d = q0 - wave.xy; float dist = length(d) + 1e-4;
+                    float len = max(_WaveParams.y, 0.05);
+                    float phase = dist - wave.z * _WaveParams.x;                         // negativo = a frente já passou
+                    float packet = exp(-pow((phase + len) / (len * 2.3), 2.0));
+                    float ripple = sin(phase * 6.2832 / len) * packet * wave.w * smoothstep(0.0, 0.7, dist) / (1.0 + dist * 0.05);
+                    push += d / dist * ripple; lift += ripple;
+                }
+                float2 uv = i.uv + push * _WaveParams.z / max(_Grid.xy, 1.0);
+                float g = tex2D(_Mask, uv).g;
                 // contorno nítido em qualquer tamanho de tela
                 float alpha = saturate((g - cut) / max(fwidth(g), 1e-4) + 0.5);
                 clip(alpha - 0.004);
 
                 float e = saturate((g - cut) / (1.0 - cut));                             // 0 na borda, 1 no miolo
-                float2 grad = float2(tex2D(_Mask, i.uv + float2(t.x, 0)).g - tex2D(_Mask, i.uv - float2(t.x, 0)).g,
-                                     tex2D(_Mask, i.uv + float2(0, t.y)).g - tex2D(_Mask, i.uv - float2(0, t.y)).g);
+                float2 grad = float2(tex2D(_Mask, uv + float2(t.x, 0)).g - tex2D(_Mask, uv - float2(t.x, 0)).g,
+                                     tex2D(_Mask, uv + float2(0, t.y)).g - tex2D(_Mask, uv - float2(0, t.y)).g);
                 float2 n = -normalize(grad + float2(1e-6, 1e-6));                        // para fora da massa
-                float2 q = i.uv * _Grid.xy + _Grid.zw;                                   // posição em casas do tabuleiro
+                float2 q = uv * _Grid.xy + _Grid.zw;                                     // posição em casas do tabuleiro
 
                 // de onde vem a luz (cima, à esquerda) e o lado oposto
                 float lit = saturate(dot(n, normalize(float2(-0.6, 0.8))));
@@ -88,6 +107,9 @@ Shader "RoyalAves/Slime"
                 c *= 0.96 + 0.08 * noise(q * 0.8 + 9.1);
                 // luz espalhada por dentro do gel: manchas claras e macias no miolo
                 c += float3(0.09, 0.11, 0.03) * smoothstep(0.45, 0.85, noise(q * 1.7 + 40.3)) * smoothstep(0.45, 1.0, e);
+                // onda passando: crista mais clara e brilhante, vale mais fundo
+                c *= 1.0 + 0.22 * lift * _WaveParams.w;
+                c = lerp(c, _Sheen.rgb, smoothstep(0.30, 0.85, lift) * 0.45 * _WaveParams.w * smoothstep(0.25, 0.7, e));
                 // dobra de sombra logo depois da parede, do lado sem luz: é ela que faz o gel parecer inflado
                 float fold = exp(-pow((e - 0.50) / 0.16, 2.0));
                 c = lerp(c, _Edge.rgb, fold * 0.30 * (1.0 - smoothstep(0.1, 0.8, lit)));
