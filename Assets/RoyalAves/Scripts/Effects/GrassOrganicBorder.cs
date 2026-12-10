@@ -10,9 +10,13 @@ namespace RoyalAves.Effects
         const int Segments = 24;
         // A arte da grama tem ~4% de margem transparente em cada lado. Nas bordas expostas a malha é colada na grade da
         // casa, então a textura é recortada nessa margem (senão a grama aparece ~8% menor que a casa, com roxo em volta).
-        const float TextureMargin = 0.042f;
+        // Grama nova (seamless, imagem cheia): não há margem a recortar; recortar quebraria a emenda entre as casas.
+        const float TextureMargin = 0f;
         // Quanto a grama passa da grade nas bordas expostas, em fração da casa: cobre o fio entre as casas, como o tabuleiro.
-        const float EdgeBleed = 0.02f;
+        const float EdgeBleed = 0.05f;
+        // Grama modular: a arte fica inteira, com as saliências das folhas, também nas bordas de fora do canteiro
+        // (nada de aparar na grade nem arredondar canto).
+        const bool KeepArtSilhouette = true;
         SpriteRenderer source;
         Sprite sprite;
         Mesh mesh;
@@ -128,6 +132,7 @@ namespace RoyalAves.Effects
                 cellWidth = upper.x - lower.x;
                 cellHeight = upper.y - lower.y;
                 // Retain overlap only between grass cells. Exposed sides follow the grid footprint.
+                if (KeepArtSilhouette) exposedLeft = exposedRight = exposedTop = exposedBottom = false;
                 if (exposedLeft) left = lower.x - cellWidth * EdgeBleed;
                 if (exposedRight) right = upper.x + cellWidth * EdgeBleed;
                 if (exposedBottom) bottom = lower.y - cellHeight * EdgeBleed;

@@ -291,7 +291,11 @@ namespace RoyalAves.Meta
             {
                 var index = i;
                 if (tabs[i].icon != null) { iconHome[i] = tabs[i].icon.anchoredPosition; iconScale[i] = tabs[i].icon.localScale; }
-                if (tabs[i].button != null) tabs[i].button.onClick.AddListener(() => Select(index));
+                if (tabs[i].button != null) tabs[i].button.onClick.AddListener(() =>
+                {
+                    if (index != selected && SoundBase.Instance != null) SoundBase.Instance.PlayOneShot(SoundBase.Instance.click);
+                    Select(index);
+                });
             }
             if (playButton != null) playButton.onClick.AddListener(Play);
             if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
@@ -299,22 +303,22 @@ namespace RoyalAves.Meta
             if (livesPlusButton != null) livesPlusButton.onClick.AddListener(OpenLifeShop);
         }
 
-        static void ClickSound()
-        {
-            if (SoundBase.Instance != null) SoundBase.Instance.PlayOneShot(SoundBase.Instance.click);
-        }
-
         public void OpenCoinShop()
         {
+            var shopTab = Array.FindIndex(tabs, t => t.screen != null && t.screen.GetComponent<ShopScreen>() != null);
+            if (shopTab >= 0)
+            {
+                SoundBase.PlayModalOpen();
+                Select(shopTab);
+                return;
+            }
             if (MenuReference.THIS == null || MenuReference.THIS.GemsShop == null) return;
-            ClickSound();
             MenuReference.THIS.GemsShop.SetActive(true);
         }
 
         public void OpenLifeShop()
         {
             if (MenuReference.THIS == null || MenuReference.THIS.LiveShop == null) return;
-            ClickSound();
             // Abre sempre (mesmo com as vidas cheias, para o jogador ver a loja).
             MenuReference.THIS.LiveShop.SetActive(true);
         }
@@ -330,7 +334,12 @@ namespace RoyalAves.Meta
         void Refresh()
         {
             var onMap = LevelManager.THIS != null && LevelManager.GetGameStatus() == GameState.Map;
-            if (content != null && content.activeSelf != onMap) content.SetActive(onMap);
+            if (content != null && content.activeSelf != onMap)
+            {
+                content.SetActive(onMap);
+                // voltou para a tela inicial: garante a trilha da tela inicial (a da fase às vezes seguia tocando depois da vitória)
+                if (onMap) RoyalLoadingScreen.PlayHomeMusic();
+            }
             if (!onMap) return;
 
             if (coinsText != null && InitScript.Gems != shownCoins)
@@ -454,6 +463,12 @@ namespace RoyalAves.Meta
                     tab.icon.localScale = iconScale[i] * (on ? iconGrow : 1f);
                 }
                 if (tab.screen != null) tab.screen.SetActive(on);
+            }
+            // A tela da aba cobre a barra de cima (a "Coming soon" a traz para a frente); só o menu inferior fica por cima.
+            if (tabs[index].screen != null)
+            {
+                BringToFront(tabs[index].screen.transform);
+                BringToFront(tabs[index].button != null ? tabs[index].button.transform : null);
             }
             var target = tabs[index].button != null ? (RectTransform)tabs[index].button.transform : null;
             if (indicator != null && target != null)

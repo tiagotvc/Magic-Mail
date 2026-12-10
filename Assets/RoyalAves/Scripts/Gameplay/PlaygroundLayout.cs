@@ -13,6 +13,8 @@ namespace RoyalAves.Gameplay
         [Min(1)] public int moves = 99;
         [Tooltip("Sem vitória nem derrota: a partida continua mesmo com as metas cumpridas ou as jogadas no fim.")]
         public bool noEnd = true;
+        [Tooltip("Usa os objetivos da própria fase da campanha (baseLevel) em vez de montar um por bloqueador presente.")]
+        public bool useLevelTargets;
         public LevelData levelData;
     }
 }

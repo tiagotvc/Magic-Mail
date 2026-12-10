@@ -773,6 +773,8 @@ namespace SweetSugar.Scripts.Core
         }
 
         public static bool SkipGoalsBannerAtStart = true;
+        // Correio Mágico: janela antiga "You win" antes da modal de vitória. Ponha true para ela voltar.
+        public static bool ShowLegacyWinBanner = false;
 
         //game start
         private void GameStart()
@@ -964,8 +966,7 @@ namespace SweetSugar.Scripts.Core
             if (!InitScript.Instance.losingLifeEveryGame && InitScript.lifes < InitScript.Instance.CapOfLife)
                 InitScript.Instance.AddLife(1);
 
-            if (!campaignWin)
-                CompleteWord.SetActive(true);
+            // Correio Mágico: a faixa antiga de "fase completa" não abre mais; só a modal de vitória nova aparece.
 
             var limit = Mathf.Clamp(levelData.limit, 0, 5);
 
@@ -1196,7 +1197,8 @@ namespace SweetSugar.Scripts.Core
             yield return new WaitForSeconds(1f);
 
             preCompleteBanner = ReferenceRestorer.FindPreCompleteBanner();
-            if (preCompleteBanner != null)
+            // Correio Mágico: a janela antiga "You win" (PreCompleteBanner) e a espera de 3 s dela foram desligadas.
+            if (ShowLegacyWinBanner && preCompleteBanner != null)
             {
                 preCompleteBanner.SetActive(true);
                 yield return new WaitForSeconds(3);
@@ -1339,7 +1341,13 @@ namespace SweetSugar.Scripts.Core
                 var tapped = lastTouchedItem.switchDirection == Vector3.zero && ItemAt(pos) == lastTouchedItem;
                 lastTouchedItem.dragThis = false;
                 lastTouchedItem.switchDirection = Vector3.zero;
-                if (tapped && LobbyController.Instance != null)
+#if UNITY_EDITOR
+                // [ToqueBooster] diagnóstico: por que um toque num power-up não disparou.
+                if (Item.IsPlayerPowerUpType(lastTouchedItem.currentType))
+                    Debug.Log($"[ToqueBooster] {lastTouchedItem.currentType} tocado={tapped} direcao={lastTouchedItem.switchDirection} sobOToque={(ItemAt(pos) != null ? ItemAt(pos).currentType.ToString() : "nada")} lobby={LobbyController.Instance != null} travado={lastTouchedItem.square != null && lastTouchedItem.square.IsItemLocked} DragBlocked={DragBlocked} procurando={findMatchesStarted} caindo={lastTouchedItem.falling} destruindo={lastTouchedItem.destroying}");
+#endif
+                // Antes exigia o LobbyController na cena; a fase hoje abre sem ele, então o toque nunca disparava.
+                if (tapped)
                     ActivateTappedBonus(lastTouchedItem);
             }
         }
@@ -1806,7 +1814,10 @@ namespace SweetSugar.Scripts.Core
         // inteira vai embora em sequência e a queda já leva mais tempo (distância maior). Esse tempo extra trava a
         // queda do tabuleiro inteiro (mesmo mecanismo do GameBlocker) até a linha toda terminar de estourar + uma
         // pausa, pra dar tempo de ver a linha vazia antes de cair.
-        const float RocketImpactFallHold = 0.25f;
+        // 07/12/2026: sem pausa. No foguete horizontal a queda não é mais travada (cada coluna cai assim que a sua peça
+        // estoura, atrás do foguete); no vertical a trava dura só até a última casa ser atingida, para as peças de cima
+        // não caírem no buraco antes de o foguete chegar nelas.
+        const float RocketImpactFallHold = 0f;
 
         // Correio Mágico: como StripedShow, mas chama onPassed uma vez por quadrado da linha/coluna no instante em que
         // a metade do foguete que voa por ele chega ali - assim as peças estouram conforme o foguete passa, e não tudo
@@ -1828,7 +1839,7 @@ namespace SweetSugar.Scripts.Core
                 var cells = line.Select(s => s.transform.position).ToList();
                 // Register before Play: the origin cell's callback may run immediately.
                 var fallHold = new GameObject("RocketImpactFallHold");
-                fallHold.AddComponent<GameBlocker>();
+                if (!horrizontal) fallHold.AddComponent<GameBlocker>();
                 var ownerData = levelData;
                 var flight = RocketSplitEffect.Play(obj, horrizontal, ordered.First().transform.position,
                     ordered.Last().transform.position, cells, i =>
@@ -1942,6 +1953,8 @@ namespace SweetSugar.Scripts.Core
                 if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
                 sq.DestroyBlock();
             });
+            // O cajado não tinha som (o do canhão toca dentro do CannonFireEffect): usa o som de magia do globo de luz.
+            if (wait > 0f) SoundBase.Instance?.PlayOneShot(RoyalAves.Audio.GameSounds.TalismanCast);
             if (wait <= 0f) wait = CannonFireEffect.Play(squares, sq =>
             {
                 if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
@@ -2176,6 +2189,39 @@ namespace SweetSugar.Scripts.Core
             }
         }
         
+#if UNITY_EDITOR
+        /// Editor de fases (Royal Aves): refaz o tabuleiro da fase atual no lugar, sem recarregar a cena. Relê a fase
+        /// (LoadingManager), devolve as peças ao pool, recria as casas e avisa quem escuta OnLevelLoaded (borda, HUD
+        /// de objetivos, jogadas). Só faz sentido com o jogo em Playing e o tabuleiro parado.
+        public void EditorRebuildLevel()
+        {
+            foreach (var board in fieldBoards)
+            {
+                if (board == null) continue;
+                foreach (var item in board.GetItems(false, null, false))
+                    if (item != null) item.gameObject.SetActive(false);
+                board.gameObject.SetActive(false);
+                Destroy(board.gameObject);
+            }
+            foreach (var flying in animateItems)
+                if (flying != null) Destroy(flying.gameObject);
+            animateItems.Clear();
+            fieldBoards = new List<FieldBoard>();
+            Item.usedItem = null;
+            Item.usedItemSecond = null;
+            Score = 0;
+            stars = 0;
+            moveID = 0;
+            thrivingBlockDestroyed = false;
+            LoadLevel(currentLevel);
+            CurrentSubLevel = 1;
+            _colorGenerator = new ColorGenerator();
+            GenerateLevel(_colorGenerator);
+            levelLoaded = true;
+            OnLevelLoaded?.Invoke();
+        }
+#endif
+
         public void delayedCall(float sec, Action action)
         {
             StartCoroutine(DelayedCallCor(sec, action));

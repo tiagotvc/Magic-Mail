@@ -15,7 +15,7 @@ namespace RoyalAves.Effects
     public static class CrossXBlast
     {
         // Mesmo respiro do foguete: segura a queda um instante depois do último míssil, para dar tempo de ver a limpeza.
-        const float FallHoldAfter = 0.25f;
+        const float FallHoldAfter = 0f; // sem pausa: as peças caem assim que o último míssil acerta
 
         /// As casas que o Cross-X limpa a partir de "origin": linha + coluna (cruz) ou as duas diagonais (X),
         /// já sem as que ficam atrás de uma barreira.

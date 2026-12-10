@@ -28,9 +28,23 @@ namespace RoyalAves.Meta
         static BoardSeasonTheme activeSeason;
         const string SortingLayerName = "Default";
         const int SortingOrder = 10;
+        const int CornerFillOrder = 5;
         const float ThicknessScale = 0.28f;
         const int CornerSegments = 48;
         static Material borderMaterial;
+        public const string GlossResourcePath = "UI/Board/BoardBorderGloss";
+        static Material glossMaterial;
+        static MaterialPropertyBlock glossBlock;
+        static readonly int ShapeId = Shader.PropertyToID("_Shape");
+        static bool glossLooked;
+        static Material GlossMaterial
+        {
+            get
+            {
+                if (!glossLooked || (glossMaterial == null && !Application.isPlaying)) { glossLooked = true; glossMaterial = Resources.Load<Material>(GlossResourcePath); }
+                return glossMaterial;
+            }
+        }
         static BoardBorderRenderer appearance;
 
         static readonly List<GameObject> containers = new List<GameObject>();
@@ -271,7 +285,7 @@ namespace RoyalAves.Meta
             var parentScale = container.transform.lossyScale;
             float parent = Mathf.Max(0.0001f, Mathf.Abs(parentScale.x));
 
-            var turns = new List<(Vector3 position, Sprite sprite, Vector2 stubs)>();
+            var turns = new List<(Vector3 position, Sprite sprite, Vector2 stubs, bool inner)>();
             for (int i = 0; i < n; i++)
             {
                 var previous = points[(i - 1 + n) % n];
@@ -297,7 +311,7 @@ namespace RoyalAves.Meta
                 else if (up && right) sprite = kit.cornerDownLeft;
                 else if (up && left) sprite = kit.cornerDownRight;
                 else continue;
-                turns.Add((position, sprite, new Vector2(right ? 1f : -1f, up ? 1f : -1f)));
+                turns.Add((position, sprite, new Vector2(right ? 1f : -1f, up ? 1f : -1f), incoming.x * outgoing.y - incoming.y * outgoing.x > 0f));
 
                 // Canto interno (o contorno vira para a esquerda): a curva corta o canto do vão e deixaria uma cunha
                 // sem fundo entre as casas e o arco. Um preenchimento na cor do fundo cobre essa cunha por baixo da faixa.
@@ -309,10 +323,18 @@ namespace RoyalAves.Meta
             // O ponto do meio da faixa, no encontro das duas pontas, vai em cima do vértice deslocado.
             for (int i = 0; i < turns.Count; i++)
             {
-                var (position, sprite, stubs) = turns[i];
+                var (position, sprite, stubs, inner) = turns[i];
                 var size = sprite.rect.size;
                 var center = position + new Vector3(stubs.x * (size.x * 0.5f - half), stubs.y * (size.y * 0.5f - half), 0f) * pixel;
                 var piece = Piece("Border corner", sprite, center, 0f, container);
+                // Diz ao material de que lado fica o arco desta curva, para o fio de luz ir só na beirada de fora.
+                glossBlock ??= new MaterialPropertyBlock();
+                var pieceRenderer = piece.GetComponent<SpriteRenderer>();
+                pieceRenderer.GetPropertyBlock(glossBlock);
+                glossBlock.SetVector(ShapeId, new Vector4(1f,
+                    sprite == kit.cornerUpLeft || sprite == kit.cornerDownLeft ? 1f : -1f,
+                    sprite == kit.cornerUpLeft || sprite == kit.cornerUpRight ? 1f : -1f, inner ? 1f : 0f));
+                pieceRenderer.SetPropertyBlock(glossBlock);
                 float scale = pixel * sprite.pixelsPerUnit / parent;
                 piece.transform.localScale = new Vector3(scale, scale, 1f);
             }
@@ -382,7 +404,9 @@ namespace RoyalAves.Meta
             var renderer = piece.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             renderer.sortingLayerName = SortingLayerName;
-            renderer.sortingOrder = SortingOrder + 1;
+            // É piso: fica acima das peças (2 a 4), mas abaixo das coberturas que passam da casa, como o slime (8).
+            // Antes ficava logo abaixo da faixa e aparecia como um triângulo de piso por cima do slime.
+            renderer.sortingOrder = CornerFillOrder;
         }
 
         static GameObject Piece(string name, Sprite sprite, Vector3 position, float angle, GameObject container)
@@ -393,6 +417,8 @@ namespace RoyalAves.Meta
             piece.transform.rotation = Quaternion.Euler(0f, 0f, angle);
             var renderer = piece.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
+            // Metal polido da borda (Resources/UI/Board/BoardBorderGloss.mat); sem o material, vale o sprite puro.
+            if (name.StartsWith("Border ") && GlossMaterial != null) renderer.sharedMaterial = GlossMaterial;
             renderer.sortingLayerName = SortingLayerName;
             renderer.sortingOrder = SortingOrder + 2;
             return piece;

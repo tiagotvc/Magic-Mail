@@ -82,11 +82,12 @@ namespace RoyalAves.Meta
             if (overlay != null && overlay.gameObject.activeSelf)
             {
                 // Tocar de novo na engrenagem fecha
+                Click();
                 CloseMenu();
                 return;
             }
             if (overlay == null || !built) { if (overlay != null) Destroy(overlay.gameObject); Build(); }
-            Click();
+            SoundBase.PlayModalOpen();
             Place();
             ShowButtons(true);
             RefreshIcons();
@@ -335,6 +336,7 @@ namespace RoyalAves.Meta
         void AskToLeave()
         {
             if (art == null || confirm == null || confirmBox == null) { LeaveLevel(); return; }
+            SoundBase.PlayModalOpen();
             ShowButtons(false);
             var width = overlay.rect.width * ConfirmWidth;
             confirm.sizeDelta = new Vector2(width, width * ConfirmAspect);

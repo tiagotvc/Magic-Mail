@@ -89,6 +89,7 @@ MonoBehaviour:
   plusTime: {fileID: 0}
   plusTimeObj: {fileID: 0}
   explodedItem: {fileID: 0}
+  powerUpFormationMatch: 0
   colorableComponent: {fileID: 0}
   ActivateByExplosion: 1
   StaticOnStart: 0
@@ -141,83 +142,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemType: 11
   priority: 2
-  matrix:
-  - items:
-    - position: {x: 0, y: 0}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 1, y: 0}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 2, y: 0}
-      item: 1
-      itemRef: {fileID: 0}
-    - position: {x: 3, y: 0}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 4, y: 0}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 0, y: 1}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 1, y: 1}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 2, y: 1}
-      item: 1
-      itemRef: {fileID: 0}
-    - position: {x: 3, y: 1}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 4, y: 1}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 0, y: 2}
-      item: 1
-      itemRef: {fileID: 0}
-    - position: {x: 1, y: 2}
-      item: 1
-      itemRef: {fileID: 0}
-    - position: {x: 2, y: 2}
-      item: 1
-      itemRef: {fileID: 0}
-    - position: {x: 3, y: 2}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 4, y: 2}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 0, y: 3}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 1, y: 3}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 2, y: 3}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 3, y: 3}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 4, y: 3}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 0, y: 4}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 1, y: 4}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 2, y: 4}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 3, y: 4}
-      item: 0
-      itemRef: {fileID: 0}
-    - position: {x: 4, y: 4}
-      item: 0
-      itemRef: {fileID: 0}
+  matrix: []
 --- !u!61 &61260636202859528
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -326,7 +251,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.88, y: 0.88, z: 1.0}
+  m_LocalScale: {x: 0.88, y: 0.88, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4164735158195196}

@@ -62,8 +62,9 @@ namespace RoyalAves.Effects
         // Cápsula clássica (pontas vermelhas, miolo verde-água, faixas douradas): uma imagem só, em pé, sem quadros de giro.
         // Com ela ligada a peça não tem a animação em camadas; a chegada é o pulso comum dos power-ups.
         const string ClassicArt = "Boosters/LineClassic/line-cleaner-classic";
-        /// Lado maior da cápsula clássica, em unidades do desenho da peça (1,9 = ~0,84 casa).
-        const float ClassicUnits = 1.9f;
+        /// Lado maior da cápsula clássica, em unidades do desenho da peça. Com 1,9 ela ficava maior que os outros
+        /// power-ups (a arte ocupa a imagem inteira, sem margem); 1,75 deixa 8% menor.
+        const float ClassicUnits = 1.75f;
         static bool classic = true;
         public static bool Classic
         {

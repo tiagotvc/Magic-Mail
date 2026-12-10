@@ -18,7 +18,7 @@ namespace RoyalAves.Meta
         public Sprite squareDark;
 
         [Tooltip("Quanto da célula a casa ocupa: 1 = sem espaço, menor = fio de fundo mais grosso entre as casas.")]
-        [Range(0.8f, 1f)] public float tileFill = 0.97f;
+        [Range(0.8f, 1f)] public float tileFill = 0.985f;
 
         [Header("Borda do tabuleiro")]
         [Tooltip("Curva com o arco em cima à esquerda (border_corner_up_left).")]

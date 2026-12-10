@@ -30,14 +30,13 @@ namespace RoyalAves.EditorTools
         const float CellPixels = 46f;
         const int MaxSize = 12;
 
-        enum Kind { Casa, Buraco, Borracha, Bloqueador, Peca, PowerUp, Aleatoria, SemPeca }
+        internal enum Kind { Casa, Buraco, Borracha, Bloqueador, Peca, PowerUp, Aleatoria, SemPeca }
 
-        static readonly ItemsTypes[] PowerUps =
+        internal static readonly ItemsTypes[] PowerUps =
         {
-            ItemsTypes.HORIZONTAL_STRIPED, ItemsTypes.VERTICAL_STRIPED, ItemsTypes.PACKAGE, ItemsTypes.MARMALADE,
-            ItemsTypes.MULTICOLOR, ItemsTypes.CROSS_X, ItemsTypes.FLYING_LETTER,
+            ItemsTypes.HORIZONTAL_STRIPED, ItemsTypes.VERTICAL_STRIPED, ItemsTypes.PACKAGE, ItemsTypes.MULTICOLOR,
         };
-        static readonly SquareTypes[] Blockers = MagicMailEditorCatalog.Blocks.Where(b => b != SquareTypes.EmptySquare).ToArray();
+        internal static readonly SquareTypes[] Blockers = MagicMailEditorCatalog.Blocks.Where(b => b != SquareTypes.EmptySquare).ToArray();
 
         Kind kind = Kind.Casa;
         SquareTypes blocker = SquareTypes.SolidBlock;
@@ -124,12 +123,13 @@ namespace RoyalAves.EditorTools
 
         static SquareBlocks NewCell(int col, int row, SquareTypes type)
         {
-            var cell = new SquareBlocks { block = type, position = new Vector2Int(col, row) };
+            // direção de queda para baixo, como o editor original grava (sem ela a casa não recebe nem solta peça direito)
+            var cell = new SquareBlocks { block = type, position = new Vector2Int(col, row), direction = Vector2.down };
             cell.blocks.Add(new SquareTypeLayer { squareType = type });
             return cell;
         }
 
-        static void Resize(FieldData field, int cols, int rows, bool clear)
+        internal static void Resize(FieldData field, int cols, int rows, bool clear)
         {
             var old = field.levelSquares; int oldCols = field.maxCols, oldRows = field.maxRows;
             var cells = new SquareBlocks[Mathf.Max(81, cols * rows)];
@@ -147,11 +147,19 @@ namespace RoyalAves.EditorTools
 
         // ------------------------------------------------------------------ pintura (as mesmas regras do editor de fases)
 
-        static bool Inside(FieldData f, int c, int r) => c >= 0 && r >= 0 && c < f.maxCols && r < f.maxRows;
-        static SquareBlocks At(FieldData f, int c, int r) => f.levelSquares[r * f.maxCols + c];
-        static bool IsHole(SquareBlocks cell) => cell.block == SquareTypes.NONE || cell.blocks.Any(b => b.squareType == SquareTypes.NONE);
+        internal static bool Inside(FieldData f, int c, int r) => c >= 0 && r >= 0 && c < f.maxCols && r < f.maxRows;
+        internal static SquareBlocks At(FieldData f, int c, int r) => f.levelSquares[r * f.maxCols + c];
+        internal static bool IsHole(SquareBlocks cell) => cell.block == SquareTypes.NONE || cell.blocks.Any(b => b.squareType == SquareTypes.NONE);
 
         void Paint(FieldData f, int c, int r)
+        {
+            var message = Paint(f, c, r, kind, blocker, powerUp, color);
+            if (!string.IsNullOrEmpty(message)) ShowNotification(new GUIContent(message));
+        }
+
+        /// Pinta uma casa com o pincel dado (regras do editor de fases). Devolve o aviso para mostrar, ou null.
+        /// Também usado pelo Editor de fases (LevelStudioWindow).
+        internal static string Paint(FieldData f, int c, int r, Kind kind, SquareTypes blocker, ItemsTypes powerUp, int color)
         {
             var cell = At(f, c, r);
             cell.position = new Vector2Int(c, r);
@@ -160,9 +168,9 @@ namespace RoyalAves.EditorTools
                 case Kind.Casa: SetFloor(f, c, r, SquareTypes.EmptySquare); break;
                 case Kind.Buraco: SetFloor(f, c, r, SquareTypes.NONE); cell.item = null; cell.startWithoutItem = false; break;
                 case Kind.Borracha: EraseTop(f, c, r); break;
-                case Kind.Bloqueador: PaintBlocker(f, c, r); break;
-                case Kind.Peca: PaintItem(cell, ItemsTypes.NONE); break;
-                case Kind.PowerUp: PaintItem(cell, powerUp); break;
+                case Kind.Bloqueador: return PaintBlocker(f, c, r, blocker);
+                case Kind.Peca: return PaintItem(cell, ItemsTypes.NONE, color);
+                case Kind.PowerUp: return PaintItem(cell, powerUp, color);
                 case Kind.Aleatoria:
                     if (!IsHole(cell)) { cell.item = null; cell.startWithoutItem = false; }
                     break;
@@ -170,6 +178,7 @@ namespace RoyalAves.EditorTools
                     if (!IsHole(cell)) { cell.item = null; cell.startWithoutItem = true; }
                     break;
             }
+            return null;
         }
 
         static void SetFloor(FieldData f, int c, int r, SquareTypes type)
@@ -252,10 +261,10 @@ namespace RoyalAves.EditorTools
             else { cell.blocks.RemoveAt(top); Tidy(cell); }
         }
 
-        void PaintBlocker(FieldData f, int c, int r)
+        static string PaintBlocker(FieldData f, int c, int r, SquareTypes blocker)
         {
             var cell = At(f, c, r);
-            if (IsHole(cell)) { ShowNotification(new GUIContent("Buraco: pinte uma casa antes.")); return; }
+            if (IsHole(cell)) return "Buraco: pinte uma casa antes.";
             string error = null;
             switch (blocker)
             {
@@ -287,11 +296,17 @@ namespace RoyalAves.EditorTools
                             else { cell.blocks.Remove(layer); Tidy(cell); }
                         }
                     }
-                    else error = AddLayer(f, cell, blocker);
+                    else
+                    {
+                        error = AddLayer(f, cell, blocker);
+                        // a grama é sempre de duas camadas (a escura por cima da clara): um clique põe as duas
+                        if (blocker == SquareTypes.SugarSquare)
+                            while (error == null && cell.blocks.Count(b => b.squareType == blocker) < SquareUtils.GetLayersCount(blocker))
+                                error = AddLayer(f, cell, blocker);
+                    }
                     break;
                 }
             }
-            if (!string.IsNullOrEmpty(error)) ShowNotification(new GUIContent(error));
             // casa tomada pelo bloqueador (caixa, pedra, cofre...) não começa com peça
             for (var y = 0; y < f.maxRows; y++)
                 for (var x = 0; x < f.maxCols; x++)
@@ -299,6 +314,7 @@ namespace RoyalAves.EditorTools
                     var each = At(f, x, y);
                     if (each.item != null && SquareUtils.OccupiesCell(each)) each.item = null;
                 }
+            return error;
         }
 
         // como o AddBlock do editor de fases: a camada nova entra por cima, em todas as casas que o bloqueador cobre
@@ -350,27 +366,28 @@ namespace RoyalAves.EditorTools
             return null;
         }
 
-        void PaintItem(SquareBlocks cell, ItemsTypes type)
+        static string PaintItem(SquareBlocks cell, ItemsTypes type, int color)
         {
-            if (IsHole(cell)) return;
-            if (SquareUtils.OccupiesCell(cell)) { ShowNotification(new GUIContent("Esta casa está tomada por um bloqueador.")); return; }
-            if (PostalTapeAuthoring.Has(cell) && !PostalTapeAuthoring.CompatibleItem(type)) { ShowNotification(new GUIContent("A fita só aceita peça comum ou power-up de linha.")); return; }
+            if (IsHole(cell)) return null;
+            if (SquareUtils.OccupiesCell(cell)) return "Esta casa está tomada por um bloqueador.";
+            if (PostalTapeAuthoring.Has(cell) && !PostalTapeAuthoring.CompatibleItem(type)) return "A fita só aceita peça comum ou power-up de linha.";
             var prefab = Resources.Load<GameObject>("Items/" + (type == ItemsTypes.NONE ? "Item" : type.ToString()));
-            if (prefab == null) { ShowNotification(new GUIContent("Peça sem prefab: " + type)); return; }
+            if (prefab == null) return "Peça sem prefab: " + type;
             cell.item = new ItemForEditor { Item = prefab, ItemType = type, Color = color };
             cell.startWithoutItem = false;
+            return null;
         }
 
         // ------------------------------------------------------------------ desenho
 
-        static Sprite[] PieceSprites(int level)
+        internal static Sprite[] PieceSprites(int level)
         {
             var prefab = Resources.Load<GameObject>("Items/Item");
             var colors = prefab != null ? prefab.GetComponent<IColorableComponent>() : null;
             return colors != null ? colors.GetSprites(level) : new Sprite[0];
         }
 
-        static Sprite ItemSprite(ItemsTypes type, int pieceColor, int level)
+        internal static Sprite ItemSprite(ItemsTypes type, int pieceColor, int level)
         {
             if (type == ItemsTypes.NONE)
             {
@@ -384,7 +401,7 @@ namespace RoyalAves.EditorTools
             return sprite;
         }
 
-        static void DrawSprite(Rect rect, Sprite sprite)
+        internal static void DrawSprite(Rect rect, Sprite sprite)
         {
             if (sprite == null || sprite.texture == null) return;
             var tex = sprite.texture; var tr = sprite.textureRect;
@@ -394,7 +411,7 @@ namespace RoyalAves.EditorTools
             GUI.DrawTextureWithTexCoords(new Rect(rect.center - fit * 0.5f, fit), tex, uv);
         }
 
-        static Texture BlockIcon(SquareTypes type) => SquareUtils.GetSquareTexture(type).Texture2D;
+        internal static Texture BlockIcon(SquareTypes type) => SquareUtils.GetSquareTexture(type).Texture2D;
 
         bool Choice(bool on, string label, Texture icon, float width = 118f)
         {

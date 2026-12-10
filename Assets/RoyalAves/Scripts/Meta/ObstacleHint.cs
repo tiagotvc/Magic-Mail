@@ -23,6 +23,8 @@ namespace RoyalAves.Meta
         const string SortingLayer = "Item mask";
         const int DimOrder = 80;
         static ObstacleHint current;
+        // fase em que a dica já foi iniciada: ela aparece uma vez só, no começo (os eventos de início podem disparar de novo no meio da fase)
+        static LevelData startedFor;
         static Sprite white, rounded, hand;
 
         readonly List<SpriteRenderer> sprites = new List<SpriteRenderer>();
@@ -53,6 +55,7 @@ namespace RoyalAves.Meta
         {
             var manager = LevelManager.THIS;
             if (manager == null || manager.levelData == null) return;
+            if (startedFor == manager.levelData) return;
             if (current != null) { if (current.data == manager.levelData) return; Destroy(current.gameObject); current = null; }
             var entry = ElementIntroCatalog.FindByLevel(manager.levelData.levelNum);
             if (entry == null || ElementIntroCatalog.ResolveHintKind(entry) == ElementIntroCatalog.HintKind.Off) return;
@@ -60,6 +63,7 @@ namespace RoyalAves.Meta
             var root = new GameObject("Dica de obstáculo novo");
             current = root.AddComponent<ObstacleHint>();
             current.data = manager.levelData;
+            startedFor = manager.levelData;
             current.startMove = manager.moveID;
             current.StartCoroutine(current.Run(entry));
         }

@@ -21,11 +21,21 @@ namespace RoyalAves.Effects
         static bool loaded;
 
         public static bool Handles(SpriteRenderer source) =>
-            source != null && source.sprite != null && source.sprite.texture != null && source.sprite.texture.name.StartsWith("box_state");
+            source != null && source.sprite != null && source.sprite.texture != null && (source.sprite.texture.name.StartsWith("box_state") || IsCrateV2(source));
+
+        /// Caixote novo de 5 estados (desenhos "caixote_N_...").
+        static bool IsCrateV2(SpriteRenderer source) =>
+            source != null && source.sprite != null && source.sprite.texture != null && source.sprite.texture.name.StartsWith("caixote_");
+
+        // Caixote laranja: posições na tela de montagem de 546 x 536 px (tábuas de 488 x 182 px com centros em
+        // y = 150 / 356 a partir do topo; ferros de 139 px colados nas laterais, na altura das tábuas).
+        const float V2PlankWidth = 0.894f, V2IronWidth = 0.255f, V2IronX = 0.329f;
+        const float V2TopY = 0.22f, V2BottomY = -0.165f;
+        static Sprite v2Plank, v2IronLeft, v2IronRight;
 
         static Sprite Load(string name)
         {
-            var texture = Resources.Load<Texture2D>("Blockers/Box/" + name);
+            var texture = Resources.Load<Texture2D>(name.Contains("/") ? name : "Blockers/Box/" + name);
             if (texture == null) return null;
             var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), 100f);
             sprite.hideFlags = HideFlags.HideAndDontSave;
@@ -49,6 +59,9 @@ namespace RoyalAves.Effects
         {
             if (loaded && chip != null && glow != null) return;
             plank = Load("plank_h");
+            v2Plank = Load("Blockers/CrateV2/tabua");
+            v2IronLeft = Load("Blockers/CrateV2/ferro_esquerdo");
+            v2IronRight = Load("Blockers/CrateV2/ferro_direito");
             // lasca: retângulo de cantos arredondados; clarão: disco macio
             chip = Procedural(16, 32, (x, y) => (1f - Mathf.Max(Mathf.Abs(x), Mathf.Abs(y) * 1.0f)) * 6f);
             glow = Procedural(64, 64, (x, y) => { var d = 1f - Mathf.Sqrt(x * x + y * y); return d * d; });
@@ -63,6 +76,7 @@ namespace RoyalAves.Effects
             var size = source.bounds.size;
             var center = source.bounds.center;
             var runner = BoxDebris.Create(source);
+            if (IsCrateV2(source)) { CrateV2Hit(runner, source, oldState, center, size); return; }
             var sprite = plank;
             var at = center + Vector3.up * ((oldState >= 3 ? TopPlankY : BottomPlankY) * size.y);
             if (sprite != null)
@@ -74,6 +88,44 @@ namespace RoyalAves.Effects
             }
             Splinters(runner, at, size.x, new Vector2(0.42f, 0.12f), 9, 0.42f);
             runner.Flash(glow, at, size.x * 1.3f, new Color(1f, 0.93f, 0.8f, 0.7f), 0.16f);
+        }
+
+        // Caixote novo. oldState: 4 = saem os quatro ferros, 3 = a tábua de cima, 2 = a de baixo.
+        static void CrateV2Hit(BoxDebris runner, SpriteRenderer source, int oldState, Vector3 center, Vector3 size)
+        {
+            if (oldState >= 4)
+            {
+                foreach (var side in new[] { -1f, 1f })
+                    foreach (var y in new[] { V2TopY, V2BottomY })
+                    {
+                        var sprite = side < 0f ? v2IronLeft : v2IronRight;
+                        if (sprite == null) continue;
+                        var at = center + new Vector3(side * V2IronX * size.x, y * size.y, 0f);
+                        var scale = V2IronWidth * size.x / sprite.bounds.size.x;
+                        runner.Add(sprite, source.sharedMaterial, at, Vector3.one * scale, Color.white,
+                            new Vector2(side * Random.Range(1.3f, 2.2f), Random.Range(1.8f, 3f)) * size.x, side * Random.Range(-420f, -200f), 0.62f, 9f * size.x, 1.18f);
+                    }
+                Splinters(runner, center, size.x, new Vector2(0.44f, 0.3f), 8, 0.4f);
+                runner.Flash(glow, center, size.x * 1.5f, new Color(0.95f, 0.97f, 1f, 0.7f), 0.16f);
+                return;
+            }
+            if (oldState >= 2)
+            {
+                var at = center + Vector3.up * ((oldState >= 3 ? V2TopY : V2BottomY) * size.y);
+                if (v2Plank != null)
+                {
+                    var scale = V2PlankWidth * size.x / v2Plank.bounds.size.x;
+                    var side = Random.value < 0.5f ? -1f : 1f;
+                    runner.Add(v2Plank, source.sharedMaterial, at, Vector3.one * scale, Color.white,
+                        new Vector2(side * Random.Range(0.6f, 1.3f), Random.Range(2.2f, 3f)) * size.x, side * Random.Range(160f, 300f), 0.6f, 8f * size.x, 1.14f);
+                }
+                Splinters(runner, at, size.x, new Vector2(0.42f, 0.12f), 9, 0.42f);
+                runner.Flash(glow, at, size.x * 1.3f, new Color(1f, 0.93f, 0.8f, 0.7f), 0.16f);
+                return;
+            }
+            // o golpe abre o furo no meio do caixote
+            Splinters(runner, center, size.x, new Vector2(0.18f, 0.18f), 12, 0.45f);
+            runner.Flash(glow, center, size.x * 1.2f, new Color(1f, 0.93f, 0.8f, 0.75f), 0.16f);
         }
 
         /// Quebra final: a caixa estoura em lascas, com um clarão.

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace RoyalAves.EditorTools
 {
-    /// Menu Royal Aves/VFX/Power-ups/Preview. Dispara os efeitos mágicos (match 3/4/5/L, bombas de raio 1-3 e encadeadas, line
+    /// Menu Royal Magic/Preview de efeitos. Dispara os efeitos mágicos (match 3/4/5/L, bombas de raio 1-3 e encadeadas, line
     /// cleaner nos 4 sentidos) num tabuleiro de mentira, quantas vezes quiser, com câmera lenta, zoom e os parâmetros do prefab
     /// ao lado (gravados na hora). No Play, a parte de baixo dispara os efeitos NO JOGO REAL, com as animações originais
     /// (cacos das peças, metades do foguete) funcionando junto.
@@ -62,7 +62,7 @@ namespace RoyalAves.EditorTools
         Vector2 scroll;
         bool needsRebuild;
 
-        [MenuItem("Royal Aves/VFX/Power-ups/Preview")]
+        [MenuItem("Royal Magic/Preview de efeitos")]
         static void Open()
         {
             var window = GetWindow<PowerUpVfxPreviewWindow>("Power-ups VFX");
@@ -186,24 +186,36 @@ namespace RoyalAves.EditorTools
             if (sr != null && IsLineIcon(sr.sprite)) sr.transform.localRotation = Quaternion.Euler(0f, 0f, horizontal ? 90f : 0f);
         }
 
+        // A cápsula do line cleaner ocupa a imagem inteira (as outras artes têm margem em volta), então com a mesma
+        // conta ela saía maior que os outros power-ups; este fator deixa a cápsula do tamanho deles.
+        const float LineIconScale = 0.9f;
+
+        /// Escala de um desenho na janela para ele medir "size" casas no lado maior. As peças comuns usam todas a mesma
+        /// escala (cada uma fica do tamanho com que foi desenhada, como no jogo).
+        float ScaleFor(Sprite sprite, float size)
+        {
+            if (sprite == null) return 1f;
+            if (pieceScale > 0f && size == PieceSize && realPieces != null && System.Array.IndexOf(realPieces, sprite) >= 0) return pieceScale;
+            if (IsLineIcon(sprite)) size *= LineIconScale;
+            return size / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y);
+        }
+
         void SetPiece(int c, int r, Sprite sprite, float size = PieceSize)
         {
             if (sprite == null || c < 0 || c >= Cols || r < 0 || r >= Rows) return;
             var piece = pieces[c, r];
             piece.transform.localRotation = Quaternion.identity;
-            if (IsLineIcon(sprite)) size *= 1.15f;      // a arte do line tem margem em volta
             piece.sprite = sprite;
             piece.sharedMaterial = MaterialFor(sprite);
             piece.color = sprite == pieceSprite ? pieceColors[c, r] : Color.white;
-            var common = pieceScale > 0f && size == PieceSize && realPieces != null && System.Array.IndexOf(realPieces, sprite) >= 0;
-            piece.transform.localScale = Vector3.one * (common ? pieceScale : size / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y));
+            piece.transform.localScale = Vector3.one * ScaleFor(sprite, size);
         }
 
         /// Um objeto solto com o ícone real (ou o quadrado colorido, se o ícone não foi achado).
         SpriteRenderer MakeIcon(string label, Sprite icon, Color fallbackTint, Vector3 position, float size, int order)
         {
             var made = Make(label, icon != null ? icon : pieceSprite, icon != null ? Color.white : fallbackTint, position, size, order);
-            if (icon != null) made.transform.localScale = Vector3.one * (size / Mathf.Max(icon.bounds.size.x, icon.bounds.size.y));
+            if (icon != null) made.transform.localScale = Vector3.one * ScaleFor(icon, size);
             return made;
         }
 
@@ -214,11 +226,21 @@ namespace RoyalAves.EditorTools
                 new Color(0.93f, 0.22f, 0.30f), new Color(0.22f, 0.78f, 0.38f), new Color(0.26f, 0.52f, 0.98f),
                 new Color(1f, 0.80f, 0.16f), new Color(1f, 0.58f, 0.14f),
             };
+            // o mesmo tabuleiro do jogo e do editor de fases: fundo, casas clara e escura em xadrez e moldura do kit
+            var kit = RoyalAves.Meta.RoyalPostmanGameplayKit.Load();
+            var kitBoard = kit != null && kit.squareLight != null && kit.squareDark != null;
+            if (kitBoard && solidSprite == null) solidSprite = MakeSolid();
+            var under = kitBoard && kit.squareUnder != null ? (Color)RoyalAves.Meta.BoardCellVisual.UnderFill(kit.squareUnder) : new Color(0.57f, 0.45f, 0.7f);
             var rng = new System.Random(11);
             for (var c = 0; c < Cols; c++)
                 for (var r = 0; r < Rows; r++)
                 {
-                    Make("Casa", tileSprite, realTile ? Color.white : new Color(0.36f, 0.27f, 0.55f), new Vector3(c, r, 0), realTile ? TileSize : 0.93f, 0);
+                    if (kitBoard)
+                    {
+                        Make("Fundo", solidSprite, under, new Vector3(c, r, 0), 1.01f, -2);
+                        Make("Casa", ((c + r) & 1) == 1 ? kit.squareDark : kit.squareLight, Color.white, new Vector3(c, r, 0), kit.tileFill, -1);
+                    }
+                    else Make("Casa", tileSprite, realTile ? Color.white : new Color(0.36f, 0.27f, 0.55f), new Vector3(c, r, 0), realTile ? TileSize : 0.93f, -1);
                     var kind = rng.Next(colors.Length);
                     var color = colors[kind];
                     var real = realPieces != null && realPieces.Length > 0 ? realPieces[kind % realPieces.Length] : null;
@@ -234,6 +256,101 @@ namespace RoyalAves.EditorTools
                     pieces[c, r] = Make("Peça", pieceSprite, color, new Vector3(c, r, 0), 0.74f, 1);
                     SetPiece(c, r, baseSprites[c, r]);
                 }
+            if (kitBoard && kit.HasBorder) BuildBorder(kit);
+            for (var c = 0; c < Cols; c++)
+                for (var r = 0; r < Rows; r++)
+                {
+                    shadows[c, r] = Make("Sombra", pieceSprite, Color.clear, new Vector3(c, r, 0), 0.74f, 0);
+                    shadows[c, r].enabled = false;
+                }
+            StepShadows();
+        }
+
+        Sprite solidSprite;
+
+        // Sombra das peças comuns, igual à do jogo (PieceShadow): a mesma arte borrada, a mesma opacidade e o mesmo
+        // deslocamento, uma por casa, logo abaixo da peça. Como no jogo, power-up não tem sombra.
+        readonly SpriteRenderer[,] shadows = new SpriteRenderer[Cols, Rows];
+
+        void StepShadows()
+        {
+            if (root == null) return;
+            for (var c = 0; c < Cols; c++)
+                for (var r = 0; r < Rows; r++)
+                {
+                    var shadow = shadows[c, r]; var piece = pieces[c, r];
+                    if (shadow == null) continue;
+                    var common = piece != null && piece.enabled && piece.gameObject.activeInHierarchy && piece.sprite != null
+                                 && realPieces != null && System.Array.IndexOf(realPieces, piece.sprite) >= 0;
+                    var art = common ? PieceShadow.ShadowOf(piece.sprite) : null;
+                    shadow.enabled = art != null;
+                    if (art == null) continue;
+                    if (shadow.sprite != art) { shadow.sprite = art; shadow.sharedMaterial = MaterialFor(art); }
+                    shadow.color = new Color(0f, 0f, 0f, PieceShadow.Opacity * piece.color.a);
+                    var height = piece.sprite.bounds.size.y;
+                    shadow.transform.SetPositionAndRotation(
+                        piece.transform.TransformPoint(new Vector3(PieceShadow.Offset.x * height, PieceShadow.Offset.y * height, 0f)), piece.transform.rotation);
+                    shadow.transform.localScale = piece.transform.lossyScale * PieceShadow.Scale;
+                }
+        }
+
+        static Sprite MakeSolid()
+        {
+            var texture = new Texture2D(4, 4, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            var pixels = new Color[16];
+            for (var i = 0; i < pixels.Length; i++) pixels[i] = Color.white;
+            texture.SetPixels(pixels);
+            texture.Apply();
+            var sprite = Sprite.Create(texture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
+            sprite.hideFlags = HideFlags.HideAndDontSave;
+            return sprite;
+        }
+
+        // Moldura do kit em volta do tabuleiro retangular: quatro cantos e quatro faixas retas, com as mesmas contas
+        // da moldura do jogo (espessura e afastamento em casas; a arte dos cantos já traz o arco).
+        void BuildBorder(RoyalAves.Meta.RoyalPostmanGameplayKit kit)
+        {
+            float thickness = kit.borderThickness, offset = thickness * kit.borderOffset;
+            float scale = thickness / kit.straight.rect.width;            // casas por pixel da arte
+            float half = kit.straight.rect.width * 0.5f;
+            float left = -0.5f - offset, right = Cols - 0.5f + offset, bottom = -0.5f - offset, top = Rows - 0.5f + offset;
+            // sentido horário a partir do canto de cima à esquerda; "stubs" = para onde saem as duas pontas do canto
+            var corners = new (Vector2 position, Sprite sprite, Vector2 stubs)[]
+            {
+                (new Vector2(left, top), kit.cornerUpLeft, new Vector2(1f, -1f)),
+                (new Vector2(right, top), kit.cornerUpRight, new Vector2(-1f, -1f)),
+                (new Vector2(right, bottom), kit.cornerDownRight, new Vector2(-1f, 1f)),
+                (new Vector2(left, bottom), kit.cornerDownLeft, new Vector2(1f, 1f)),
+            };
+            SpriteRenderer Piece(string label, Sprite sprite, Vector2 centre, Vector2 size, float angle)
+            {
+                var go = new GameObject(label);
+                go.transform.SetParent(root.transform, false);
+                go.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+                go.transform.localScale = new Vector3(size.x / sprite.bounds.size.x, size.y / sprite.bounds.size.y, 1f);
+                // o centro do desenho (e não o pivô) vai para "centre"
+                go.transform.localPosition = (Vector3)centre - go.transform.localRotation * Vector3.Scale(sprite.bounds.center, go.transform.localScale);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = sprite;
+                sr.sharedMaterial = MaterialFor(sprite);
+                sr.sortingOrder = 0;
+                return sr;
+            }
+            for (var i = 0; i < corners.Length; i++)
+            {
+                var a = corners[i]; var b = corners[(i + 1) % corners.Length];
+                var sizeA = a.sprite.rect.size * scale;
+                Piece("Moldura (canto)", a.sprite, a.position + new Vector2(a.stubs.x * (sizeA.x - thickness) * 0.5f, a.stubs.y * (sizeA.y - thickness) * 0.5f), sizeA, 0f);
+                var along = b.position - a.position;
+                var horizontal = Mathf.Abs(along.x) > Mathf.Abs(along.y);
+                float reachA = ((horizontal ? a.sprite.rect.width : a.sprite.rect.height) - half) * scale;
+                float reachB = ((horizontal ? b.sprite.rect.width : b.sprite.rect.height) - half) * scale;
+                float length = along.magnitude - reachA - reachB;
+                if (length <= 0.01f) continue;
+                var middle = a.position + along.normalized * (reachA + length * 0.5f);
+                // a faixa reta da arte é em pé: deitada, gira um quarto de volta
+                Piece("Moldura (faixa)", kit.straight, middle, new Vector2(thickness, length + 0.02f), horizontal ? 90f : 0f);
+            }
         }
 
         static Sprite MakeRounded(int size, float radius)
@@ -833,7 +950,7 @@ namespace RoyalAves.EditorTools
             if (t >= mockPlan.ExplodeAt) { mockA.enabled = false; mockB.enabled = false; return; }
             mockPlan.Pose(t, out var a, out var b, out var scaleA, out var scaleB, out var aInFront);
             mockA.transform.position = a; mockB.transform.position = b;
-            var unit = 0.86f / Mathf.Max(mockA.sprite.bounds.size.x, mockA.sprite.bounds.size.y);
+            var unit = ScaleFor(mockA.sprite, 0.86f);
             mockA.transform.localScale = Vector3.one * (unit * scaleA); mockB.transform.localScale = Vector3.one * (unit * scaleB);
             mockA.sortingOrder = aInFront ? mockPlan.FrontOrder : mockPlan.BackOrder;
             mockB.sortingOrder = aInFront ? mockPlan.BackOrder : mockPlan.FrontOrder;
@@ -911,7 +1028,7 @@ namespace RoyalAves.EditorTools
             {
                 var piece = staffPieces[staffNext]; var sprite = staffSprites[staffNext];
                 piece.sprite = sprite; piece.sharedMaterial = MaterialFor(sprite); piece.color = Color.white;
-                piece.transform.localScale = Vector3.one * (PieceSize / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y));
+                piece.transform.localScale = Vector3.one * ScaleFor(sprite, PieceSize);
                 staffNext++;
             }
             if (staffNext >= staffPieces.Count) staffPlan = null;
@@ -942,7 +1059,6 @@ namespace RoyalAves.EditorTools
         {
             pieces[cell.x, cell.y].enabled = false;
             var sr = MakeIcon("Combinação", icon, Color.white, W(cell.x, cell.y), 0.86f, 6);
-            if (IsLineIcon(icon)) sr.transform.localScale *= 1.15f;      // a arte do line tem margem em volta
             if (raise) { sr.sortingLayerName = player.sortingLayer; sr.sortingOrder = player.sortingBase + 18; }
             comboObjects.Add(sr.gameObject);
             return sr;
@@ -968,17 +1084,21 @@ namespace RoyalAves.EditorTools
                 if (tween.hide) tween.target.GetComponent<SpriteRenderer>().enabled = false;
                 tweens.RemoveAt(i);
             }
-            StepSpins(); StepArrivals(); StepMerges(); StepLineV2s(); StepTops(); StepBeetles(); StepShines(); StepFuses();
+            StepSpins(); StepArrivals(); StepMerges(); StepLineV2s(); StepTops(); StepBeetles(); StepShines(); StepFuses(); StepShadows();
         }
 
         // Fogo do pavio da caixa TNT: o mesmo componente do jogo em todo desenho da bomba que estiver na janela.
         readonly List<TntFuseFlame> fuses = new List<TntFuseFlame>();
+        // Relógio da bomba (ponteiro, miolo e mostrador vermelho): o mesmo componente do jogo.
+        readonly List<BombClock> clocks = new List<BombClock>();
         float fuseClock = -1f;
         void StepFuses()
         {
             if (root == null) return;
             foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
                 if (sr.enabled && TntBox.IsRest(sr.sprite) && sr.GetComponent<TntFuseFlame>() == null) fuses.Add(TntFuseFlame.Preview(sr, MaterialFor));
+            foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
+                if (sr.enabled && TntBox.IsRest(sr.sprite) && sr.GetComponent<BombClock>() == null) clocks.Add(BombClock.Preview(sr, MaterialFor));
             var dt = fuseClock >= 0f ? Mathf.Clamp(clock - fuseClock, 0f, 0.1f) : 0f; fuseClock = clock;
             // energia da estrela (color bomb): o mesmo componente do jogo em todo desenho dela que estiver na janela
             foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
@@ -995,6 +1115,11 @@ namespace RoyalAves.EditorTools
             {
                 if (fuses[i] == null) { fuses.RemoveAt(i); continue; }
                 fuses[i].ManualStep(dt);
+            }
+            for (var i = clocks.Count - 1; i >= 0; i--)
+            {
+                if (clocks[i] == null) { clocks.RemoveAt(i); continue; }
+                clocks[i].ManualStep(dt);
             }
         }
 
@@ -1173,7 +1298,7 @@ namespace RoyalAves.EditorTools
                 var globe = arrival.kind == PowerUpKind.Ball && LightGlobe.IsRest(arrival.rest) && LightGlobe.HasArt;
                 var total = box != null ? Mathf.Max(player.presence.ArrivalSeconds(arrival.kind), TntBox.ArrivalSeconds) : player.presence.ArrivalSeconds(arrival.kind);
                 var ended = t >= total;
-                player.presence.ArrivalPose(arrival.kind, t, out var scale, out var phase, box == null);
+                player.presence.ArrivalPose(arrival.kind, t, out var scale, out var phase, arrival.kind != PowerUpKind.Bomb);      // a bomba não gira ao chegar
                 if (arrival.still) { if (ended) arrivals.RemoveAt(i); continue; }
                 arrival.sr.transform.localScale = ended ? arrival.scale : Vector3.Scale(arrival.scale, new Vector3(scale.x, scale.y, 1f));
                 if (box != null || globe)
@@ -1207,7 +1332,6 @@ namespace RoyalAves.EditorTools
             }
             var sr = ComboIcon(frames[0], cell, false);
             Shine(sr, JewelShineKind.Line);
-            if (!IsLineIcon(frames[0])) sr.transform.localScale *= 1.15f;      // a arte tem margem em volta (o ComboIcon já compensa quando é o ícone do line)
             player.PlayArrival(sr.transform, PowerUpKind.Line, 1f);      // só a luz da chegada: a cápsula não cresce nem pulsa
             var entry = LineV2Entry.Begin(sr, MaterialFor);
             if (entry != null) lineV2s.Add(new MockLineV2 { entry = entry, start = clock });
@@ -1378,6 +1502,7 @@ namespace RoyalAves.EditorTools
                     const float clickAt = 0.55f;                 // igual ao jogo (ItemDestroyAnimation.DoubleClickAt)
                     other.enabled = false;
                     player.PlayDoubleBombCharge(main.transform, main.transform, s.doubleChargeSeconds, 1f);
+                    BombClock.Sweep(main.transform, s.doubleChargeSeconds);      // o ponteiro dá a volta e o mostrador fica vermelho
                     Tween(main, middle, s.doubleChargeScale, 0f, s.doubleChargeSeconds * clickAt);
                     // o clique de granada: a tampa afunda e salta fora girando, quadro a quadro
                     var press = BombPress.Begin(main, MaterialFor);

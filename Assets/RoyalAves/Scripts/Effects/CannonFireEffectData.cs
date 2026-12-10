@@ -163,7 +163,7 @@ namespace RoyalAves.Effects
         [Tooltip("As peças da coluna não ganham também o efeito de combinação comum (o impacto do canhão já cobre).")]
         public bool suppressMatchEffect = true;
         [Tooltip("Segura a queda das peças até a bala terminar + este tempo (mesmo mecanismo do foguete).")]
-        [Min(0f)] public float fallHoldAfterLastHit = 0.25f;
+        [Min(0f)] public float fallHoldAfterLastHit = 0f;
 
         [Header("5. Saída")]
         [Tooltip("Coluna livre até o topo: quantas casas a bala ainda voa depois da última peça, sumindo.")]

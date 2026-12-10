@@ -54,16 +54,9 @@ namespace RoyalAves.Audio
         public static AudioClip ModalOpen => Pick(Asset != null ? Asset.modalOpen : null, "Audio/UiModalOpen");
         public static AudioClip Coins => Pick(Asset != null ? Asset.coins : null, "Audio/UiCoins");
         public static AudioClip PieceSwap => Pick(Asset != null ? Asset.pieceSwap : null, "Audio/PieceSwap");
-        // as peças agora são joias: se existir Resources/Audio/JewelBreak, ele é o som de quebra
-        static AudioClip jewelBreak; static bool jewelBreakLooked;
-        public static AudioClip MatchBreak
-        {
-            get
-            {
-                if (!jewelBreakLooked) { jewelBreak = Resources.Load<AudioClip>("Audio/JewelBreak"); jewelBreakLooked = true; }
-                return jewelBreak != null ? jewelBreak : Pick(Asset != null ? Asset.matchBreak : null, "Audio/MatchBreak");
-            }
-        }
+        // As peças deixaram de ser joias: a quebra volta ao som configurado em GameSounds.asset (matchBreak),
+        // e não usa mais o Resources/Audio/JewelBreak (som de cristal).
+        public static AudioClip MatchBreak => Pick(Asset != null ? Asset.matchBreak : null, "Audio/MatchBreak");
         public static AudioClip TalismanCast => Pick(Asset != null ? Asset.talismanCast : null, "Audio/ColorBombCast");
         public static AudioClip TalismanVolley => Pick(Asset != null ? Asset.talismanVolley : null, "Audio/ColorBombVolley");
         public static AudioClip BombClick => Pick(Asset != null ? Asset.bombClick : null, "Audio/BombClick");
