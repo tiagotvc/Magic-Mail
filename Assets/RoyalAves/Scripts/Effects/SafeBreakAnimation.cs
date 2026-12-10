@@ -19,11 +19,12 @@ namespace RoyalAves.Effects
         readonly List<TimedBurst> bursts=new List<TimedBurst>();
         sealed class FallingPart {public Transform node;public SpriteRenderer renderer;public Vector3 origin,velocity;public float spin,start,life;}
         readonly List<FallingPart> falling=new List<FallingPart>();
-        // Onde cada peça fica no desenho de 959 px, em fração do quadro a partir do centro (x para a direita, y para cima).
-        static readonly Vector2[] PartOffset={new Vector2(.0005f,-.010f),new Vector2(0,-.006f),new Vector2(.008f,-.0005f),new Vector2(-.010f,.0016f),new Vector2(.007f,-.115f),Vector2.zero};
+        // Cofre dos livros (moldura de 430 px): onde fica o centro de cada peça, em fração da largura da moldura a partir do
+        // centro (x para a direita, y para cima). Ordem dos golpes: cadeado, porta, livros 03, 02, 01 e, por último, o cofre.
+        static readonly Vector2[] PartOffset={new Vector2(.0105f,.1128f),new Vector2(.0093f,-.0291f),new Vector2(-.2105f,-.1163f),new Vector2(.0919f,.0023f),new Vector2(.1535f,-.0826f),Vector2.zero};
         // Impulso de cada peça (em larguras do cofre por segundo) e giro em graus por segundo. A porta cai para o lado das dobradiças.
-        static readonly Vector2[] PartVelocity={new Vector2(.30f,.85f),new Vector2(-.28f,.95f),new Vector2(.26f,.80f),new Vector2(-.34f,.62f),new Vector2(.05f,1.15f),new Vector2(0,.30f)};
-        static readonly float[] PartSpin={-70,110,-60,38,-14,8};
+        static readonly Vector2[] PartVelocity={new Vector2(.10f,1.00f),new Vector2(-.34f,.62f),new Vector2(-.30f,.95f),new Vector2(.05f,1.10f),new Vector2(.30f,.90f),new Vector2(0,.30f)};
+        static readonly float[] PartSpin={-90,38,110,-60,-70,8};
         static Material plain;
         bool UseParts => parts!=null && parts.Length==6 && stages.Length==6 && Array.TrueForAll(parts,s=>s!=null);
         [SerializeField] SpriteRenderer view;
@@ -32,6 +33,8 @@ namespace RoyalAves.Effects
         bool completed;
         public bool Automatic {get;set;}=true;
         public int Hits => hits;
+        /// Golpes de especial até quebrar: um por estado da arte nova (seis), cinco na arte antiga.
+        public int HitsToBreak => UseParts?stages.Length:5;
         public bool Completed => completed;
         public int BurstCount => bursts.Count;
         public event Action Finished;
@@ -105,16 +108,11 @@ namespace RoyalAves.Effects
             lastDamage=clock;
             if(UseParts)
             {
-                Drop(hits);hits++;
-                if(hits<5)SetStage(hits);
-                else
-                {
-                    // Último golpe: as moedas saltam e sobra o corpo vazio, que cai logo depois.
-                    SetStage(5);
-                    var coins=SafeDebrisEffect.Coins(view);coins.Automatic=false;
-                    bursts.Add(new TimedBurst{effect=coins,start=clock});
-                    openedAt=clock;
-                }
+                // Cada golpe solta a peça daquele estado; no último não sobra peça: o próprio cofre quebra (ver Shatter).
+                if(hits<parts.Length-1)Drop(hits);
+                hits++;
+                if(hits<stages.Length)SetStage(hits);
+                else openedAt=clock;
                 return true;
             }
             switch(hits)
@@ -137,7 +135,8 @@ namespace RoyalAves.Effects
         {
             if(UseParts)
             {
-                Drop(5);
+                // Em jogo o cofre vazio estilhaça em cacos da própria arte; fora do Play (prévia do editor) ele só cai.
+                if(Application.isPlaying)SpriteShatterEffect.Play(view);else Drop(parts.Length-1);
                 view.enabled=false;completed=true;Finished?.Invoke();
                 return;
             }

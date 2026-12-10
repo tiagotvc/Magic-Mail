@@ -3,8 +3,11 @@ guid: 05e9864692a60a4060f8da0b79edfdf8
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -6025580461759807326
+      213: 6600067871575918666
     second: safe_part_6_0
+  - first:
+      213: -4738641518837514930
+    second: safe_part_6_1
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -112,32 +115,6 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: VisionOS
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: tvOS
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
     buildTarget: iOS
     maxTextureSize: 2048
     resizeAlgorithm: 0
@@ -157,10 +134,10 @@ TextureImporter:
       name: safe_part_6_0
       rect:
         serializedVersion: 2
-        x: 9
-        y: 12
-        width: 494
-        height: 488
+        x: 3
+        y: 3
+        width: 422
+        height: 427
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -169,8 +146,30 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2a0c543be76d06ca0800000000000000
-      internalID: -6025580461759807326
+      spriteID: a4840c2b2c6289b50800000000000000
+      internalID: 6600067871575918666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: safe_part_6_1
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 425
+        width: 12
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4db5cf15a6fc3eb0800000000000000
+      internalID: -4738641518837514930
       vertices: []
       indices: 
       edges: []

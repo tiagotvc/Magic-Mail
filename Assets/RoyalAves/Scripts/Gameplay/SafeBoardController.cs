@@ -29,7 +29,7 @@ namespace RoyalAves.Gameplay
         {
             if(IsComplete || animation==null || manager==null || manager.levelData!=data)return false;
             bool accepted=animation.Hit(special);
-            if(accepted && animation.Hits==5)
+            if(accepted && animation.Hits>=animation.HitsToBreak)
             {
                 barrier=gameObject.AddComponent<AnimateItems>();barrier.target=true;manager.animateItems.Add(barrier);
             }
@@ -48,7 +48,8 @@ namespace RoyalAves.Gameplay
         }
         IEnumerator FinishEffect()
         {
-            yield return new WaitForSeconds(2.65f);
+            // Tempo dos cacos do cofre (SpriteShatterEffect.Life); antes eram 2,65 s das moedas da arte antiga.
+            yield return new WaitForSeconds(1.1f);
             RemoveBarrier();
             if(manager!=null && manager.levelData==data)manager.CheckWinLose();
             Destroy(gameObject);

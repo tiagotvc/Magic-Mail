@@ -142,7 +142,7 @@ namespace RoyalAves.EditorTools
             {
                 Initialize();
                 EditorGUILayout.LabelField("Cofre: estados estáticos + fragmentos independentes",EditorStyles.boldLabel);
-                EditorGUILayout.LabelField("Acertos: "+safe.Hits+" / 5"+(safe.Completed?" — despedaçado":""));
+                EditorGUILayout.LabelField("Acertos: "+safe.Hits+" / "+safe.HitsToBreak+(safe.Completed?" — despedaçado":""));
                 var area=GUILayoutUtility.GetAspectRect(1);camera.Render();GUI.DrawTexture(area,target,ScaleMode.ScaleToFit);
                 playing=EditorGUILayout.Toggle("Reproduzir",playing);loop=EditorGUILayout.Toggle("Repetir sequência",loop);
                 speed=EditorGUILayout.Slider("Velocidade",speed,.25f,2);

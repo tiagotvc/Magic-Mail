@@ -7,6 +7,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using RoyalAves.UI;
+using SweetSugar.Scripts;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -28,6 +30,11 @@ namespace RoyalAves.Meta
         [SerializeField] private MagicQuadsGraphic stars;
         [Tooltip("Miolo branco das estrelas (mistura aditiva).")]
         [SerializeField] private MagicQuadsGraphic cores;
+
+        [Header("Texto")]
+        [SerializeField] private TMP_Text message;
+        [SerializeField] private string portuguese = "Carregando um novo conto";
+        [SerializeField] private string english = "A new tale is loading";
 
         [Header("Carregamento")]
         [Tooltip("Tempo mínimo para a barra encher, mesmo em aparelhos rápidos.")]
@@ -55,6 +62,7 @@ namespace RoyalAves.Meta
         static readonly int AspectId = Shader.PropertyToID("_Aspect");
 
         Material fillMaterial;
+        string shownMessage;
 
         // ---- abertura -----------------------------------------------------------------------------------------------
 
@@ -65,8 +73,22 @@ namespace RoyalAves.Meta
             if (prefab == null) return false;
             var screen = Instantiate(prefab).GetComponent<RoyalLoadingScreen>();
             DontDestroyOnLoad(screen.gameObject);
+            PlayHomeMusic();
             screen.StartCoroutine(screen.Load(sceneName));
             return true;
+        }
+
+        // A trilha da tela inicial começa junto com o carregamento; como o motor não reinicia a faixa 0 que já está
+        // tocando, ela segue sem corte quando o jogo abre. O liga/desliga da música continua no mixer.
+        internal static void PlayHomeMusic()
+        {
+            var player = MusicBase.Instance;
+            if (player == null || player.music == null || player.music.Length == 0) return;
+            var source = player.GetComponent<AudioSource>();
+            if (source.clip == player.music[0] && source.isPlaying) return;
+            source.clip = player.music[0];
+            source.loop = true;
+            source.Play();
         }
 
         IEnumerator Load(string sceneName)
@@ -138,6 +160,7 @@ namespace RoyalAves.Meta
         /// Desenha o instante `time` (segundos desde o começo). progressAt(t) diz quanto a barra tinha no instante t.
         public void Evaluate(float time, Func<float, float> progressAt)
         {
+            Write(time);
             if (fill == null) return;
             var rect = fill.rectTransform.rect;
             var progress = Mathf.Clamp01(progressAt(time));
@@ -215,6 +238,18 @@ namespace RoyalAves.Meta
             }
 
             halos.Apply(); stars.Apply(); cores.Apply();
+        }
+
+        // Os três pontos acendem um a um; os apagados continuam ocupando espaço, para a frase não andar.
+        void Write(float time)
+        {
+            if (message == null) return;
+            var lit = 1 + (int)(time * 2.5f) % 3;
+            var phrase = LocalizedImage.Current == GameLanguage.Portuguese ? portuguese : english;
+            var text = phrase + " " + new string('.', lit) + "<alpha=#00>" + new string('.', 3 - lit);
+            if (text == shownMessage) return;
+            shownMessage = text;
+            message.text = text;
         }
 
         void Spark(Vector2 at, float s, float angle, Color tint, float alpha)

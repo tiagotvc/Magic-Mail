@@ -3,8 +3,14 @@ guid: 0f5a54442ab0ec445490dfe5ddb62d28
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -6025580461759807326
+      213: 5316631704947942397
     second: safe_state_2_0
+  - first:
+      213: -2777313871049465608
+    second: safe_state_2_1
+  - first:
+      213: -1633189617628666385
+    second: safe_state_2_2
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -112,32 +118,6 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: VisionOS
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: tvOS
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
     buildTarget: iOS
     maxTextureSize: 2048
     resizeAlgorithm: 0
@@ -157,10 +137,10 @@ TextureImporter:
       name: safe_state_2_0
       rect:
         serializedVersion: 2
-        x: 9
-        y: 12
-        width: 494
-        height: 488
+        x: 1
+        y: 7
+        width: 428
+        height: 413
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -169,8 +149,52 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2a0c543be76d06ca0800000000000000
-      internalID: -6025580461759807326
+      spriteID: df3600fed5878c940800000000000000
+      internalID: 5316631704947942397
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: safe_state_2_1
+      rect:
+        serializedVersion: 2
+        x: 69
+        y: 7
+        width: 26
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f0e456cfbff479d0800000000000000
+      internalID: -2777313871049465608
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: safe_state_2_2
+      rect:
+        serializedVersion: 2
+        x: 121
+        y: 6
+        width: 21
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe5236e12beb559e0800000000000000
+      internalID: -1633189617628666385
       vertices: []
       indices: 
       edges: []

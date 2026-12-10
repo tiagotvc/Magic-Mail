@@ -23,9 +23,13 @@ namespace RoyalAves.Gameplay
         public const string LayoutPath = "Assets/RoyalAves/Laboratory/Playground/PlaygroundLayout.asset";
 
         public static bool IsActive { get; private set; }
+        /// true = tabuleiro livre (playground, fase de teste), que não é uma fase da campanha.
+        public static bool IsTestLevel { get; private set; }
         static bool noEnd;
         /// true = a partida não termina (sem vitória nem derrota).
-        public static bool NoEnd => IsActive && noEnd;
+        public static bool NoEnd => IsActive && (noEnd || ForceNoEnd);
+        /// Editor de fases: enquanto o tabuleiro está em modo edição a partida nunca termina.
+        public static bool ForceNoEnd;
 
         public enum Tool { Jogar, PowerUp, Cor, Destruir }
         public static Tool tool = Tool.Jogar;
@@ -38,10 +42,23 @@ namespace RoyalAves.Gameplay
             { SquareTypes.SugarSquare, "SugarSquare" }, { SquareTypes.SolidBlock, "SolidBlock" }, { SquareTypes.IceBlock, "IceBlock" },
             { SquareTypes.MailCubby, "MailCubby" }, { SquareTypes.FrankingMachine, "MachineLetters" }, { SquareTypes.RoutePotions, "RoutePotions" },
             { SquareTypes.BagOpenings, "BagOpenings" }, { SquareTypes.EnchantedStone, "EnchantedStone" }, { SquareTypes.Inkwell, "Inkwell" },
-            { SquareTypes.Safe, "Safe" }, { SquareTypes.SortingSignals, "SortingSignals" },
+            { SquareTypes.Safe, "Safe" }, { SquareTypes.SortingSignals, "SortingSignals" }, { MossLayer.BlockType, "Moss" },
         };
 
         public static PlaygroundLayout Layout => AssetDatabase.LoadAssetAtPath<PlaygroundLayout>(LayoutPath);
+
+        /// Tabuleiro pronto de um teste (ex.: musgo) jogado no lugar do montado na janela, só nesta entrada no Play.
+        /// Guarda o caminho do asset; vazio = usa o da janela. Quem liga é responsável por limpar ao sair do Play.
+        public const string OverrideLayoutKey = "MagicMail.Playground.OverrideLayout";
+        static PlaygroundLayout PlayLayout
+        {
+            get
+            {
+                var path = SessionState.GetString(OverrideLayoutKey, "");
+                var layout = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<PlaygroundLayout>(path);
+                return layout != null ? layout : Layout;
+            }
+        }
 
         /// Cópia profunda (as listas de camadas das casas também): mexer na cópia nunca altera a fase original.
         public static LevelData Clone(LevelData source)
@@ -56,7 +73,7 @@ namespace RoyalAves.Gameplay
             IsActive = false;
             data = null;
             if (!SessionState.GetBool(EnabledKey, false)) return false;
-            var layout = Layout;
+            var layout = PlayLayout;
             if (layout == null || layout.levelData == null || layout.levelData.fields == null || layout.levelData.fields.Count == 0) return false;
             var copy = Clone(layout.levelData);
             copy.levelNum = Mathf.Max(1, layout.baseLevel);
@@ -64,12 +81,16 @@ namespace RoyalAves.Gameplay
             data.limit = Mathf.Max(1, layout.moves);
             data.CheckLayers();
             data.LoadTargetObject();
-            data.InitTargetObjects(true, BuildTargets(data));
+            // Com useLevelTargets valem os objetivos da fase da campanha (o motor carrega pelo número da fase).
+            data.InitTargetObjects(true, layout.useLevelTargets ? null : BuildTargets(data));
             noEnd = layout.noEnd;
+            IsTestLevel = !layout.useLevelTargets;
             IsActive = true;
             tool = Tool.Jogar;
             if (Object.FindObjectOfType<PlaygroundClicker>() == null)
                 new GameObject("Playground (ferramentas)").AddComponent<PlaygroundClicker>();
+            if (SessionState.GetBool(LevelStudio.EnabledKey, false) && Object.FindObjectOfType<LevelStudio>() == null)
+                new GameObject("Editor de fases (pintura)").AddComponent<LevelStudio>();
             return true;
         }
 

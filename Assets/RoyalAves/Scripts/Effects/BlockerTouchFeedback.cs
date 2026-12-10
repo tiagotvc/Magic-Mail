@@ -49,6 +49,9 @@ namespace RoyalAves.Effects
             if (cell == null) return;
 
             var at = new Vector3(position.x, position.y, visual.bounds.center.z);
+            // Folhagem: solta folhas e balança em dominó pela coluna (ver FoliageLayer.Rustle).
+            var foliage = top.GetComponent<FoliageLayer>();
+            if (foliage != null) { foliage.Rustle(); return; }
             var parcel = top.GetComponent<ParcelStackLayer>();
             if (parcel != null)
             {
@@ -72,6 +75,7 @@ namespace RoyalAves.Effects
                 case SquareTypes.Inkwell:
                 case SquareTypes.RoutePotions:
                 case SquareTypes.BagOpenings:
+                case FoliageLayer.BlockType:
                 case SquareTypes.SortingSignals:
                     return true;
                 default:

@@ -321,7 +321,7 @@ namespace RoyalAves.Effects
                 star = Add(CrossStar, 4);
                 sparkles = new SpriteRenderer[s.sparkleCount];
                 for (var i = 0; i < sparkles.Length; i++) sparkles[i] = Add(CrossStar, 5);
-                swirls = new Ribbon[kind == PowerUpKind.Line ? 0 : 2];
+                swirls = new Ribbon[kind == PowerUpKind.Line || kind == PowerUpKind.Bomb ? 0 : 2];      // a bomba não gira ao chegar: sem as fitas de giro
                 for (var i = 0; i < swirls.Length; i++) swirls[i] = player.MakeRibbon("Giro da chegada", 4, objects);
             }
 

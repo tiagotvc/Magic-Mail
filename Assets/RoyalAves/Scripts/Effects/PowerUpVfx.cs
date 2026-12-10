@@ -221,6 +221,7 @@ namespace RoyalAves.Effects
         /// Duas bombas: carga lado a lado.
         public static void PlayDoubleBombCharge(Transform a, Transform b, float seconds)
         {
+            BombClock.Sweep(a, seconds);      // o ponteiro dá a volta e o mostrador fica vermelho até a explosão
             var p = Player;
             if (p != null) p.PlayDoubleBombCharge(a, b, seconds, CellSize);
         }

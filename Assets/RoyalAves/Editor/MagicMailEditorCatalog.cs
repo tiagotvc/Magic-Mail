@@ -13,11 +13,11 @@ namespace RoyalAves.EditorTools
     {
         public static readonly SquareTypes[] Blocks={SquareTypes.EmptySquare,SquareTypes.SolidBlock,
             SquareTypes.SugarSquare,SquareTypes.MailCubby,SquareTypes.FrankingMachine,SquareTypes.IceBlock,
-            SquareTypes.EnchantedStone,SquareTypes.Inkwell,SquareTypes.Safe,SquareTypes.PostalTape,SquareTypes.RoutePotions,SquareTypes.BagOpenings,SquareTypes.SortingSignals};
+            SquareTypes.EnchantedStone,SquareTypes.Inkwell,SquareTypes.Safe,SquareTypes.PostalTape,SquareTypes.RoutePotions,SquareTypes.BagOpenings,SquareTypes.SortingSignals,RoyalAves.Gameplay.FoliageLayer.BlockType,RoyalAves.Gameplay.MossLayer.BlockType};
         public static readonly Spawners[] Generators={Spawners.None,Spawners.HORIZONTAL_STRIPED,
             Spawners.VERTICAL_STRIPED,Spawners.MARMALADE,Spawners.MULTICOLOR};
         static readonly string[] Targets={"CollectItems","SugarSquare","SolidBlock","Stars","MachineLetters",
-            "IceBlock","MailCubby","FlyingLetters","RoutePotions","BagOpenings","EnchantedStone","Inkwell","Safe","SortingSignals"};
+            "IceBlock","MailCubby","FlyingLetters","RoutePotions","BagOpenings","EnchantedStone","Inkwell","Safe","SortingSignals","Foliage","Moss"};
         public static bool IsBlock(SquareTypes type)=>Blocks.Contains(type);
         public static bool IsTarget(string name)=>Targets.Contains(name);
         public static string ItemResource(ItemsTypes type)
@@ -58,6 +58,8 @@ namespace RoyalAves.EditorTools
                 case SquareTypes.EmptySquare:return "Chão normal";
                 case SquareTypes.SolidBlock:return "Caixa de madeira";
                 case SquareTypes.SugarSquare:return "Grama";
+                case RoyalAves.Gameplay.FoliageLayer.BlockType:return "Folhagem (cobre a peça)";
+                case RoyalAves.Gameplay.MossLayer.BlockType:return "Slime mágico (cobre a peça)";
                 case SquareTypes.MailCubby:return "Escaninho (2×2)";
                 case SquareTypes.FrankingMachine:return "Franqueadora";
                 case SquareTypes.RoutePotions:return "Po\u00e7\u00f5es (2\u00d72)";

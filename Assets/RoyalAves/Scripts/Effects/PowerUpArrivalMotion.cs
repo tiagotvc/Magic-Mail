@@ -116,7 +116,7 @@ namespace RoyalAves.Effects
         {
             // peça já reservada por outra combinação (o globo transformou esta peça): só o salto de entrada, sem giro
             var spin = !item.IsMulticolorReserved;
-            settings.ArrivalPose(kind, time, out var scale, out var phase, spin && !tnt);      // a caixa TNT gira de verdade: sem o aperto de largura
+            settings.ArrivalPose(kind, time, out var scale, out var phase, spin && kind != PowerUpKind.Bomb);      // a bomba não gira ao chegar: só o salto de entrada
             if (!capsule && top == null) view.transform.localScale = Vector3.Scale(restScale, new Vector3(scale.x, scale.y, 1f));
             if (tnt)
             {

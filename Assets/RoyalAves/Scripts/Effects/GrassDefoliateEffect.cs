@@ -6,17 +6,25 @@ using UnityEngine;
 
 namespace RoyalAves.Effects
 {
-    // Texture samples from the grass are clipped into rounded leaves and animated in one mesh.
+    // Corte da grama: um risco claro passa pela casa e, atrás dele, lâminas recortadas da própria arte da grama
+    // saltam, giram e caem. Tudo numa malha só. Só visual: os tempos de conclusão (LayerDuration/FinalDuration) não mudam.
     public sealed class GrassDefoliateEffect : MonoBehaviour
     {
         public const float LayerDuration = 0.46f;
         public const float FinalDuration = 0.62f;
+        // Lâmina de grama: base cortada reta, corpo largo embaixo e ponta fina em cima.
         static readonly Vector2[] Outline =
         {
-            new Vector2(0.50f, 0f), new Vector2(0.16f, 0.15f), new Vector2(0.04f, 0.50f),
-            new Vector2(0.16f, 0.85f), new Vector2(0.50f, 1f), new Vector2(0.84f, 0.85f),
-            new Vector2(0.96f, 0.50f), new Vector2(0.84f, 0.15f)
+            new Vector2(0.50f, 0f), new Vector2(0.20f, 0.03f), new Vector2(0.06f, 0.34f),
+            new Vector2(0.22f, 0.74f), new Vector2(0.50f, 1f), new Vector2(0.78f, 0.74f),
+            new Vector2(0.94f, 0.34f), new Vector2(0.80f, 0.03f)
         };
+        /// Quanto o risco do corte leva para atravessar a casa, em segundos.
+        public const float SlashSweep = 0.10f;
+        const float SlashAngle = 16f, SlashLife = 0.24f;
+        static Sprite slashSprite;
+        SpriteRenderer slash;
+        float slashLength;
         const int VerticesPerLeaf = 9;
         Leaf[] leaves;
         Mesh mesh;
@@ -39,7 +47,7 @@ namespace RoyalAves.Effects
             public Vector3 origin;
             public Vector3[] shape;
             public Vector3 direction;
-            public float lift, spin, delay, phase;
+            public float lift, spin, delay, phase, tilt;
         }
 
         public static void Play(SpriteRenderer source, LevelManager owner, bool finalLayer, Action onComplete = null)
@@ -80,13 +88,14 @@ namespace RoyalAves.Effects
                 grass.enabled = false;
 
             BuildLeaves(source, finalLayer);
+            BuildSlash(source);
             StartCoroutine(Animate());
         }
 
         void BuildLeaves(SpriteRenderer source, bool finalLayer)
         {
             var random = new System.Random(barrier.linkObjectHash ^ (finalLayer ? 371 : 197));
-            int count = finalLayer ? 14 : 8;
+            int count = finalLayer ? 18 : 12;
             leaves = new Leaf[count];
             vertices = new Vector3[count * VerticesPerLeaf];
             colors = new Color32[vertices.Length];
@@ -96,22 +105,24 @@ namespace RoyalAves.Effects
             var textureRect = sprite.textureRect;
             for (int i = 0; i < count; i++)
             {
-                float width = Range(random, 0.10f, 0.14f);
-                float height = Range(random, 0.12f, 0.17f);
-                // Sample rounded foliage inside the silhouette instead of its transparent margin.
-                float x = 0.08f + (i % 4) * 0.20f + Range(random, 0f, 0.04f);
-                float y = 0.08f + (i / 4) * 0.18f + Range(random, 0f, 0.06f);
+                float width = Range(random, 0.11f, 0.15f);
+                float height = Range(random, 0.20f, 0.28f);
+                // Amostra a folhagem dentro da silhueta, não na margem transparente.
+                float x = 0.12f + (i % 4) * 0.19f + Range(random, 0f, 0.05f);
+                float y = 0.10f + (i / 4 % 4) * 0.17f + Range(random, 0f, 0.06f);
                 var region = new Rect(x, y, width, height);
                 var center = MapPosition(sprite, region.center);
                 if (source.flipX) center.x = -center.x;
                 if (source.flipY) center.y = -center.y;
-                float angle = (i + Range(random, -0.3f, 0.3f)) * Mathf.PI * 2f / count;
+                float side = Range(random, 0.35f, 1.3f) * (random.NextDouble() < 0.5 ? -1f : 1f);
                 var leaf = new Leaf
                 {
                     origin = center, shape = new Vector3[VerticesPerLeaf],
-                    direction = new Vector3(Mathf.Cos(angle) * Range(random, 0.45f, 0.85f), Mathf.Sin(angle) * 0.40f),
-                    lift = Range(random, 0.20f, 0.40f), spin = Range(random, 65f, 155f) * (i % 2 == 0 ? 1f : -1f),
-                    delay = Range(random, 0.015f, 0.075f), phase = Range(random, 0f, Mathf.PI * 2f)
+                    direction = new Vector3(side, 0f),
+                    lift = Range(random, 1.5f, 2.6f), spin = Range(random, 220f, 520f) * (side > 0f ? -1f : 1f),
+                    // a lâmina só salta quando o risco passa por ela (da esquerda para a direita)
+                    delay = region.center.x * SlashSweep + Range(random, 0f, 0.03f), phase = Range(random, 0f, Mathf.PI * 2f),
+                    tilt = Range(random, -35f, 35f)
                 };
                 leaves[i] = leaf;
                 int start = i * VerticesPerLeaf;
@@ -180,7 +191,7 @@ namespace RoyalAves.Effects
                     float flutter = Mathf.Sin(t * Mathf.PI * 3f + leaf.phase) * 0.045f * Mathf.Sin(t * Mathf.PI);
                     var offset = (leaf.direction * travel + Vector3.up * (leaf.lift * 2f * fallTime - 5.5f * fallTime * fallTime)
                         + Vector3.right * flutter) * GrassFeedbackSettings.Dispersion;
-                    float rotation = leaf.spin * t * Mathf.Deg2Rad;
+                    float rotation = (leaf.tilt + leaf.spin * t) * Mathf.Deg2Rad;
                     float sin = Mathf.Sin(rotation), cos = Mathf.Cos(rotation);
                     float scale = 1f - t * 0.15f;
                     float turn = 0.20f + 0.80f * Mathf.Abs(Mathf.Cos(t * Mathf.PI * 2f));
@@ -198,9 +209,53 @@ namespace RoyalAves.Effects
                 mesh.vertices = vertices;
                 mesh.colors32 = colors;
                 mesh.RecalculateBounds();
+                AnimateSlash(elapsed);
                 yield return null;
             }
             Destroy(gameObject);
+        }
+
+        // Risco do corte: um traço claro, fino nas pontas, que cresce atravessando a casa e some.
+        void BuildSlash(SpriteRenderer source)
+        {
+            if (slashSprite == null)
+            {
+                const int w = 96, h = 16;
+                var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+                var pixels = new Color[w * h];
+                for (var y = 0; y < h; y++)
+                    for (var x = 0; x < w; x++)
+                    {
+                        float u = (x + 0.5f) / w, v = Mathf.Abs((y + 0.5f) / h * 2f - 1f);
+                        var taper = Mathf.Sin(u * Mathf.PI);                    // fino nas duas pontas
+                        pixels[y * w + x] = new Color(1f, 1f, 1f, Mathf.Clamp01((taper - v) * 3f));
+                    }
+                texture.SetPixels(pixels); texture.Apply();
+                slashSprite = Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(0f, 0.5f), w);
+                slashSprite.hideFlags = HideFlags.HideAndDontSave;
+            }
+            slashLength = source.sprite.bounds.size.x * 1.25f;
+            var go = new GameObject("Slash");
+            go.transform.SetParent(transform, false);
+            var direction = Quaternion.Euler(0f, 0f, SlashAngle) * Vector3.right;
+            go.transform.localPosition = source.sprite.bounds.center - direction * (slashLength * 0.5f);
+            go.transform.localRotation = Quaternion.Euler(0f, 0f, SlashAngle);
+            go.transform.localScale = new Vector3(0f, slashLength * 0.55f, 1f);
+            slash = go.AddComponent<SpriteRenderer>();
+            slash.sprite = slashSprite;
+            slash.color = new Color(1f, 1f, 0.9f, 0f);
+            slash.sortingLayerName = PowerUpEffectOrder.SortingLayer;
+            slash.sortingOrder = PowerUpEffectOrder.Value + 3;
+        }
+
+        void AnimateSlash(float elapsed)
+        {
+            if (slash == null) return;
+            if (elapsed >= SlashLife) { slash.enabled = false; return; }
+            var grow = Mathf.Clamp01(elapsed / SlashSweep);
+            var fade = 1f - Mathf.Clamp01((elapsed - SlashSweep) / (SlashLife - SlashSweep));
+            slash.transform.localScale = new Vector3(slashLength * (1f - (1f - grow) * (1f - grow)), slashLength * 0.55f * (0.35f + 0.65f * fade), 1f);
+            slash.color = new Color(1f, 1f, 0.9f, 0.9f * fade * sourceColor.a);
         }
 
         static float Range(System.Random random, float min, float max) => min + (max - min) * (float)random.NextDouble();

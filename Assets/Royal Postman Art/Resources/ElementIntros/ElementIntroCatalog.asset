@@ -23,6 +23,9 @@ MonoBehaviour:
     titleEn: Boxes!
     instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado das <hl>CAIXAS</hl> ou use especiais para quebr\xE1-las!"
     instructionEn: Make matches next to the <hl>BOXES</hl> or use specials to break them!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: foguete
     level: 2
     iconResource: Items/HORIZONTAL_STRIPED
@@ -33,6 +36,9 @@ MonoBehaviour:
     titleEn: Rocket!
     instructionPt: "Combine <hl>4 pe\xE7as em linha</hl> para criar um foguete. Ele limpa uma linha ou coluna inteira!"
     instructionEn: Match <hl>4 in a row</hl> to create a rocket. It clears a whole row or column!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: dinamite
     level: 3
     iconResource: Items/PACKAGE
@@ -43,16 +49,22 @@ MonoBehaviour:
     titleEn: Dynamite!
     instructionPt: "Combine pe\xE7as em <hl>T ou L</hl> para criar uma dinamite. Use-a para atingir v\xE1rias casas ao redor!"
     instructionEn: Match in a <hl>T or L shape</hl> to create dynamite. Use it to hit many cells around it!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: grama
     level: 4
     iconResource: Blocks/SugarSquare
-    iconOverride: {fileID: 0}
+    iconOverride: {fileID: 21300000, guid: fc6d6559bf6f7ef4a9d1d2634036777b, type: 3}
     nameSpritePt: {fileID: 21300000, guid: 81556faa9be821e459460b84d125eac6, type: 3}
     nameSpriteEn: {fileID: 21300000, guid: b507dc4518b947643a5055f0b56f4a26, type: 3}
     titlePt: Grama!
     titleEn: Grass!
     instructionPt: "Fa\xE7a combina\xE7\xF5es <hl>sobre a GRAMA</hl> ou use especiais para remov\xEA-la!"
     instructionEn: Make matches <hl>on the GRASS</hl> or use specials to remove it!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: helice
     level: 6
     iconResource: Items/MARMALADE
@@ -63,6 +75,9 @@ MonoBehaviour:
     titleEn: Propeller!
     instructionPt: "Combine <hl>4 pe\xE7as em um quadrado</hl> para criar uma h\xE9lice. Ela voa at\xE9 um alvo e tamb\xE9m pode levar outro especial!"
     instructionEn: Match <hl>4 in a square</hl> to create a propeller. It flies to a target and can carry another special!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: globo-de-luz
     level: 8
     iconResource: Items/MULTICOLOR
@@ -73,6 +88,9 @@ MonoBehaviour:
     titleEn: Light ball!
     instructionPt: "Combine <hl>5 pe\xE7as em linha</hl> para criar um globo. Combine-o com uma cor ou com outro especial!"
     instructionEn: Match <hl>5 in a row</hl> to create a light ball. Combine it with a color or another special!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: escaninho
     level: 11
     iconResource: Blocks/MailCubby
@@ -83,6 +101,9 @@ MonoBehaviour:
     titleEn: Mail cubby!
     instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado do <hl>ESCANINHO</hl> para abrir as portas. Continue acertando para entregar todas as cartas!"
     instructionEn: Make matches next to the <hl>CUBBY</hl> to open its doors. Keep hitting it to deliver all the letters!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: franqueadora
     level: 21
     iconResource: Blocks/FrankingMachine
@@ -93,6 +114,9 @@ MonoBehaviour:
     titleEn: Franking machine!
     instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado da <hl>M\xC1QUINA</hl> ou use especiais para produzir as cartas da meta!"
     instructionEn: Make matches next to the <hl>MACHINE</hl> or use specials to produce the goal letters!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: gelo
     level: 31
     iconResource: Blocks/IceBlock
@@ -103,6 +127,9 @@ MonoBehaviour:
     titleEn: Ice!
     instructionPt: "Fa\xE7a uma combina\xE7\xE3o com a pe\xE7a <hl>CONGELADA</hl> ou acerte-a com um especial para quebrar o gelo!"
     instructionEn: Match the <hl>FROZEN</hl> piece or hit it with a special to break the ice!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: gelo-duplo
     level: 36
     iconResource: Blocks/IceBlock
@@ -113,6 +140,9 @@ MonoBehaviour:
     titleEn: Double ice!
     instructionPt: "Este gelo tem <hl>DUAS CAMADAS</hl>. Acerte duas vezes para liberar a pe\xE7a!"
     instructionEn: This ice has <hl>TWO LAYERS</hl>. Hit it twice to free the piece!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: ovos-magicos
     level: 46
     iconResource: Items/FLYING_LETTER
@@ -123,6 +153,9 @@ MonoBehaviour:
     titleEn: Magic eggs!
     instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado dos <hl>OVOS</hl> ou use especiais para quebr\xE1-los!"
     instructionEn: Make matches next to the <hl>EGGS</hl> or use specials to crack them!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: pocoes
     level: 61
     iconResource: Blocks/RoutePotions
@@ -133,6 +166,9 @@ MonoBehaviour:
     titleEn: Potions!
     instructionPt: Combine ao lado de cada frasco usando a <hl>COR DELE</hl>, ou acerte-o com um especial. Esvazie os quatro frascos!
     instructionEn: Match next to each flask using <hl>ITS COLOR</hl>, or hit it with a special. Empty all four flasks!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: bolsa-do-carteiro
     level: 76
     iconResource: Blocks/BagOpenings
@@ -143,6 +179,9 @@ MonoBehaviour:
     titleEn: Postman's bag!
     instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado da <hl>BOLSA</hl> ou use especiais. Ela fica no lugar e entrega os pergaminhos da meta!"
     instructionEn: Make matches next to the <hl>BAG</hl> or use specials. It stays in place and delivers the goal scrolls!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: pedra-runica
     level: 91
     iconResource: Blocks/EnchantedStone
@@ -153,6 +192,9 @@ MonoBehaviour:
     titleEn: Runic stone!
     instructionPt: "As <hl>PEDRAS R\xDANICAS</hl> resistem \xE0s combina\xE7\xF5es comuns. Use especiais ou combine power-ups para quebr\xE1-las!"
     instructionEn: <hl>RUNIC STONES</hl> resist normal matches. Use specials or combine power-ups to break them!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: tinteiro
     level: 106
     iconResource: Blocks/Inkwell
@@ -163,6 +205,9 @@ MonoBehaviour:
     titleEn: Inkwell!
     instructionPt: "Acerte o <hl>TINTEIRO</hl> com combina\xE7\xF5es ao lado ou especiais. Ele espalha tinta e quebra depois de cinco acertos!"
     instructionEn: Hit the <hl>INKWELL</hl> with nearby matches or specials. It spills ink and breaks after five hits!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: cofre
     level: 121
     iconResource: Blocks/Safe
@@ -171,8 +216,11 @@ MonoBehaviour:
     nameSpriteEn: {fileID: 21300000, guid: 57939c7b73a3f054fa493412351a0aef, type: 3}
     titlePt: Cofre!
     titleEn: Safe!
-    instructionPt: "O <hl>COFRE</hl> ocupa quatro casas e s\xF3 recebe dano de especiais. Acerte cinco vezes para abri-lo!"
-    instructionEn: The <hl>SAFE</hl> takes four cells and only takes damage from specials. Hit it five times to open it!
+    instructionPt: "O <hl>COFRE</hl> ocupa quatro casas e s\xF3 recebe dano de especiais. Acerte seis vezes para abri-lo!"
+    instructionEn: The <hl>SAFE</hl> takes four cells and only takes damage from specials. Hit it six times to open it!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: sinalizador
     level: 136
     iconResource: Blocks/SortingSignals
@@ -183,6 +231,9 @@ MonoBehaviour:
     titleEn: Signal!
     instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado com a <hl>COR ACESA</hl>, ou use especiais. A cor muda a cada jogada. Tr\xEAs acertos o removem!"
     instructionEn: Make matches next to it with the <hl>LIT COLOR</hl>, or use specials. The color changes every move. Three hits remove it!
+    hintKind: 0
+    hintPt: 
+    hintEn: 
   - id: fita-postal
     level: 151
     iconResource: Blocks/PostalTape
@@ -193,3 +244,6 @@ MonoBehaviour:
     titleEn: Postal tape!
     instructionPt: "A <hl>FITA</hl> prende a pe\xE7a. Fa\xE7a uma combina\xE7\xE3o nela ou ao lado, ou use um especial para descol\xE1-la. Ela n\xE3o \xE9 uma meta!"
     instructionEn: The <hl>TAPE</hl> holds a piece. Match on it or next to it, or use a special to peel it off. It is not a goal!
+    hintKind: 0
+    hintPt: 
+    hintEn: 

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0de3b632f6c61f4e8f0fa040a936f9f, type: 3}
+  m_Name: MossOverlay
+  m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Effects.ConnectedOverlayData
+  texture: {fileID: 2800000, guid: 2775f8d96e2b19e48991b699cf99b8fc, type: 3}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  cellsPerTile: 2
+  inset: 0.03
+  cornerRadius: 0.24
+  wobble: 0.025
+  wobbleScale: 3
+  rimColor: {r: 0.62, g: 0.78, b: 0.5, a: 1}
+  rimWidth: 0.14
+  sortingLayer: Default
+  sortingOrder: 8
+  growSeconds: 0.3
+  dissolveSeconds: 0.22
+  debris:
+  - {fileID: 21300000, guid: 15ef955282d11614aaee6ea1e70b1ebc, type: 3}
+  - {fileID: 21300000, guid: 5c1b348d5a663f14aa2d8b3d8c254259, type: 3}
+  - {fileID: 21300000, guid: 70e965eefb0f0a946aab9fe2dcabf1f5, type: 3}
+  debrisMin: 5
+  debrisMax: 8
+  debrisSeconds: 0.35
+  debrisSize: 0.34

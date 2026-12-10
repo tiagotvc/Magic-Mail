@@ -113,6 +113,7 @@ namespace RoyalAves.Effects
             if (flame == null) flame = bomb.gameObject.AddComponent<TntFuseFlame>();
             flame.bomb = bomb;
             flame.seed = UnityEngine.Random.value * 10f;
+            BombClock.Attach(bomb);      // ponteiro e miolo do relógio
         }
 
         SpriteRenderer Layer(string name, Sprite sprite, float depth, bool additive = true)
@@ -188,7 +189,7 @@ namespace RoyalAves.Effects
 
             // ponta do pavio no espaço do desenho (acompanha escala, giro e esmagamento da peça)
             var sprite = view.sprite;
-            var tip = (Vector2.Scale(s.tip, sprite.rect.size) - sprite.pivot) / sprite.pixelsPerUnit;
+            var tip = (Vector2.Scale(TntBox.FuseTip, sprite.rect.size) - sprite.pivot) / sprite.pixelsPerUnit;
             root.localPosition = new Vector3(tip.x, tip.y, -0.001f);
             var height = sprite.rect.height / sprite.pixelsPerUnit * s.size;
             var order = view.sortingOrder + 1;
@@ -209,7 +210,7 @@ namespace RoyalAves.Effects
                 var size = height * scale * s.flameScale;
                 Use(sr, Tear);
                 sr.transform.localScale = new Vector3(size * widthScale * (1.05f - 0.1f * stretch), size * stretch, 1f);
-                sr.transform.localRotation = Quaternion.Euler(0f, 0f, s.lean + s.sway * Mathf.Sin(t * speed + phase) * (0.6f + 0.4f * Mathf.Sin(t * 2.3f + phase)));
+                sr.transform.localRotation = Quaternion.Euler(0f, 0f, TntBox.FuseLean + s.sway * Mathf.Sin(t * speed + phase) * (0.6f + 0.4f * Mathf.Sin(t * 2.3f + phase)));
                 sr.color = new Color(color.r, color.g, color.b, Mathf.Clamp01(alpha * s.alpha));
                 sr.sortingLayerID = view.sortingLayerID; sr.sortingOrder = order;
                 sr.maskInteraction = view.maskInteraction;
@@ -253,7 +254,7 @@ namespace RoyalAves.Effects
                 var at = (clock + life * Hash(i, 2)) / life;
                 var u = Mathf.Repeat(at, 1f);
                 var cycle = (int)Mathf.Floor(at);
-                var angle = s.lean + (Hash(i, cycle * 3 + 4) - 0.5f) * s.sparkFan;      // 0 = para cima
+                var angle = TntBox.FuseLean + (Hash(i, cycle * 3 + 4) - 0.5f) * s.sparkFan;      // 0 = para cima
                 var radians = angle * Mathf.Deg2Rad;
                 var direction = new Vector3(-Mathf.Sin(radians), Mathf.Cos(radians), 0f);
                 var reach = height * s.emberRise * (0.45f + 0.55f * Hash(i, cycle * 5 + 6));

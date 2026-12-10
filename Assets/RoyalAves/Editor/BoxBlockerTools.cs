@@ -15,14 +15,16 @@ namespace RoyalAves.EditorTools
     public static class BoxBlockerTools
     {
         const string PrefabPath = "Assets/SweetSugar/Resources/Blocks/SolidBlock.prefab";
-        const string ArtRoot = "Assets/RoyalAves/Art/Obstacles/Box/States/";
+        const string ArtRoot = "Assets/RoyalAves/Art/Obstacles/CrateV2/";
+        // Caixote novo, do mais fraco ao mais forte: inteiro, uma tábua, duas tábuas, tábuas presas com ferro.
+        static readonly string[] States = { "caixote_2_inteiro", "caixote_3_uma_tabua", "caixote_4_duas_tabuas", "caixote_5_ferro" };
         const string RequestPath = "Logs/box-upgrade.request", ResultPath = "Logs/box-upgrade.result";
         // A caixa antiga ocupava 1,853 unidades de largura na casa; a nova tem 492 px de desenho numa tela de 544 px
         // (a sobra em volta é o brilho suave da borda).
-        const float PixelsPerUnit = 492f / 1.853f;
+        const float PixelsPerUnit = 546f / 1.853f; // o desenho novo ocupa a imagem inteira (546 px), sem sobra em volta
         /// Quanto da casa a imagem da caixa ocupa no jogo: 512 px na escala acima, vezes a escala da casa (0,42), sobre a
         /// largura da casa (0,82). O desenho em si (492 px) fica com 95% da casa; a imagem inteira (544 px), com 105%.
-        public const float CellFill = 544f / PixelsPerUnit * 0.42f / 0.82f;
+        public const float CellFill = 546f / PixelsPerUnit * 0.42f / 0.82f;
         static double nextPoll;
 
         [InitializeOnLoadMethod]
@@ -46,7 +48,7 @@ namespace RoyalAves.EditorTools
             }
         }
 
-        static string StatePath(int state) => ArtRoot + $"box_state_{state}.png";
+        static string StatePath(int state) => ArtRoot + States[state - 1] + ".png";
 
         [MenuItem("Royal Aves/Elementos/Caixa/Aplicar arte nova")]
         public static void Apply()
@@ -120,11 +122,11 @@ namespace RoyalAves.EditorTools
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
 
-            ParcelStackTools.UpdateTargetArt(art);       // ícone do objetivo (a base) e as referências de todas as fases
+            ParcelStackTools.UpdateTargetArt(art);     // ícone do objetivo (a base) e as referências de todas as fases
             AssetDatabase.SaveAssets();
             Directory.CreateDirectory("Logs");
             File.WriteAllText(ResultPath, $"OK: caixa com {ParcelStackLayer.MaxLayers} camadas aplicada; {added} camada(s) nova(s) e {removed} removida(s) no prefab; objetivos atualizados.");
-            Debug.Log("[Correio Mágico] Caixa nova aplicada: base, uma tábua e duas tábuas (3 batidas).");
+            Debug.Log("[Correio Mágico] Caixote novo aplicado: inteiro, uma tábua, duas tábuas e ferro (4 batidas).");
         }
     }
 }

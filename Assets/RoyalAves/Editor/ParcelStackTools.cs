@@ -280,21 +280,21 @@ namespace RoyalAves.EditorTools
             return paths.Select(path => AssetDatabase.LoadAssetAtPath<Sprite>(path)).ToArray();
         }
 
-        static SpriteList StateSprites(Sprite[] art)
+        static SpriteList StateSprites(Sprite[] art, int icon = 0)
         {
             var list = new SpriteList();
             for (int i = 0; i < art.Length; i++)
-                list.Add(new SpriteObject { icon = art[i], uiSprite = i == 0 });
+                list.Add(new SpriteObject { icon = art[i], uiSprite = i == icon });
             return list;
         }
 
-        internal static void UpdateTargetArt(Sprite[] art)
+        internal static void UpdateTargetArt(Sprite[] art, int icon = 0)
         {
             var config = Resources.Load<TargetEditorScriptable>("Levels/TargetEditorScriptable");
             int type = config.targets.FindIndex(target => target.name == "SolidBlock");
             if (type < 0) throw new InvalidOperationException("Objetivo SolidBlock não encontrado.");
             config.targets[type].defaultSprites = new SprArrays();
-            config.targets[type].defaultSprites.Add(new SprArray { sprites = StateSprites(art) });
+            config.targets[type].defaultSprites.Add(new SprArray { sprites = StateSprites(art, icon) });
             EditorUtility.SetDirty(config);
             // Keep every existing obstacle objective synchronized with the new sprite references.
             foreach (var guid in AssetDatabase.FindAssets("t:TargetLevel", new[] { "Assets/SweetSugar/Resources/Levels/Targets", "Assets/RoyalAves/Laboratory" }))
@@ -305,7 +305,7 @@ namespace RoyalAves.EditorTools
                 foreach (var target in targetLevel.targets)
                 {
                     if (target.targetType.type != type) continue;
-                    target.sprites = StateSprites(art);
+                    target.sprites = StateSprites(art, icon);
                     changed = true;
                 }
                 if (changed) EditorUtility.SetDirty(targetLevel);

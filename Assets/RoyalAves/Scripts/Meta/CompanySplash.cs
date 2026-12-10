@@ -6,6 +6,7 @@
 // aviso de privacidade do primeiro acesso.
 // A arte é carregada por nome: Resources/Brand/company-screen.
 using System.Collections;
+using SweetSugar.Scripts;
 using SweetSugar.Scripts.MapScripts.StaticMap.Editor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -68,6 +69,8 @@ namespace RoyalAves.Meta
             var group = GetComponent<CanvasGroup>();
             if (!hasArt) SetVisible(group, 0f);
             HidePlayButtons();
+            // a música de título do motor não toca mais: a trilha do jogo começa na tela de carregamento
+            if (MusicBase.Instance != null) MusicBase.Instance.GetComponent<AudioSource>().Stop();
             // o primeiro quadro costuma ser longo (carregamento); o tempo só conta a partir dele
             yield return null;
             if (hasArt) yield return new WaitForSecondsRealtime(HoldSeconds);

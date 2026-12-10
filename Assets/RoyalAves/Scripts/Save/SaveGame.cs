@@ -35,6 +35,7 @@ namespace RoyalAves.Save
             "royal-aves-meta-v1",     // MetaProgress: áreas, tarefas, baú, histórico de fases
             "magic-mail-pets-v1",     // PetsProgress
             "magic-mail-events-v1",   // PostalEvents
+            "royal-magic-rpg-v1",     // RpgInventory: mochila e equipamento
         };
 
         // ---- Fica só no aparelho (NÃO vai para a nuvem), de propósito ----
@@ -147,6 +148,7 @@ namespace RoyalAves.Save
             RoyalAves.Guilds.GuildService.InvalidateCache();
             RoyalAves.Meta.PetsProgress.InvalidateCache();
             RoyalAves.Meta.PostalEvents.InvalidateCache();
+            RoyalAves.Rpg.RpgInventory.InvalidateCache();
         }
 
         // ---------------------------------------------------------------------------------------------

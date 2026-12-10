@@ -61,6 +61,10 @@ namespace RoyalAves.Meta
         {
             var manager=LevelManager.THIS;if(manager==null||manager.levelData==null||manager.field==null)return;
             var level=manager.levelData.levelNum;
+#if UNITY_EDITOR
+            // fase de teste do editor de fases: sem aviso de elemento novo
+            if(RoyalAves.Gameplay.Playground.IsActive&&RoyalAves.Gameplay.Playground.IsTestLevel)return;
+#endif
             if(ElementIntroCatalog.Instance!=null)
             {
                 var intro=ElementIntroCatalog.FindByLevel(level);if(intro==null)return;

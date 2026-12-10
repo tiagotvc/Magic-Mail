@@ -104,11 +104,23 @@ namespace RoyalAves.EditorTools
         public const float SeekerCanvasUnits = 512f / 217.3f;
         public const string BoxStatesFolder ="Assets/RoyalAves/Art/Obstacles/Box/States/";
         const float BoxCanvasUnits = 724f / 355.13513f;
+        // Caixote novo (5 estados): o desenho ocupa a imagem inteira, com a largura que o desenho da caixa antiga tinha (1,853 unidade).
+        public const string CrateV2Folder = "Assets/RoyalAves/Art/Obstacles/CrateV2/";
+        public const float CrateV2CanvasUnits = 1.853f;
         public const string GrassFloorAsset = "Assets/RoyalAves/Art/Obstacles/grass.png";
         public const string GrassSparseAsset = "Assets/RoyalAves/Art/Obstacles/grass-sparse.png";
         public const float FloorCanvasUnits = 1.95f;
-        // Rounded leaf edges overlap adjacent cells to cover the board's grid strokes.
-        public const float GrassEdgeOverlap = 1.08f;
+        // Grama modular: as pontas das folhas passam uns 12% da casa (o miolo cheio é que tem o tamanho da casa),
+        // para as casas vizinhas se sobreporem sem fresta.
+        public const float GrassCanvasUnits = FloorCanvasUnits / 0.88f;
+        // Grama nova é seamless (imagem quadrada cheia): cada casa mostra a imagem exatamente do tamanho da casa,
+        // sem a sobra de 8% que as folhas arredondadas antigas usavam para cobrir as linhas do tabuleiro.
+        public const float GrassEdgeOverlap = 1f;
+        // Ícone da grama na barra de objetivos e na tela de novo item (as duas imagens do tabuleiro não têm contorno).
+        public const string GrassObjectiveAsset = "Assets/RoyalAves/Art/Obstacles/grass-objective.png";
+        // Folhagem (cobre a peça): imagem seamless do tamanho exato da casa, como a grama.
+        public const string FoliageAsset = "Assets/RoyalAves/Art/Obstacles/Foliage/foliage.png";
+        public const string FoliageObjectiveAsset = "Assets/RoyalAves/Art/Obstacles/Foliage/foliage-objective.png";
         // The board cell is 0.82 units and its square scales children by 0.42.
         // A 1.9-unit canvas therefore stays inside the cell even at full opaque coverage.
         public const float ParcelCanvasUnits = 1.9f;
@@ -162,7 +174,7 @@ namespace RoyalAves.EditorTools
             => ConfigureCellSprite(importer, ParcelPixelsPerUnit(importer.assetPath));
 
         public static void ConfigureGrassFloor(TextureImporter importer)
-            => ConfigureCellSprite(importer, CanvasPixelsPerUnit(importer.assetPath, FloorCanvasUnits));
+            => ConfigureCellSprite(importer, CanvasPixelsPerUnit(importer.assetPath, importer.assetPath == FoliageAsset ? FloorCanvasUnits : GrassCanvasUnits));
 
         static void ConfigureCellSprite(TextureImporter importer, float pixelsPerUnit)
         {
@@ -190,7 +202,8 @@ namespace RoyalAves.EditorTools
                 ? CanvasPixelsPerUnit(path, 1f / .45f) :
             path.StartsWith("Assets/RoyalAves/Art/Obstacles/FrankingMachine/") ? 660f :
             path.StartsWith("Assets/RoyalAves/Art/Obstacles/MailCubby/") ? (Path.GetFileName(path).StartsWith("CM_escaninho_carta") ? 2050f : 660f) :
-            path == GrassFloorAsset || path == GrassSparseAsset ? CanvasPixelsPerUnit(path, FloorCanvasUnits) :
+            path == GrassFloorAsset || path == GrassSparseAsset ? CanvasPixelsPerUnit(path, GrassCanvasUnits) :
+            path == FoliageAsset ? CanvasPixelsPerUnit(path, FloorCanvasUnits) :
             path.StartsWith(ParcelStackFolder) ? ParcelPixelsPerUnit(path) :
             // Tamanhos presos ao tamanho da imagem (CanvasPixelsPerUnit): trocar a arte por uma versão maior não muda o
             // tamanho no tabuleiro.
@@ -201,6 +214,7 @@ namespace RoyalAves.EditorTools
             path == XIconAsset ? CanvasPixelsPerUnit(path, XCanvasUnits) :
             // Caixas (SolidBlock): os três estados no tamanho da arte antiga (2,04 unidades por quadro).
             path.StartsWith(BoxStatesFolder) ? CanvasPixelsPerUnit(path, BoxCanvasUnits) :
+            path.StartsWith(CrateV2Folder) ? CanvasPixelsPerUnit(path, CrateV2CanvasUnits) :
             // Seeker com hélice (render 3D de 512 px): o maior lado do desenho com ~1,85 unidade, como o escaravelho.
             path == SeekerIconAsset && RoyalAves.Effects.SeekerHeli.Enabled ? CanvasPixelsPerUnit(path, SeekerCanvasUnits) :
             path == StarAsset ? CanvasPixelsPerUnit(path, StarCanvasUnits) :
@@ -255,6 +269,19 @@ namespace RoyalAves.EditorTools
             if (assetPath.StartsWith("Assets/RoyalAves/Art/MapKitV2/") ||
                 assetPath.StartsWith("Assets/RoyalAves/Art/MapKitV3/")) return;
             var importer = (TextureImporter)assetImporter;
+            if (assetPath.StartsWith("Assets/Royal Postman Art/Resources/Boosters/TntClock/"))
+            {
+                // Ponteiro e miolo do relógio da bomba (BombClock): lidos como textura e recortados em código, então
+                // o tamanho não pode ser arredondado para potência de 2 (deformaria o ponteiro).
+                importer.textureType = TextureImporterType.Default;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                return;
+            }
             if (assetPath.StartsWith("Assets/RoyalAves/Art/Obstacles/RouteCentral/"))
             {
                 ConfigureCellSprite(importer, CanvasPixelsPerUnit(assetPath, 4f));
@@ -294,7 +321,7 @@ namespace RoyalAves.EditorTools
                 }
                 return;
             }
-            if (assetPath == GrassFloorAsset || assetPath == GrassSparseAsset)
+            if (assetPath == GrassFloorAsset || assetPath == GrassSparseAsset || assetPath == FoliageAsset)
             {
                 ConfigureGrassFloor(importer);
                 return;

@@ -345,8 +345,20 @@ namespace RoyalAves.EditorTools
         static SpriteList StateSprites(Sprite[] sprites)
         {
             var list = new SpriteList();
-            for (int i = 0; i < sprites.Length; i++) list.Add(new SpriteObject { icon = sprites[i], uiSprite = i == 1 });
+            // As imagens do tabuleiro continuam na lista (é por elas que o objetivo reconhece a casa de grama);
+            // o ícone mostrado ao jogador é a imagem de objetivo, com contorno.
+            var objective = AssetDatabase.LoadAssetAtPath<Sprite>(RoyalAvesAssetImporter.GrassObjectiveAsset);
+            for (int i = 0; i < sprites.Length; i++) list.Add(new SpriteObject { icon = sprites[i], uiSprite = objective == null && i == 1 });
+            if (objective != null) list.Add(new SpriteObject { icon = objective, uiSprite = true });
             return list;
+        }
+
+        // Troca de arte sem entrar em Play nem ligar o laboratório: reimporta as imagens, regrava o prefab e os objetivos.
+        [MenuItem(Menu + "Aplicar arte nova (prefab e objetivos)")]
+        public static void ApplyArt()
+        {
+            if (EditorApplication.isPlaying) throw new InvalidOperationException("Saia do Play para aplicar a arte da grama.");
+            ApplyGameAssets();
         }
 
         [MenuItem(Menu + "Aplicar na tela de jogo")]

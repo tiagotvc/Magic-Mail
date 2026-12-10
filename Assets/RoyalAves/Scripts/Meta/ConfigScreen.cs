@@ -46,7 +46,6 @@ namespace RoyalAves.Meta
         public static event Action PrivacyPreferencesRequested;
 
         static AudioClip clickClip;
-        AudioSource source;
 
         GameObject languageModal, termsModal;
         Image portugueseImage, englishImage;
@@ -112,15 +111,12 @@ namespace RoyalAves.Meta
             }
             existing.SetAsLastSibling();
             existing.gameObject.SetActive(true);
+            SoundBase.PlayModalOpen();          // abre com a página virando, como as outras janelas
             return true;
         }
 
         void Awake()
         {
-            source = gameObject.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.spatialBlend = 0f;
-
             languageModal = Child("LanguageModal")?.gameObject;
             termsModal = Child("TermsModal")?.gameObject;
             portugueseImage = Child("LanguageModal/Portuguese")?.GetComponent<Image>();
@@ -370,9 +366,10 @@ namespace RoyalAves.Meta
 
         void PlayClick()
         {
-            if (source == null || !SettingsScreen.IsOn(SettingsScreen.SoundKey)) return;
+            // Toca pela SoundBase, que continua viva: o botão de fechar desliga a tela no mesmo instante.
+            if (SoundBase.Instance == null || !SettingsScreen.IsOn(SettingsScreen.SoundKey)) return;
             if (clickClip == null) clickClip = MakeClickClip();
-            source.PlayOneShot(clickClip, 0.8f);
+            SoundBase.Instance.PlayOneShot(clickClip);
         }
 
         // Um "toc" curto e macio: seno que desce de tom com decaimento rápido e um pouquinho de ruído no ataque.

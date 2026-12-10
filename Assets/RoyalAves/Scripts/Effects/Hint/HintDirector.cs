@@ -326,8 +326,9 @@ namespace RoyalAves.Effects
                     }
                 if (first != null)
                 {
-                    list.RemoveAll(c => c.key == first.key);
-                    list.Insert(0, first);
+                    // A jogada do AI.cs só entra quando o localizador daqui não achou nenhuma (bônus, tutorial): às vezes
+                    // ela vem com a peça ou a direção trocada e a dica apontava um movimento que não forma nada.
+                    if (list.Count == 0) list.Add(first);
                     first = null;
                 }
                 if (maxHintsPerRound > 0 && list.Count > maxHintsPerRound) list.RemoveRange(maxHintsPerRound, list.Count - maxHintsPerRound);

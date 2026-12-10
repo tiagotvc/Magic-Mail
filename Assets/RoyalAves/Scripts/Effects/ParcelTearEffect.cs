@@ -70,7 +70,8 @@ namespace RoyalAves.Effects
                 {
                     burstStarted = true;
                     transform.localRotation = restRotation;
-                    if(BoxBreakEffect.Handles(visual))BoxBreakEffect.Burst(visual);
+                    // Caixa de madeira: quebra em cacos da própria arte (antes eram lascas genéricas, BoxBreakEffect.Burst).
+                    if(BoxBreakEffect.Handles(visual))SpriteShatterEffect.Play(visual);
                     else if(soft3D)Soft3DElementEffect.Burst(visual,new Color(.77f,.43f,.16f));
                     else if (cabinet) FallingBoardDebris.ShatterCabinet(visual);
                     else FallingBoardDebris.ShatterWood(visual, 1);
