@@ -24,6 +24,7 @@ namespace RoyalAves.Meta
         }
 
         [SerializeField] private Offer[] offers = new Offer[0];
+        [SerializeField] private RectTransform header;
         [SerializeField] private ScrollRect scroll;
 
         [Header("Textos")]
@@ -57,6 +58,19 @@ namespace RoyalAves.Meta
         {
             if (unavailable != null) unavailable.alpha = Mathf.Clamp01((hideNoticeAt - Time.unscaledTime) / 0.3f);
             if (Time.unscaledTime >= refreshAt) Refresh();
+        }
+
+        void LateUpdate()
+        {
+            if (header == null || scroll == null || scroll.viewport == null) return;
+
+            var viewport = scroll.viewport;
+            var parent = (RectTransform)viewport.parent;
+            var headerBottom = parent.InverseTransformPoint(header.TransformPoint(new Vector3(0f, header.rect.yMin))).y;
+            var offset = viewport.offsetMax;
+            var topAnchor = Mathf.Lerp(parent.rect.yMin, parent.rect.yMax, viewport.anchorMax.y);
+            if (!Mathf.Approximately(offset.y, headerBottom - topAnchor))
+                viewport.offsetMax = new Vector2(offset.x, headerBottom - topAnchor);
         }
 
         void Refresh()

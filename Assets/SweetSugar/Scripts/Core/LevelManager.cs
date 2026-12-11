@@ -1324,7 +1324,6 @@ namespace SweetSugar.Scripts.Core
                     {
                         lastTouchedItem.dragThis = true;
                         lastTouchedItem.deltaPos = Vector3.zero;
-                        lastTouchedItem.swapTried = false;
                     }
                 }
             }
@@ -1338,35 +1337,34 @@ namespace SweetSugar.Scripts.Core
                 return;
             if (lastTouchedItem != null)
             {
-                // A tap: released without dragging the piece past the slack towards a neighbour.
-                var tapped = lastTouchedItem.switchDirection == Vector3.zero && InputHandler.Instance != null &&
-                             InputHandler.Instance.GetDragFromDown().magnitude < squareWidth * Item.DragSlack;
+                // A tap: released on the same piece without dragging it towards a neighbour.
+                var tapped = lastTouchedItem.switchDirection == Vector3.zero && ItemAt(pos) == lastTouchedItem;
                 lastTouchedItem.dragThis = false;
                 lastTouchedItem.switchDirection = Vector3.zero;
-                lastTouchedItem.swapTried = false;
-                // Antes isto exigia LobbyController.Instance, para valer só na campanha. O lobby da cena hoje está
-                // desligado (a home é outra tela), então o Instance é sempre nulo e o toque nunca disparava.
-                // Quem garante que é uma partida de verdade são as checagens de ActivateTappedBonus.
 #if UNITY_EDITOR
                 // [ToqueBooster] diagnóstico: por que um toque num power-up não disparou.
                 if (Item.IsPlayerPowerUpType(lastTouchedItem.currentType))
-                    Debug.Log($"[ToqueBooster] {lastTouchedItem.currentType} tocado={tapped} direcao={lastTouchedItem.switchDirection} arraste={(InputHandler.Instance != null ? InputHandler.Instance.GetDragFromDown().magnitude : 0f)} folga={squareWidth * Item.DragSlack} lobby={LobbyController.Instance != null} travado={lastTouchedItem.square != null && lastTouchedItem.square.IsItemLocked} DragBlocked={DragBlocked} procurando={findMatchesStarted} caindo={lastTouchedItem.falling} destruindo={lastTouchedItem.destroying}");
+                    Debug.Log($"[ToqueBooster] {lastTouchedItem.currentType} tocado={tapped} direcao={lastTouchedItem.switchDirection} sobOToque={(ItemAt(pos) != null ? ItemAt(pos).currentType.ToString() : "nada")} lobby={LobbyController.Instance != null} travado={lastTouchedItem.square != null && lastTouchedItem.square.IsItemLocked} DragBlocked={DragBlocked} procurando={findMatchesStarted} caindo={lastTouchedItem.falling} destruindo={lastTouchedItem.destroying}");
 #endif
+                // Antes exigia o LobbyController na cena; a fase hoje abre sem ele, então o toque nunca disparava.
                 if (tapped)
                     ActivateTappedBonus(lastTouchedItem);
             }
+        }
+
+        static Item ItemAt(Vector2 pos)
+        {
+            var hit = Physics2D.OverlapPoint(pos, 1 << LayerMask.NameToLayer("Item"));
+            return hit != null ? hit.GetComponent<Item>() : null;
         }
 
         // Correio Mágico: tapping a bonus piece fires it, as in the web prototype, and costs one move.
         void ActivateTappedBonus(Item item)
         {
             var type = item.currentType;
-            // Playing e Tutorial, como no resto do input: a fase começa em Tutorial e só vira Playing depois da
-            // primeira jogada, então exigir Playing aqui matava o toque justamente no começo da fase.
-            if (!Item.IsPlayerPowerUpType(type) || item.square == null || item.square.IsItemLocked ||
-                (gameStatus != GameState.Playing && gameStatus != GameState.Tutorial) ||
-                DragBlocked || findMatchesStarted ||
-                item.destroying || item.falling || !item.gameObject.activeSelf)
+            var isBonus = type == ItemsTypes.HORIZONTAL_STRIPED || type == ItemsTypes.VERTICAL_STRIPED || type == ItemsTypes.CROSS_X ||
+                          type == ItemsTypes.PACKAGE || type == ItemsTypes.MULTICOLOR || type == ItemsTypes.MARMALADE;
+            if (!isBonus || item.square == null || item.square.IsItemLocked || gameStatus != GameState.Playing || DragBlocked || findMatchesStarted || item.destroying || item.falling)
                 return;
             if (levelData.limitType == LIMIT.MOVES)
                 levelData.limit--;
@@ -1385,18 +1383,7 @@ namespace SweetSugar.Scripts.Core
                     return;
                 }
             }
-            // Mesma rota do power-up ativado na troca: limpa needFall/dontDestroyOnThisMove e marca playerActivated.
-            // Com DestroyItem puro, um power-up recém-nascido (dontDestroyOnThisMove) não explodia, a jogada já tinha
-            // sido cobrada e o tabuleiro ficava preso em DragBlocked: o jogo travava.
-            item.ActivateFromSwap();
-            // Rede de segurança: se nada começou a explodir, destrava o tabuleiro e devolve a jogada,
-            // em vez de deixar o jogador parado e sem o movimento.
-            if (!item.destroying)
-            {
-                if (levelData.limitType == LIMIT.MOVES)
-                    levelData.limit++;
-                StartCoroutine(FindMatchDelay());
-            }
+            item.DestroyItem(true);
         }
 
 #if UNITY_EDITOR

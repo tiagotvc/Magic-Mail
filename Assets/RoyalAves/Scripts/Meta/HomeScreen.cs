@@ -294,12 +294,8 @@ namespace RoyalAves.Meta
         {
             AutoWire();
             var avatar = content != null ? content.transform.Find("TopHud/Avatar")?.GetComponent<Image>() : null;
-            if (avatar != null)
-            {
-                var art = Resources.Load<AvatarProfileArt>("UI/AvatarProfileArt");
-                if (art != null)
-                    avatarProfile = new AvatarProfileScreen(content, avatar, art, levelText != null ? levelText.font : null);
-            }
+            avatarProfile = content != null ? content.GetComponentInChildren<AvatarProfileScreen>(true) : null;
+            if (avatar != null && avatarProfile != null) avatarProfile.Bind(avatar);
             iconHome = new Vector2[tabs.Length];
             iconScale = new Vector3[tabs.Length];
             for (var i = 0; i < tabs.Length; i++)
