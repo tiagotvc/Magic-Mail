@@ -233,3 +233,43 @@ Os bloqueadores são separados por tipo (janela **Royal Magic > Blockers**, uma 
 - Script `Assets/RoyalAves/Scripts/Gameplay/FoliageLayer.cs`, tipo 22 (prefab `Assets/RoyalAves/Resources/Blocks/22.prefab`); arte `Assets/RoyalAves/Art/Obstacles/Foliage/foliage.png`; sons `foliage_rustle` e `foliage_break`; pedacinhos em `Scripts/Effects/BlockerBits.cs`.
 - Ferramentas: `Royal Aves/Elementos/Folhagem/Preparar folhagem` e `Jogar fase de teste`; preview na aba Upper Layer da janela Blockers.
 - Pendente: objetivo de fase "remover a folhagem" não está registrado na lista de objetivos.
+
+## Colmeia (Generator, primeiro gerador) — 10/12/2026
+
+- Tipo provisório `(SquareTypes)27` (`Resources/Blocks/27.prefab`, `HiveLayer.cs`, `Editor/HiveTools.cs`, menu `Royal Aves/Elementos/Colmeia/...`). 1 casa, não sai do tabuleiro; cada golpe (match ao lado ou power-up) solta uma abelha que voa até o objetivo.
+- Abelha (`Effects/HiveBee.cs`): corpo e duas asas em artes separadas, montadas como a arte de referência (asa de trás atrás da cabeça; asa da frente POR CIMA das listras). Batida a 10 Hz em volta da raiz. No ícone do objetivo as asas ficam paradas (pedido do usuário). Voo em `HiveLayer.Flight` (recua, faz a volta e arranca, com rastro de brilhos). Medidas em `HiveBee.Rig`.
+- Toque: colmeia balança como gelatina, pinga mel e uma abelhinha dá voltas (passa por trás e pela frente) e entra.
+- Artes em `Art/Obstacles/Generator/Hive/`; sons `hive_bee/visit/arrive.wav`.
+- Objetivo: a abelha procura um contador de objetivo cujo ícone seja o sprite `bee-body`; ainda não há objetivo "abelha" cadastrado, então no jogo ela voa para o alto da tela. Preview em Royal Magic/Blockers > Generator.
+
+- Sombra leve (`Effects/SoftShadow.cs`, opacidade 0,22, mesmo desfoque/deslocamento da `PieceShadow`) no vaso, na colmeia, no bambu e na máquina; colmeia reduzida para 0,9 da casa (10/12/2026).
+
+## Caixote: quebra e sons novos — 10/12/2026
+
+- `Effects/WoodShards.cs`: a tábua pregada parte em duas e o caixote desmonta nas próprias madeiras (moldura e ripas), com farpas e serragem. Sons `crate_touch/plank/iron/break.wav` (substituem `madeira-quebrando` só no CrateV2). Preview em Royal Magic/Blockers > Layered > Caixote.
+
+## Armário de poções (bloqueador em camadas colorido) — 10/12/2026
+
+- `Scripts/Gameplay/PotionShelfLayer.cs`: 2x2, 3 camadas em pares (esquerda, direita, meio). Só combinação da cor ao lado ou power-up. Cor por poção (`slots`, 0..2 em cima, 3..5 embaixo); par de duas cores quebra só a poção da cor.
+- Um prefab por cor: `Resources/Blocks/28..32` (vermelha, amarela, verde, azul, roxa). Cor da peça: vermelha 3, amarela 2, verde 1, azul 4, roxa 0 (o sprite chamado "orange" é o caldeirão roxo). A azul precisa de fase com `colorLimit` 5.
+- Golpe: o motor pergunta por `SortingSignalCell` em `Square.DestroyBlock`; o prefab leva um desligado, que só repassa para o armário (não editar `Square.cs`). Não misturar com o objetivo `SortingSignals` na mesma fase: o contador contaria as casas do armário.
+- Efeito: `Effects/PotionShatter.cs`; sons `potion_break` e `potion_touch`; arte em `Art/Obstacles/Color/PotionShelf/` (a arco-íris é o ícone do objetivo).
+- Teste: `Royal Aves/Elementos/Armário de poções/Jogar fase de teste`; preview em `Royal Magic/Blockers` > Layered > Poções.
+- Falta: objetivo registrado; jogar em Play e ouvir os sons (não validado).
+
+## Caixote colorido — 10/12/2026
+
+- `Scripts/Gameplay/ColorCrateLayer.cs`: caixote nas cores das peças, só combinação da cor ao lado ou power-up. Até 4 camadas empilhando o mesmo bloco na casa (inteiro, uma tábua, duas, ferros). Prefabs `Resources/Blocks/33..37` (vermelho, amarelo, verde, azul, roxo).
+- Arte em `Art/Obstacles/Color/Crates/` (aprovada pelo usuário): recolorida do caixote V2, só a madeira. `crate-multi.png` é só ícone de objetivo (sem tábuas).
+- Golpe pelo mesmo repasse do armário (`SortingSignalCell` desligado -> `IColorHit`). Efeitos reaproveitam `WoodShards` (com tons por cor) e `BoxBreakEffect.Irons`.
+- No preview, o que voa até o objetivo é a cor que quebrou; o multicolorido fica no quadrinho (vale também para as poções).
+- Teste: `Royal Aves/Elementos/Caixote colorido/Jogar fase de teste`; preview em `Royal Magic/Blockers` > Layered > Caixote cor.
+- Falta: objetivo registrado na fase; validar em Play (não validado).
+
+## Portais — 10/12/2026
+
+- A lógica é a do motor (SweetSugar): a casa de entrada aponta a casa de saída (`isEnterTeleport`, `teleportCoordinatesLinked`, `...LinkedBack`); a saída não é entrada de peças.
+- `Scripts/Effects/PortalVisuals.cs` troca só o visual: portal roxo no pé da entrada, azul no alto da saída, miolo girando, faíscas e a peça sugada; som `portal_pass`. Os dois assentam na moldura dourada, com luz curta em cone aberta para fora que clareia a peça sem apagar (`Resources/Shaders/PortalLight.shader`, mistura screen). Arte do usuário em `Resources/Blockers/Portal/` (pequena, ~110x40 px).
+- Editor de fases (Royal Magic): pincel Portal (clique na entrada, depois na saída; clicar num portal remove).
+- Teste: `Royal Aves/Elementos/Portais/Jogar fase de teste`; preview em `Royal Magic/Blockers` > Special.
+- Não validado em Play.

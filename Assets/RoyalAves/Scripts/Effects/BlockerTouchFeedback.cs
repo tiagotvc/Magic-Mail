@@ -43,6 +43,9 @@ namespace RoyalAves.Effects
                     foreach (var child in candidate.GetComponentsInChildren<SpriteRenderer>())
                         if (child.enabled) { renderer = child; break; }
                 }
+                // o armário de poções desenha o bloco 2x2 inteiro num objeto à parte
+                var cabinet = renderer == null ? candidate.GetComponent<PotionShelfLayer>() : null;
+                if (cabinet != null) renderer = cabinet.View;
                 if (renderer == null) continue;
                 var bounds = renderer.bounds;
                 if (position.x < bounds.min.x || position.x > bounds.max.x || position.y < bounds.min.y || position.y > bounds.max.y) continue;
@@ -61,6 +64,15 @@ namespace RoyalAves.Effects
             // Vaso: balança no pé.
             var vase = top.GetComponent<VaseLayer>();
             if (vase != null) { vase.Touch(); return; }
+            // Colmeia: balança e uma abelhinha dá uma volta.
+            var hive = top.GetComponent<HiveLayer>();
+            if (hive != null) { hive.Touch(); return; }
+            // Armário de poções: elas balançam em fila.
+            var shelf = top.GetComponent<PotionShelfLayer>();
+            if (shelf != null) { shelf.Touch(); return; }
+            // Caixote colorido: treme e solta farpas da cor.
+            var colorCrate = top.GetComponent<ColorCrateLayer>();
+            if (colorCrate != null) { colorCrate.Touch(); return; }
             var parcel = top.GetComponent<ParcelStackLayer>();
             if (parcel != null)
             {
@@ -76,6 +88,7 @@ namespace RoyalAves.Effects
 
         static bool IsBlocker(SquareTypes type)
         {
+            if (PotionShelfLayer.Is(type) || ColorCrateLayer.Is(type)) return true;
             switch (type)
             {
                 case SquareTypes.SolidBlock:
@@ -86,6 +99,7 @@ namespace RoyalAves.Effects
                 case SquareTypes.BagOpenings:
                 case FoliageLayer.BlockType:
                 case VaseLayer.BlockType:
+                case HiveLayer.BlockType:
                 case SquareTypes.SortingSignals:
                     return true;
                 default:

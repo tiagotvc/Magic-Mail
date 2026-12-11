@@ -30,7 +30,7 @@ namespace RoyalAves.EditorTools
         const float CellPixels = 46f;
         const int MaxSize = 12;
 
-        internal enum Kind { Casa, Buraco, Borracha, Bloqueador, Peca, PowerUp, Aleatoria, SemPeca }
+        internal enum Kind { Casa, Buraco, Borracha, Bloqueador, Peca, PowerUp, Aleatoria, SemPeca, Portal }
 
         internal static readonly ItemsTypes[] PowerUps =
         {

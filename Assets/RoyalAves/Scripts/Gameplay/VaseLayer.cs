@@ -21,7 +21,9 @@ namespace RoyalAves.Gameplay
         /// Golpes para remover: o primeiro racha, o segundo quebra.
         public const int Hits = 2;
         /// Altura do vaso em relação à casa, e o quanto ele desce do centro (fração da casa).
-        public static float Fit = 0.98f, Drop = 0f;
+        public static float Fit = 0.84f, Drop = 0f;
+        /// Largura em relação à arte (1 = proporção original): um pouco mais largo, para encolher mais na altura que na largura.
+        public static float Wide = 1.09f;
         /// Golpe que racha: tempo do balanço (segundos), ângulo (graus) e o quanto amassa.
         public static float HitSeconds = 0.5f, HitAngle = 9f, HitSquash = 0.10f;
         /// Toque: tempo do balanço (segundos) e ângulo (graus).
@@ -84,6 +86,7 @@ namespace RoyalAves.Gameplay
             view.sharedMaterial = marker.sharedMaterial;
             view.sortingLayerID = marker.sortingLayerID; view.sortingOrder = marker.sortingOrder;
             Show(whole != null ? whole : marker.sprite);
+            SoftShadow.Under(view, view.sortingOrder - 1);
         }
 
         // As duas artes têm o mesmo quadro: a altura da imagem ocupa a casa.
@@ -92,7 +95,7 @@ namespace RoyalAves.Gameplay
             if (view == null || sprite == null) return;
             view.sprite = sprite;
             var k = unit * Fit / Mathf.Max(0.0001f, sprite.bounds.size.y);
-            view.transform.localScale = new Vector3(k, k, 1f);
+            view.transform.localScale = new Vector3(k * Wide, k, 1f);
         }
 
         void Update()

@@ -11,7 +11,7 @@ namespace RoyalAves.EditorTools
     public sealed partial class BlockersPreviewWindow
     {
         const int VaseGoal = 3;
-        static readonly string[] LayeredKinds = { "Arbusto", "Vaso" };
+        static readonly string[] LayeredKinds = { "Arbusto", "Vaso", "Caixote", "Poções", "Caixote cor" };
         static readonly string[] VaseShape = { "........", "........", "..V..V..", "...VV...", "...VV...", "..V..V..", "........", "V......V" };
 
         sealed class Shard { public int piece; public Vector2 at, speed; public float spin, angle, age; }
@@ -91,7 +91,7 @@ namespace RoyalAves.EditorTools
             BlockerSounds.Play(BlockerSounds.VaseBreak);
             // os cacos saem de onde cada recorte está na arte (a altura da arte ocupa a casa)
             var texture = vaseCracked != null ? vaseCracked.texture : null;
-            float tall = VaseLayer.Fit, wide = texture != null ? tall * texture.width / Mathf.Max(1f, texture.height) : tall;
+            float tall = VaseLayer.Fit, wide = texture != null ? tall * VaseLayer.Wide * texture.width / Mathf.Max(1f, texture.height) : tall;
             for (var i = 0; i < VaseShards.Pieces.Length; i++)
             {
                 var middle = VaseShards.Centre(i);
@@ -122,6 +122,7 @@ namespace RoyalAves.EditorTools
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Tamanho", EditorStyles.boldLabel);
             VaseLayer.Fit = EditorGUILayout.Slider("Altura na casa", VaseLayer.Fit, 0.6f, 1.3f);
+            VaseLayer.Wide = EditorGUILayout.Slider("Largura", VaseLayer.Wide, 0.8f, 1.35f);
             VaseLayer.Drop = EditorGUILayout.Slider("Descer", VaseLayer.Drop, -0.2f, 0.2f);
             EditorGUILayout.LabelField("Balanço", EditorStyles.boldLabel);
             VaseLayer.TouchAngle = EditorGUILayout.Slider("Toque: ângulo", VaseLayer.TouchAngle, 0f, 15f);
@@ -160,7 +161,7 @@ namespace RoyalAves.EditorTools
                     var sprite = vaseHits[c, r] == 0 ? vaseWhole : vaseCracked;
                     if (sprite == null) continue;
                     var texture = sprite.texture;
-                    float tall = cell * VaseLayer.Fit, wide = tall * texture.width / Mathf.Max(1f, texture.height);
+                    float tall = cell * VaseLayer.Fit, wide = tall * VaseLayer.Wide * texture.width / Mathf.Max(1f, texture.height);
                     // pé do vaso: o balanço gira aqui
                     var foot = new Vector2(board.x + (c + 0.5f) * cell, board.y + (r + 0.5f + VaseLayer.Drop) * cell + tall * 0.5f);
                     float lean = 0f, press = 0f;
@@ -170,7 +171,9 @@ namespace RoyalAves.EditorTools
                     float w = wide * (1f + press), h = tall * (1f - press);
                     var matrix = GUI.matrix;
                     GUIUtility.RotateAroundPivot(-lean * vaseRockAngle[c, r], foot);
-                    GUI.DrawTexture(new Rect(foot.x - w * 0.5f, foot.y - h, w, h), texture, ScaleMode.StretchToFill);
+                    var rect = new Rect(foot.x - w * 0.5f, foot.y - h, w, h);
+                    Shade(rect, sprite);
+                    GUI.DrawTexture(rect, texture, ScaleMode.StretchToFill);
                     GUI.matrix = matrix;
                 }
 
@@ -203,7 +206,7 @@ namespace RoyalAves.EditorTools
                 bladeMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             }
             var texture = vaseCracked.texture;
-            float tall = cell * VaseLayer.Fit, wide = tall * texture.width / Mathf.Max(1f, texture.height);
+            float tall = cell * VaseLayer.Fit, wide = tall * VaseLayer.Wide * texture.width / Mathf.Max(1f, texture.height);
             bladeMaterial.mainTexture = texture;
             bladeMaterial.SetPass(0);
             GL.Begin(GL.TRIANGLES);

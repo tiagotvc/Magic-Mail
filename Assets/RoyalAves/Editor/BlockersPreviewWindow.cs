@@ -19,6 +19,7 @@ namespace RoyalAves.EditorTools
         sealed class Leaf { public Vector2 at, speed; public float age, life, size, turn, grow, gravity = 3.2f, aspect = 0.56f, flutter; public Color color; public Texture2D art; }
 
         int type;
+        Vector2 hiveScroll;
         double lastTime;
         // Arbusto
         Sprite[] stages; Sprite niche; Texture grass, grassDark;
@@ -28,10 +29,10 @@ namespace RoyalAves.EditorTools
         readonly List<Leaf> leaves = new List<Leaf>();
         float clock;
         // Objetivo: quadrinho em cima do tabuleiro com o ícone e quanto falta; cada peça coletada voa até ele girando.
-        // Tipos: 0 bambu, 1 folhagem, 2 grama, 3 vaso.
-        sealed class Flyer { public Vector2 from, to, bend; public float age, life, spin; public int kind; }
+        // Tipos: 0 bambu, 1 folhagem, 2 grama, 3 vaso, 4 abelha, 5 caixote, 6 poção, 7 caixote colorido.
+        sealed class Flyer { public Vector2 from, to, bend; public float age, life, spin; public int kind; public Sprite art; }
         readonly List<Flyer> flyers = new List<Flyer>();
-        readonly int[] goalLeft = new int[4]; readonly float[] goalPulse = { 10f, 10f, 10f, 10f };
+        readonly int[] goalLeft = new int[8]; readonly float[] goalPulse = { 10f, 10f, 10f, 10f, 10f, 10f, 10f, 10f };
         Sprite bambooGoal, grassGoal; Rect lastBoard, goalBox; float lastCell = 1f;
         // Corte da grama: o mesmo efeito do jogo (GrassDefoliateEffect): um risco claro atravessa a casa e, atrás dele,
         // lâminas recortadas da própria arte da grama saltam, giram e caem.
@@ -75,6 +76,11 @@ namespace RoyalAves.EditorTools
             ResetFoliage();
             ResetGrass();
             ResetVase();
+            ResetHive();
+            ResetCrate();
+            ResetPotion();
+            ResetColorCrate();
+            ResetPortal();
         }
 
         void OnDisable() => EditorApplication.update -= Tick;
@@ -98,6 +104,11 @@ namespace RoyalAves.EditorTools
             folArt = FoliageTools.Art; leafArt = RoyalAves.Effects.BlockerBits.LeafTexture(); petalArt = RoyalAves.Effects.BlockerBits.PetalTexture();
             bFront = BambooTools.Front; bMiddle = BambooTools.Middle; bLong = BambooTools.Long; bRing = BambooTools.Ring; bMachine = BambooTools.Machine; bTeeth = BambooTools.Teeth;
             LoadVaseArt();
+            LoadHiveArt();
+            LoadCrateArt();
+            LoadPotionArt();
+            LoadColorCrateArt();
+            LoadPortalArt();
             if (shine == null) shine = BambooLayer.ShineTexture();
             if (chipArt == null) chipArt = BambooLayer.ChipTexture();
             if (dustArt == null) dustArt = BambooLayer.DustTexture();
@@ -215,8 +226,12 @@ namespace RoyalAves.EditorTools
             for (var i = 0; i < goalPulse.Length; i++) goalPulse[i] += dt;
             for (var i = cuts.Count - 1; i >= 0; i--) { cuts[i].age += dt; if (cuts[i].age >= 0.8f) cuts.RemoveAt(i); }
             TickVase(dt);
+            TickHive(dt);
+            TickCrate(dt);
+            TickPotion(dt);
+            if (Types[type] == "Special") { TickPortal(dt); Repaint(); }
             if (Types[type] == "Column") { TickBamboo(dt); Repaint(); }
-            else if (Types[type] == "Layered" && layeredKind == 1) Repaint();
+            else if (Types[type] == "Generator" || (Types[type] == "Layered" && layeredKind >= 1)) Repaint();
             else if (Types[type] == "Upper Layer" || Types[type] == "Lower Layer") Repaint();
             else if (busy) Repaint();
         }
@@ -260,16 +275,18 @@ namespace RoyalAves.EditorTools
             switch (Types[type])
             {
                 case "Layered":
-                    if (layeredKind == 1) DrawVase(area); else DrawBush(area);
+                    if (layeredKind == 4) DrawColorCrate(area); else if (layeredKind == 3) DrawPotion(area); else if (layeredKind == 2) DrawCrate(area); else if (layeredKind == 1) DrawVase(area); else DrawBush(area);
                     GUILayout.BeginArea(side);
-                    layeredKind = GUILayout.Toolbar(layeredKind, LayeredKinds);
+                    layeredKind = GUILayout.SelectionGrid(layeredKind, LayeredKinds, 3);
                     EditorGUILayout.Space();
-                    if (layeredKind == 1) VasePanel(); else BushPanel();
+                    if (layeredKind == 4) ColorCratePanel(); else if (layeredKind == 3) PotionPanel(); else if (layeredKind == 2) CratePanel(); else if (layeredKind == 1) VasePanel(); else BushPanel();
                     GUILayout.EndArea();
                     break;
+                case "Generator": DrawHive(area); GUILayout.BeginArea(side); hiveScroll = GUILayout.BeginScrollView(hiveScroll); HivePanel(); GUILayout.EndScrollView(); GUILayout.EndArea(); break;
                 case "Column": DrawBamboo(area); GUILayout.BeginArea(side); BambooPanel(); GUILayout.EndArea(); break;
                 case "Lower Layer": DrawGrass(area); GUILayout.BeginArea(side); LowerPanel(); GUILayout.EndArea(); break;
                 case "Upper Layer": DrawFoliage(area); GUILayout.BeginArea(side); UpperPanel(); GUILayout.EndArea(); break;
+                case "Special": DrawPortal(area); GUILayout.BeginArea(side); PortalPanel(); GUILayout.EndArea(); break;
                 default: Note(area, "Ainda não há bloqueador deste tipo."); break;
             }
         }
@@ -595,20 +612,21 @@ namespace RoyalAves.EditorTools
         }
 
         // from em casas do tabuleiro; delay em segundos.
-        void Launch(int kind, Vector2 from, float delay)
+        void Launch(int kind, Vector2 from, float delay, Sprite art = null)
         {
             if (lastCell <= 1f) return;
             var to = (new Vector2(goalBox.x + goalBox.height * 0.5f, goalBox.center.y) - lastBoard.position) / lastCell;
             flyers.Add(new Flyer
             {
-                kind = kind, from = from, to = to, age = -delay, life = 0.8f, spin = Random.value < 0.5f ? 720f : -720f,
+                kind = kind, art = art, from = from, to = to, age = -delay, life = 0.8f, spin = Random.value < 0.5f ? 720f : -720f,
                 bend = Vector2.Lerp(from, to, 0.5f) + new Vector2(Random.Range(-1.6f, 1.6f), Random.Range(-0.3f, 0.9f)),
             });
         }
 
-        void DrawIcon(int kind, Vector2 centre, float size, float angle, float alpha)
+        void DrawIcon(int kind, Vector2 centre, float size, float angle, float alpha, Sprite own = null)
         {
-            var sprite = kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : grassGoal;
+            if (kind == HiveGoal) { DrawBee(centre, size, false, angle, alpha, false); return; }      // a abelha inteira, de asas paradas
+            var sprite = own != null ? own : kind == ColorCrateGoal ? colorCrateGoalArt : kind == PotionGoal ? potionGoalArt : kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : kind == CrateGoal ? (crateArt != null ? crateArt[0] : null) : grassGoal;
             var texture = sprite != null ? sprite.texture : kind == 2 ? grass : null;
             if (texture == null) return;
             float h = size, w = size * texture.width / Mathf.Max(1f, texture.height);
@@ -642,7 +660,7 @@ namespace RoyalAves.EditorTools
                 // arco de saída até o quadrinho
                 var at = Vector2.Lerp(Vector2.Lerp(flyer.from, flyer.bend, e), Vector2.Lerp(flyer.bend, flyer.to, e), e);
                 var size = cell * Mathf.Lerp(0.95f, 0.6f, e) * (1f + 0.3f * Mathf.Sin(Mathf.Clamp01(u * 5f) * Mathf.PI));
-                DrawIcon(kind, new Vector2(board.x + at.x * cell, board.y + at.y * cell), size, flyer.spin * e, Mathf.Clamp01(u * 8f));
+                DrawIcon(kind, new Vector2(board.x + at.x * cell, board.y + at.y * cell), size, flyer.spin * e, Mathf.Clamp01(u * 8f), flyer.art);
             }
         }
 
@@ -872,6 +890,24 @@ namespace RoyalAves.EditorTools
             GUI.DrawTexture(new Rect(o.x + (cx - w * 0.5f) * cell, o.y - (cy + h * 0.5f) * cell, w * cell, h * cell), sprite.texture, ScaleMode.StretchToFill);
         }
 
+        // Sombra leve, como a do jogo (SoftShadow), para uma arte desenhada no retângulo "rect".
+        static void Shade(Rect rect, Sprite sprite)
+        {
+            var art = sprite != null ? RoyalAves.Effects.PieceShadow.ShadowOf(sprite) : null;
+            if (art == null) return;
+            var grow = RoyalAves.Effects.PieceShadow.Scale;
+            var size = new Vector2(rect.width * art.bounds.size.x / sprite.bounds.size.x, rect.height * art.bounds.size.y / sprite.bounds.size.y) * grow;
+            var offset = RoyalAves.Effects.PieceShadow.Offset * rect.height;
+            var centre = rect.center + new Vector2(offset.x, -offset.y);
+            var before = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, RoyalAves.Effects.SoftShadow.Opacity * before.a);
+            GUI.DrawTexture(new Rect(centre - size * 0.5f, size), art.texture, ScaleMode.StretchToFill);
+            GUI.color = before;
+        }
+
+        static void PieceShade(Sprite sprite, Vector2 o, float cell, float cx, float cy, float w, float h) =>
+            Shade(new Rect(o.x + (cx - w * 0.5f) * cell, o.y - (cy + h * 0.5f) * cell, w * cell, h * cell), sprite);
+
         void DrawBamboo(Rect area)
         {
             var board = Layout(area, out var cell);
@@ -897,6 +933,13 @@ namespace RoyalAves.EditorTools
                 var left = BambooCells - done; var shift = bSlide - done;
                 for (var j = left - 1; j >= 0; j--)
                 {
+                    // todas as sombras antes de qualquer gomo, como no jogo
+                    BambooLayer.PieceShape(j, left, out var k, out var from, out var wide);
+                    PieceShade(k == 0 ? bFront : k == 2 ? bLong : bMiddle, o, cell, from + shift + wide * 0.5f, tremble, wide, BambooLayer.BambooFit);
+                    if (j > 0) PieceShade(bRing, o, cell, -0.5f - left + j + shift + BambooLayer.RingShift, tremble, BambooLayer.RingDrawWidth, BambooLayer.RingHeight);
+                }
+                for (var j = left - 1; j >= 0; j--)
+                {
                     BambooLayer.PieceShape(j, left, out var kind, out var edge, out var width);
                     Piece(kind == 0 ? bFront : kind == 2 ? bLong : bMiddle, o, cell, edge + shift + width * 0.5f, tremble, width, BambooLayer.BambooFit);
                     if (j > 0) Piece(bRing, o, cell, -0.5f - left + j + shift + BambooLayer.RingShift, tremble, BambooLayer.RingDrawWidth, BambooLayer.RingHeight);
@@ -914,6 +957,8 @@ namespace RoyalAves.EditorTools
                 GUIUtility.RotateAroundPivot(Mathf.Sin(clock * 61f) * 2.2f * power, at);
                 GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((1f - leave) * 2.5f));
                 var bite = Mathf.Abs(Mathf.Sin(clock * 55f)) * BambooLayer.TeethBite * power;
+                PieceShade(bMachine, at, cell, BambooLayer.BodyCentre, 0f, BambooLayer.BodyWidth, BambooLayer.MachineFit);
+                PieceShade(bTeeth, at, cell, BambooLayer.TeethCentre - bite * 0.5f, 0f, BambooLayer.TeethWidth, BambooLayer.TeethFit);
                 Piece(bMachine, at, cell, BambooLayer.BodyCentre, 0f, BambooLayer.BodyWidth, BambooLayer.MachineFit);
                 Piece(bTeeth, at, cell, BambooLayer.TeethCentre - bite * 0.5f, 0f, BambooLayer.TeethWidth, BambooLayer.TeethFit);
                 if (shineAge >= 0f && shine != null)

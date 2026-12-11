@@ -202,6 +202,9 @@ namespace RoyalAves.Gameplay
                 rings.Add(band);
             }
             Lay(0f);
+            // sombra leve de cada gomo e anel, por baixo de todo o bambu (ordem -1 dentro do grupo)
+            foreach (var piece in pieces) SoftShadow.Under(piece, -1);
+            foreach (var band in rings) SoftShadow.Under(band, -1);
             // janela por onde o bambu aparece: tudo à esquerda da boca da máquina
             var window = new GameObject("Janela do bambu") { layer = gameObject.layer };
             window.transform.SetParent(root, false);
@@ -216,6 +219,9 @@ namespace RoyalAves.Gameplay
             teethView = Part("Dentes", teeth, machineRoot, marker, machineOrder + 1, new Vector2(TeethWidth, TeethFit), new Vector3(TeethCentre, 0f, -0.003f));
             shineView = Part("Brilho", ShineSprite(), machineRoot, marker, machineOrder + 2, Vector2.one * ShineSize, Vector3.zero);
             shineView.enabled = false;
+            // a máquina também, por baixo de tudo
+            SoftShadow.Under(bodyView, -1);
+            SoftShadow.Under(teethView, -1);
             shineIn = Random.Range(0.4f, ShineEvery);
         }
 
