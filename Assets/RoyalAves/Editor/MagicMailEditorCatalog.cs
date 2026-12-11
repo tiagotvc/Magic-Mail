@@ -9,15 +9,16 @@ using UnityEngine;
 namespace RoyalAves.EditorTools
 {
     // Authoring choices only. Never delete/reindex serialized engine enums or target records.
+    // Mecânicas aposentadas (escaninho, franqueadora, bolsa do carteiro, pedra rúnica, poções 2x2, sinalizador, tinteiro,
+    // gelo e fita) saíram das listas de escolha; fases antigas que as usam continuam como estão.
     public static class MagicMailEditorCatalog
     {
         public static readonly SquareTypes[] Blocks={SquareTypes.EmptySquare,SquareTypes.SolidBlock,
-            SquareTypes.SugarSquare,SquareTypes.MailCubby,SquareTypes.FrankingMachine,SquareTypes.IceBlock,
-            SquareTypes.EnchantedStone,SquareTypes.Inkwell,SquareTypes.Safe,SquareTypes.PostalTape,SquareTypes.RoutePotions,SquareTypes.BagOpenings,SquareTypes.SortingSignals,RoyalAves.Gameplay.FoliageLayer.BlockType,RoyalAves.Gameplay.MossLayer.BlockType,RoyalAves.Gameplay.BushLayer.BlockType,RoyalAves.Gameplay.BambooLayer.BlockType,RoyalAves.Gameplay.VaseLayer.BlockType,RoyalAves.Gameplay.HiveLayer.BlockType,RoyalAves.Gameplay.PotionShelfLayer.TypeOf(0),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(1),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(2),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(3),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(4),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(0),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(1),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(2),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(3),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(4)};
+            SquareTypes.SugarSquare,RoyalAves.Gameplay.RuneLayer.BlockType,RoyalAves.Gameplay.FoliageLayer.BlockType,RoyalAves.Gameplay.MossLayer.BlockType,RoyalAves.Gameplay.BushLayer.BlockType,RoyalAves.Gameplay.BambooLayer.BlockType,RoyalAves.Gameplay.VaseLayer.BlockType,RoyalAves.Gameplay.HiveLayer.BlockType,RoyalAves.Gameplay.PotionShelfLayer.TypeOf(0),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(1),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(2),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(3),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(4),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(0),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(1),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(2),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(3),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(4)};
         public static readonly Spawners[] Generators={Spawners.None,Spawners.HORIZONTAL_STRIPED,
             Spawners.VERTICAL_STRIPED,Spawners.MARMALADE,Spawners.MULTICOLOR};
-        static readonly string[] Targets={"CollectItems","SugarSquare","SolidBlock","Stars","MachineLetters",
-            "IceBlock","MailCubby","FlyingLetters","RoutePotions","BagOpenings","EnchantedStone","Inkwell","Safe","SortingSignals","Foliage","Moss"};
+        static readonly string[] Targets={"CollectItems","SugarSquare","SolidBlock","Stars",
+            "FlyingLetters","Foliage","Moss","Vases","Bushes","Bamboo","Bees","Potions","ColorCrates","Runes"};
         public static bool IsBlock(SquareTypes type)=>Blocks.Contains(type);
         public static bool IsTarget(string name)=>Targets.Contains(name);
         public static string ItemResource(ItemsTypes type)
@@ -45,8 +46,8 @@ namespace RoyalAves.EditorTools
                 case ItemsTypes.HORIZONTAL_STRIPED:return "Foguete horizontal";
                 case ItemsTypes.VERTICAL_STRIPED:return "Foguete vertical";
                 case ItemsTypes.PACKAGE:return "Dinamite";
-                case ItemsTypes.MARMALADE:return "Hélice";
-                case ItemsTypes.MULTICOLOR:return "Light Ball";
+                case ItemsTypes.MARMALADE:return "Fogos de artifício";
+                case ItemsTypes.MULTICOLOR:return "Poção de cores";
                 case ItemsTypes.FLYING_LETTER:return "Ovo mágico";
                 default:return type+" (legado)";
             }
@@ -61,6 +62,7 @@ namespace RoyalAves.EditorTools
                 case RoyalAves.Gameplay.FoliageLayer.BlockType:return "Folhagem (esconde a peça, dá para combinar por trás, 1 golpe)";
                 case RoyalAves.Gameplay.MossLayer.BlockType:return "Slime mágico (cobre a peça)";
                 case RoyalAves.Gameplay.BushLayer.BlockType:return "Arbusto (2×2, 5 golpes, espalha grama)";
+                case RoyalAves.Gameplay.RuneLayer.BlockType:return "Runa (só power-up quebra)";
                 case RoyalAves.Gameplay.VaseLayer.BlockType:return "Vaso (2 golpes: racha e quebra)";
                 case (SquareTypes)33:return "Caixote vermelho (até 4 camadas, só pela cor ou power-up)";
                 case (SquareTypes)34:return "Caixote amarelo (cor)";
@@ -94,8 +96,8 @@ namespace RoyalAves.EditorTools
         {
             var choices=Generators.Contains(current)?Generators:Generators.Concat(new[]{current}).ToArray();
             string Label(Spawners value)=>value==Spawners.None?"Nenhum":value==Spawners.HORIZONTAL_STRIPED?"Foguete horizontal":
-                value==Spawners.VERTICAL_STRIPED?"Foguete vertical":value==Spawners.MARMALADE?"Hélice":
-                value==Spawners.MULTICOLOR?"Light Ball":value+" (legado)";
+                value==Spawners.VERTICAL_STRIPED?"Foguete vertical":value==Spawners.MARMALADE?"Fogos de artifício":
+                value==Spawners.MULTICOLOR?"Poção de cores":value+" (legado)";
             return (Spawners)EditorGUILayout.IntPopup((int)current,choices.Select(Label).ToArray(),choices.Select(v=>(int)v).ToArray(),GUILayout.Width(250));
         }
         public static bool HasLegacyTimer(LevelData data)=>data.fields.Any(f=>f.levelSquares.Any(b=>b.item?.ItemType==ItemsTypes.TimeBomb ||

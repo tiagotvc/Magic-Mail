@@ -15,15 +15,30 @@ MonoBehaviour:
   targets:
     array:
     - targetType:
-        type: 8
+        type: 4
       sprites:
         array:
-        - icon: {fileID: 21300000, guid: 74ee3b5af9c047009ed9fc838dfe927b, type: 3}
+        - icon: {fileID: 21300000, guid: ac000c640549df6468427ebf48d5ab95, type: 3}
+          uiSprite: 1
+        - icon: {fileID: 21300000, guid: b7ccc980852c24f4b82e78430d001347, type: 3}
           uiSprite: 0
-        - icon: {fileID: 21300000, guid: dceee3f7cee048448e47c08945d078c2, type: 3}
+        - icon: {fileID: 21300000, guid: b253d20056c1b794a8ff21ea1db947ca, type: 3}
+          uiSprite: 0
+        - icon: {fileID: 21300000, guid: 65780b0c563202944aee72a76bcec413, type: 3}
+          uiSprite: 0
+      CountDrawer:
+        count: 0
+      NotFinishUntilMoveOut: 0
+      ShowTheScoreForStar:
+        ShowTheScore: 0
+    - targetType:
+        type: 24
+      sprites:
+        array:
+        - icon: {fileID: 21300000, guid: 8a45b20c26efc274d8921aa1f6663937, type: 3}
           uiSprite: 1
       CountDrawer:
-        count: 19
+        count: 12
       NotFinishUntilMoveOut: 0
       ShowTheScoreForStar:
         ShowTheScore: 0

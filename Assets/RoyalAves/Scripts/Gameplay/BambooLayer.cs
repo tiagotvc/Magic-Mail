@@ -472,7 +472,12 @@ namespace RoyalAves.Gameplay
             BlockerSounds.Play(BlockerSounds.BambooGrind);
             SpitChips();
             // a casa da ponta fica livre já (a lógica não espera a animação; o bambu sai dela no começo do golpe)
-            if (hits <= bambooCells) Free(members[hits - 1]);
+            if (hits <= bambooCells)
+            {
+                var freed = members[hits - 1];
+                if (freed != null && freed.cell != null) BlockerGoals.Collect(BlockerGoals.Bamboo, freed.cell.transform.position, middle);
+                Free(freed);
+            }
             if (last) { removed = true; StartCoroutine(Leave()); }
         }
 

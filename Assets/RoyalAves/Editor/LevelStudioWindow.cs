@@ -130,6 +130,15 @@ namespace RoyalAves.EditorTools
             return layout;
         }
 
+        /// Uma ferramenta regravou fases da campanha por fora: se a fase aberta é uma delas, a cópia de trabalho ficou
+        /// velha. Recarrega, senão o painel de objetivos regrava a contagem pelo tabuleiro antigo.
+        internal static void CampaignChanged(System.Collections.Generic.IEnumerable<int> levels)
+        {
+            if (IsTest || !levels.Contains(Level)) return;
+            LoadLevel(Level);
+            foreach (var window in Resources.FindObjectsOfTypeAll<LevelStudioWindow>()) window.Repaint();
+        }
+
         /// Fase de teste. Em branco (8x8) na primeira vez ou com reset; com copyFrom, começa igual à fase da campanha.
         static PlaygroundLayout LoadTest(int copyFrom, bool reset)
         {
@@ -313,11 +322,27 @@ namespace RoyalAves.EditorTools
             Undo.RecordObject(layout, "Editor de fases: pintar");
             // buraco ou casa limpa em cima de um portal desfaz o par
             if (kind == Kind.Buraco || kind == Kind.Casa) Unlink(field, col, row);
-            var message = kind == Kind.Portal ? PortalClick(field, col, row) : PlaygroundWindow.Paint(field, col, row, kind, blocker, powerUp, color);
+            var message = kind == Kind.Portal ? PortalClick(field, col, row)
+                : kind == Kind.Bloqueador && blocker == BambooLayer.BlockType ? PaintBambooRow(field, row)
+                : PlaygroundWindow.Paint(field, col, row, kind, blocker, powerUp, color);
             if (!string.IsNullOrEmpty(message)) notice = message;
             Store(layout);
             Dirty = true;
             RequestRebuild(false);
+        }
+
+        // O bambu é sempre a linha inteira (a máquina fica na última coluna): um clique põe ou tira a fileira toda.
+        static string PaintBambooRow(FieldData field, int row)
+        {
+            var type = BambooLayer.BlockType;
+            bool Has(int c) => PlaygroundWindow.At(field, c, row).blocks.Any(b => b.squareType == type);
+            for (var c = 0; c < field.maxCols; c++)
+                if (PlaygroundWindow.IsHole(PlaygroundWindow.At(field, c, row))) return "O bambu ocupa a linha inteira: esta linha tem buraco.";
+            var full = Enumerable.Range(0, field.maxCols).All(Has);
+            string error = null;
+            for (var c = 0; c < field.maxCols && error == null; c++)
+                if (full || !Has(c)) error = PlaygroundWindow.Paint(field, c, row, Kind.Bloqueador, type, ItemsTypes.NONE, 0);
+            return error;
         }
 
         // ---- portais: o par é guardado do jeito do motor (a entrada aponta a saída, e a saída aponta de volta)
@@ -563,13 +588,33 @@ namespace RoyalAves.EditorTools
 
         static readonly (string title, SquareTypes[] types)[] BlockGroups =
         {
-            ("Quebram com match ao lado", new[] { SquareTypes.SolidBlock, SquareTypes.Safe, BushLayer.BlockType, BambooLayer.BlockType, VaseLayer.BlockType, HiveLayer.BlockType }),
-            ("Só power-up quebra", new[] { SquareTypes.EnchantedStone }),
-            ("Soltam o objetivo a cada golpe", new[] { SquareTypes.MailCubby, SquareTypes.FrankingMachine, SquareTypes.BagOpenings }),
-            ("Pedem a cor ou a ordem certa", new[] { SquareTypes.RoutePotions, SquareTypes.SortingSignals, PotionShelfLayer.TypeOf(0), PotionShelfLayer.TypeOf(1), PotionShelfLayer.TypeOf(2), PotionShelfLayer.TypeOf(3), PotionShelfLayer.TypeOf(4), ColorCrateLayer.TypeOf(0), ColorCrateLayer.TypeOf(1), ColorCrateLayer.TypeOf(2), ColorCrateLayer.TypeOf(3), ColorCrateLayer.TypeOf(4) }),
-            ("Espalham pelo tabuleiro", new[] { SquareTypes.Inkwell, MossLayer.BlockType }),
-            ("Prendem ou cobrem a peça", new[] { SquareTypes.IceBlock, SquareTypes.PostalTape, FoliageLayer.BlockType }),
+            ("Em camadas", new[] { SquareTypes.SolidBlock, BushLayer.BlockType, VaseLayer.BlockType }),
+            ("Só power-up", new[] { RuneLayer.BlockType }),
+            ("Coluna", new[] { BambooLayer.BlockType }),
+            ("Gerador", new[] { HiveLayer.BlockType }),
+            ("Armário de poções (2×2, pela cor)", new[] { PotionShelfLayer.TypeOf(0), PotionShelfLayer.TypeOf(1), PotionShelfLayer.TypeOf(2), PotionShelfLayer.TypeOf(3), PotionShelfLayer.TypeOf(4) }),
+            ("Caixote colorido (pela cor)", new[] { ColorCrateLayer.TypeOf(0), ColorCrateLayer.TypeOf(1), ColorCrateLayer.TypeOf(2), ColorCrateLayer.TypeOf(3), ColorCrateLayer.TypeOf(4) }),
+            ("Cobrem a peça", new[] { FoliageLayer.BlockType, MossLayer.BlockType }),
         };
+
+        // Nome curto para o botão (o nome completo fica na dica ao passar o mouse): com texto longo o ícone some.
+        static string ShortName(SquareTypes type)
+        {
+            string[] colors = { "Vermelho", "Amarelo", "Verde", "Azul", "Roxo" };
+            for (var i = 0; i < colors.Length; i++)
+                if (type == PotionShelfLayer.TypeOf(i) || type == ColorCrateLayer.TypeOf(i)) return colors[i];
+            if (type == SquareTypes.SolidBlock) return "Caixa de madeira";
+            if (type == SquareTypes.SugarSquare) return "Grama";
+            if (type == SquareTypes.Safe) return "Cofre (2×2)";
+            if (type == BushLayer.BlockType) return "Arbusto (2×2)";
+            if (type == RuneLayer.BlockType) return "Runa";
+            if (type == VaseLayer.BlockType) return "Vaso";
+            if (type == BambooLayer.BlockType) return "Bambu";
+            if (type == HiveLayer.BlockType) return "Colmeia";
+            if (type == FoliageLayer.BlockType) return "Folhagem";
+            if (type == MossLayer.BlockType) return "Slime";
+            return MagicMailEditorCatalog.BlockLabel(type);
+        }
 
         static bool HasPrefab(SquareTypes type)
         {
@@ -588,10 +633,10 @@ namespace RoyalAves.EditorTools
         static GUIStyle BrushStyle => brushStyle ?? (brushStyle = new GUIStyle("Button")
             { alignment = TextAnchor.MiddleLeft, imagePosition = ImagePosition.ImageLeft, fixedHeight = 28, fontSize = 11, clipping = TextClipping.Clip });
 
-        static bool Brush(bool on, string label, Texture icon)
+        static bool Brush(bool on, string label, Texture icon, string tip = null)
         {
             if (brushColumn == 0) EditorGUILayout.BeginHorizontal();
-            var now = GUILayout.Toggle(on, new GUIContent(" " + label, icon, label), BrushStyle, GUILayout.Height(28), GUILayout.Width(BrushWidth));
+            var now = GUILayout.Toggle(on, new GUIContent(" " + label, icon, tip ?? label), BrushStyle, GUILayout.Height(28), GUILayout.Width(BrushWidth));
             if (++brushColumn == 2) { EditorGUILayout.EndHorizontal(); brushColumn = 0; }
             return now && !on;
         }
@@ -607,8 +652,7 @@ namespace RoyalAves.EditorTools
         void BlockBrush(SquareTypes type)
         {
             if (!HasPrefab(type)) return;
-            var label = MagicMailEditorCatalog.BlockLabel(type).Replace(" (cobre a peça)", "");
-            if (Brush(kind == Kind.Bloqueador && blocker == type, label, IconOf(type))) { kind = Kind.Bloqueador; blocker = type; }
+            if (Brush(kind == Kind.Bloqueador && blocker == type, ShortName(type), IconOf(type), MagicMailEditorCatalog.BlockLabel(type))) { kind = Kind.Bloqueador; blocker = type; }
         }
 
         static string PowerUpLabel(ItemsTypes type) =>
@@ -619,6 +663,8 @@ namespace RoyalAves.EditorTools
         {
             EditorGUILayout.BeginVertical(GUILayout.Width(PaletteWidth));
             paletteScroll = EditorGUILayout.BeginScrollView(paletteScroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUIStyle.none);
+            var iconSize = EditorGUIUtility.GetIconSize();
+            EditorGUIUtility.SetIconSize(new Vector2(22f, 22f));
 
             GUILayout.Label("Chão", EditorStyles.boldLabel);
             if (Brush(kind == Kind.Casa, "Casa (limpa)", null)) kind = Kind.Casa;
@@ -627,7 +673,7 @@ namespace RoyalAves.EditorTools
             if (Brush(kind == Kind.Borracha, "Borracha (tira a de cima)", null)) kind = Kind.Borracha;
 
             Section("Portais");
-            if (Brush(kind == Kind.Portal, "Portal (entrada, depois saída)", PortalArt.Texture(true))) { kind = Kind.Portal; portalFrom = None; }
+            if (Brush(kind == Kind.Portal, "Portal", PortalArt.Texture(true), "Portal: 1º clique na entrada, 2º na saída")) { kind = Kind.Portal; portalFrom = None; }
             if (kind == Kind.Portal) GUILayout.Label("1º clique: casa onde a peça entra. 2º: casa onde ela sai. Clicar num portal pronto remove.", EditorStyles.wordWrappedMiniLabel);
 
             Section("Bloqueadores");
@@ -657,6 +703,7 @@ namespace RoyalAves.EditorTools
             foreach (var type in PlaygroundWindow.PowerUps)
                 if (Brush(kind == Kind.PowerUp && powerUp == type, PowerUpLabel(type), PowerUpIcon(type, layout.baseLevel))) { kind = Kind.PowerUp; powerUp = type; }
             Section(null);
+            EditorGUIUtility.SetIconSize(iconSize);
             EditorGUILayout.EndScrollView();
             EditorGUILayout.EndVertical();
         }
@@ -765,10 +812,12 @@ namespace RoyalAves.EditorTools
                         DrawFloor(field, c, r, new Rect(area.x + c * cellPixels, area.y + r * cellPixels, cellPixels, cellPixels), kit);
                 // cunhas dos cantos internos da moldura: são piso, ficam embaixo das peças e do slime
                 if (kit != null && kit.HasBorder) DrawBorder(field, area.position, cellPixels, kit, true);
+                BoardBlockerArt.Begin(field);
                 for (var r = 0; r < field.maxRows; r++)
                     for (var c = 0; c < field.maxCols; c++)
                         DrawCell(layout, field, c, r, new Rect(area.x + c * cellPixels, area.y + r * cellPixels, cellPixels, cellPixels), cellPixels);
                 DrawSlime(field, area, cellPixels);
+                BoardBlockerArt.DrawHidden(field, area, cellPixels);
                 DrawPortals(field, area, cellPixels);
                 if (kit != null && kit.HasBorder) DrawBorder(field, area.position, cellPixels, kit, false);
             }
@@ -825,6 +874,8 @@ namespace RoyalAves.EditorTools
                 top = layer.squareType;
                 if (layer.anotherSquare) continue;
                 if (layer.squareType == MossLayer.BlockType) continue;   // slime: desenhado depois, como massa só (DrawSlime)
+                // os bloqueadores novos saem com as medidas do jogo (tamanho, bloco 2x2, fileira de bambu com a máquina)
+                if (BoardBlockerArt.Draw(field, c, r, cell, layer, rect, cellPixels)) continue;
                 var icon = IconOf(layer.squareType);
                 if (icon == null) continue;
                 var size = new Vector2(Mathf.Max(1, layer.size.x), Mathf.Max(1, layer.size.y)) * cellPixels;
@@ -1230,6 +1281,8 @@ namespace RoyalAves.EditorTools
         const string TargetsFolder = "Assets/SweetSugar/Resources/Levels/Targets/";
 
         static string TargetName(string name) =>
+            name == "Vases" ? "Vasos" : name == "Bushes" ? "Arbustos" : name == "Bamboo" ? "Bambu" : name == "Bees" ? "Abelhas" :
+            name == "Potions" ? "Poções" : name == "ColorCrates" ? "Caixotes coloridos" : name == "Runes" ? "Runas" :
             name == "Moss" ? "Slime" : name == "Foliage" ? "Folhagem" : name == "EnchantedStone" ? "Pedra rúnica" :
             name == "Inkwell" ? "Tinteiro" : name == "Safe" ? "Cofre" : name == "SortingSignals" ? "Sinalizadores" :
             SweetSugar.Scripts.TargetScripts.TargetEditor.Editor.TargetEditorUtils.DisplayName(name);
@@ -1273,6 +1326,19 @@ namespace RoyalAves.EditorTools
                         GUILayout.Space(24);
                         var icon = entry.sprites?.FirstOrDefault(s => s.uiSprite)?.icon ?? entry.sprites?.FirstOrDefault()?.icon;
                         if (icon != null && group.Count() > 1) GUILayout.Label(icon.texture, GUILayout.Width(20), GUILayout.Height(20));
+                        if (BlockerGoals.CountsFromBoard(definition.name))
+                        {
+                            // a quantidade é a do tabuleiro: grava sozinha quando o tabuleiro muda
+                            var onBoard = BlockerGoals.Count(layout.levelData, definition.name);
+                            GUILayout.Label("Quantidade: " + onBoard + " (pelo tabuleiro)", EditorStyles.miniLabel);
+                            if (entry.CountDrawer.count != onBoard && Event.current.type == EventType.Repaint)
+                            {
+                                var counted = entry;
+                                edit = () => ChangeTargets(layout, targets, config, path, "Quantidade do objetivo", () => counted.CountDrawer.count = onBoard);
+                            }
+                            EditorGUILayout.EndHorizontal();
+                            continue;
+                        }
                         GUILayout.Label("Quantidade", GUILayout.Width(74));
                         EditorGUI.BeginChangeCheck();
                         var count = Mathf.Max(0, EditorGUILayout.DelayedIntField(entry.CountDrawer.count, GUILayout.Width(60)));

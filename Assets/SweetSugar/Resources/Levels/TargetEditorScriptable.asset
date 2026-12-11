@@ -432,3 +432,163 @@ MonoBehaviour:
             uiSprite: 1
     prefabs:
     - {fileID: 8725605885355871511, guid: cf5c913324e90b146bd8dc96ecdf6707, type: 3}
+  - name: Foliage
+    localization:
+      description:
+        text: Remova a folhagem
+        index: -1
+      failed:
+        text: "Ainda h\xE1 folhagem"
+        index: -1
+    collectAction: 0
+    setCount: 1
+    CanSwithSublevel: 0
+    defaultSprites:
+      array:
+      - sprites:
+          array:
+          - icon: {fileID: 21300000, guid: d8b135edec536d34eb740585a81524f0, type: 3}
+            uiSprite: 1
+    prefabs:
+    - {fileID: 2219974812940214091, guid: 307ec6481cfd13147a935e0406bb0719, type: 3}
+  - name: Vases
+    localization:
+      description:
+        text: Quebre os vasos
+        index: -1
+      failed:
+        text: "Ainda h\xE1 vasos"
+        index: -1
+    collectAction: 0
+    setCount: 0
+    CanSwithSublevel: 0
+    defaultSprites:
+      array:
+      - sprites:
+          array:
+          - icon: {fileID: 21300000, guid: 8d24c610cda841046a6fb922eb64899f, type: 3}
+            uiSprite: 1
+    prefabs:
+    - {fileID: 1589773559063460591, guid: 727c00a8a7466584282ecbe19b9e1595, type: 3}
+  - name: Bushes
+    localization:
+      description:
+        text: Pode os arbustos
+        index: -1
+      failed:
+        text: "Ainda h\xE1 arbustos"
+        index: -1
+    collectAction: 0
+    setCount: 0
+    CanSwithSublevel: 0
+    defaultSprites:
+      array:
+      - sprites:
+          array:
+          - icon: {fileID: 21300000, guid: e64cddd3a4a6c3b469bf7a81e6b5010c, type: 3}
+            uiSprite: 1
+    prefabs:
+    - {fileID: 3736619246238977434, guid: da99c714d2ab5b94bb4a4dcbf7707d0b, type: 3}
+  - name: Bamboo
+    localization:
+      description:
+        text: Corte o bambu
+        index: -1
+      failed:
+        text: "Ainda h\xE1 bambu"
+        index: -1
+    collectAction: 0
+    setCount: 0
+    CanSwithSublevel: 0
+    defaultSprites:
+      array:
+      - sprites:
+          array:
+          - icon: {fileID: 21300000, guid: 40748e77e5d47b54383487f32ac1a865, type: 3}
+            uiSprite: 1
+    prefabs:
+    - {fileID: 8033514547348608029, guid: 86e517c489c8b434db247ca1383c7e75, type: 3}
+  - name: Bees
+    localization:
+      description:
+        text: Solte as abelhas
+        index: -1
+      failed:
+        text: Ainda faltam abelhas
+        index: -1
+    collectAction: 0
+    setCount: 0
+    CanSwithSublevel: 0
+    defaultSprites:
+      array:
+      - sprites:
+          array:
+          - icon: {fileID: 21300000, guid: 8a45b20c26efc274d8921aa1f6663937, type: 3}
+            uiSprite: 1
+    prefabs:
+    - {fileID: 5868954484869620202, guid: ac2fd87e846315a41ab8ecb1f80f358c, type: 3}
+  - name: Potions
+    localization:
+      description:
+        text: "Estoure as po\xE7\xF5es"
+        index: -1
+      failed:
+        text: "Ainda h\xE1 po\xE7\xF5es"
+        index: -1
+    collectAction: 0
+    setCount: 0
+    CanSwithSublevel: 0
+    defaultSprites:
+      array:
+      - sprites:
+          array:
+          - icon: {fileID: 21300000, guid: 9dedf1d4be9d4e2469c42e584f4ed3b7, type: 3}
+            uiSprite: 1
+    prefabs:
+    - {fileID: 448250174190791841, guid: 56e27eab85eebfd43857a54809c6804f, type: 3}
+    - {fileID: 7774188746738137883, guid: 2eb2bf9f266c69346a2547e61769e98d, type: 3}
+    - {fileID: 6957367257800391691, guid: 12d88322f2f52de49889ae9bb06b340e, type: 3}
+    - {fileID: 2827175540817967809, guid: f747c6d84305d7e46b842bd90b9e4a07, type: 3}
+    - {fileID: 6950996260715048713, guid: 560c9d3f3d5d98942a58eb09dd16ebfb, type: 3}
+  - name: ColorCrates
+    localization:
+      description:
+        text: Quebre os caixotes coloridos
+        index: -1
+      failed:
+        text: "Ainda h\xE1 caixotes"
+        index: -1
+    collectAction: 0
+    setCount: 0
+    CanSwithSublevel: 0
+    defaultSprites:
+      array:
+      - sprites:
+          array:
+          - icon: {fileID: 21300000, guid: 64fd32bad9c559e48bce2ebc62ea22f1, type: 3}
+            uiSprite: 1
+    prefabs:
+    - {fileID: 2638271237298907372, guid: 11c96f17df10d6448a30033b251ea3da, type: 3}
+    - {fileID: 6884539076369692585, guid: 6c33c0c3f9989214cbcc70e2ef1d32aa, type: 3}
+    - {fileID: 4216929218124397901, guid: e181cad022dc0d34bbfe217b1992cf55, type: 3}
+    - {fileID: 6541019191472938972, guid: e06a7f422cdf9564e8da44ffbca1ba52, type: 3}
+    - {fileID: 7526162355935336060, guid: c396f42bcfc900f42bb6137506a99920, type: 3}
+  - name: Runes
+    localization:
+      description:
+        text: Quebre as runas com power-ups
+        index: -1
+      failed:
+        text: "Ainda h\xE1 runas"
+        index: -1
+    collectAction: 0
+    setCount: 0
+    CanSwithSublevel: 0
+    defaultSprites:
+      array:
+      - sprites:
+          array:
+          - icon: {fileID: 21300000, guid: 1a13fb72eea919548bf1a803aaa46413, type: 3}
+            uiSprite: 1
+    prefabs:
+    - {fileID: 7100347719926215518, guid: 8cd15415e9a8bec4a9778f4575bedc7e, type: 3}

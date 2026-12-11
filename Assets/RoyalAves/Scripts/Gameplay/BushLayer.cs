@@ -242,6 +242,7 @@ namespace RoyalAves.Gameplay
             var data = manager != null ? manager.levelData : null;
             var field = cell.field;
             if (bushView != null) bushView.enabled = false;
+            BlockerGoals.Collect(BlockerGoals.Bushes, bushView != null ? bushView.transform.position : cell.transform.position, bushView != null ? bushView.sprite : null);
             int minCol = int.MaxValue, maxCol = int.MinValue, minRow = int.MaxValue, maxRow = int.MinValue;
             foreach (var member in members)
             {

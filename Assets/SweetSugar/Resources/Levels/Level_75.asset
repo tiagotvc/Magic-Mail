@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: Level_75
   m_EditorClassIdentifier: 
   levelData:
+    difficulty: 1
     SpawnerExits: 0
     levelNum: 75
     fields:
-    - maxRows: 9
+    - maxRows: 7
       maxCols: 9
       noRegenLevel: 0
       scrollLevel: 0
@@ -26,22 +27,12 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 0, y: 0}
         direction: {x: 0, y: -1}
         enterSquare: 1
@@ -55,11 +46,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -70,16 +61,11 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 1, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 1, y: 0}
         direction: {x: 0, y: -1}
@@ -94,11 +80,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -109,22 +95,12 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 2, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 2, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 2, y: 0}
         direction: {x: 0, y: -1}
         enterSquare: 1
@@ -140,9 +116,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -153,7 +129,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -172,11 +148,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -187,7 +163,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -206,11 +182,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -221,7 +197,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -240,11 +216,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -255,7 +231,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -274,11 +250,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -289,7 +265,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -308,11 +284,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -323,7 +299,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -342,11 +318,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -357,22 +333,12 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 1}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 1}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 0, y: 1}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -388,9 +354,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -401,13 +367,8 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 1, y: 1}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
+          size: {x: 0, y: 0}
+        - squareType: 38
           anotherSquare: 0
           originalPos: {x: 1, y: 1}
           rotate: 0
@@ -415,8 +376,8 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 1, y: 1}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -432,9 +393,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -445,16 +406,11 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 2, y: 1}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 2, y: 1}
         direction: {x: 0, y: -1}
@@ -469,11 +425,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -484,7 +440,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -503,11 +459,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -518,7 +474,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -537,11 +493,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -552,7 +508,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -573,9 +529,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -586,7 +542,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -607,9 +563,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -619,6 +575,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 38
+          anotherSquare: 0
+          originalPos: {x: 7, y: 1}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -639,11 +600,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -654,7 +615,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -673,11 +634,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -688,16 +649,11 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 2}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 0, y: 2}
         direction: {x: 0, y: -1}
@@ -712,11 +668,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -727,8 +683,8 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
+          size: {x: 0, y: 0}
+        - squareType: 23
           anotherSquare: 0
           originalPos: {x: 1, y: 2}
           rotate: 0
@@ -736,7 +692,7 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 1, y: 2}
         direction: {x: 0, y: -1}
@@ -751,11 +707,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -765,6 +721,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 2, y: 2}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 2, y: 2}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -785,11 +751,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -799,6 +765,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 3, y: 2}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -819,11 +790,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -833,6 +804,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 4, y: 2}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 4, y: 2}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -853,11 +834,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -867,6 +848,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 5, y: 2}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -887,11 +873,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -901,6 +887,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 6, y: 2}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 6, y: 2}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -921,11 +917,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -935,6 +931,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 7, y: 2}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -955,11 +956,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -970,7 +971,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -989,24 +990,24 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 0
+        - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 0
+        block: 1
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -1038,8 +1039,8 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
+          size: {x: 0, y: 0}
+        - squareType: 23
           anotherSquare: 0
           originalPos: {x: 1, y: 3}
           rotate: 0
@@ -1047,7 +1048,7 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 1, y: 3}
         direction: {x: 0, y: -1}
@@ -1064,9 +1065,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1076,6 +1077,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 2, y: 3}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1096,11 +1102,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1110,6 +1116,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 3, y: 3}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1132,9 +1143,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1144,6 +1155,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 4, y: 3}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1164,11 +1180,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1178,6 +1194,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 5, y: 3}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1200,9 +1221,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1212,6 +1233,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 6, y: 3}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1232,11 +1258,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1246,6 +1272,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 7, y: 3}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1266,24 +1297,24 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 0
+        - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 0
+        block: 1
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -1311,13 +1342,13 @@ MonoBehaviour:
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 0
+        - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 0
+        block: 1
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -1349,8 +1380,8 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
+          size: {x: 0, y: 0}
+        - squareType: 23
           anotherSquare: 0
           originalPos: {x: 1, y: 4}
           rotate: 0
@@ -1358,7 +1389,7 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 1, y: 4}
         direction: {x: 0, y: -1}
@@ -1373,11 +1404,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1387,6 +1418,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 2, y: 4}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 2, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1407,11 +1448,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1421,6 +1462,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 3, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1441,11 +1487,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1455,6 +1501,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 4, y: 4}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 4, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1477,9 +1533,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1489,6 +1545,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 5, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1509,11 +1570,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1523,6 +1584,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 6, y: 4}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 6, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1543,11 +1614,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1557,6 +1628,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 23
+          anotherSquare: 0
+          originalPos: {x: 7, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1577,24 +1653,24 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 0
+        - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 0
+        block: 1
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -1626,25 +1702,15 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 0, y: 5}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
@@ -1655,11 +1721,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1670,22 +1736,12 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 1, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 1, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 1, y: 5}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -1699,11 +1755,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1714,7 +1770,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1733,11 +1789,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1748,7 +1804,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1767,11 +1823,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1782,7 +1838,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1803,9 +1859,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1816,7 +1872,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1835,11 +1891,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1850,7 +1906,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1869,11 +1925,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1884,7 +1940,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1903,11 +1959,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1918,7 +1974,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1926,7 +1982,7 @@ MonoBehaviour:
         obstacleLayer: 1
         position: {x: 8, y: 5}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
@@ -1937,11 +1993,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1952,16 +2008,11 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 6}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 0, y: 6}
         direction: {x: 0, y: -1}
@@ -1978,9 +2029,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1991,7 +2042,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2010,11 +2061,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -2025,7 +2076,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2044,11 +2095,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -2059,7 +2110,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2080,9 +2131,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -2093,7 +2144,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2112,11 +2163,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -2127,7 +2178,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2146,11 +2197,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -2161,7 +2212,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2182,9 +2233,9 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -2195,7 +2246,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2214,11 +2265,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -2229,7 +2280,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2248,37 +2299,27 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 7}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 7}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 0, y: 7}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -2292,24 +2333,24 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2326,24 +2367,24 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2360,24 +2401,24 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2394,24 +2435,24 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2428,24 +2469,24 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2464,22 +2505,22 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2498,22 +2539,22 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2530,24 +2571,24 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2564,37 +2605,27 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 0, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 0, y: 8}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -2608,31 +2639,26 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 1, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 1, y: 8}
         direction: {x: 0, y: -1}
@@ -2649,35 +2675,25 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 2, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 2, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 2, y: 8}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -2691,37 +2707,27 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 3, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 3, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 3, y: 8}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -2737,35 +2743,25 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 4, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 4, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 4, y: 8}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -2781,29 +2777,24 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 5, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 5, y: 8}
         direction: {x: 0, y: -1}
@@ -2818,37 +2809,27 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 6, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 6, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 14
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 6, y: 8}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -2862,31 +2843,26 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 7, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 7, y: 8}
         direction: {x: 0, y: -1}
@@ -2903,29 +2879,24 @@ MonoBehaviour:
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 14
-          anotherSquare: 0
-          originalPos: {x: 8, y: 8}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 14
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 8, y: 8}
         direction: {x: 0, y: -1}
@@ -2940,11 +2911,11 @@ MonoBehaviour:
           width: 0
           height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -2955,31 +2926,29 @@ MonoBehaviour:
       switchSublevelNoMatch: 0
       frankingMachines: []
     target:
-      name: IceBlock
+      name: Vases
       localization:
         description:
-          text: "Quebre o gelo para liberar as pe\xC3\u0192\xC2\xA7as"
+          text: Quebre os vasos
           index: -1
         failed:
-          text: "Ainda h\xC3\u0192\xC2\xA1 pe\xC3\u0192\xC2\xA7as congeladas"
+          text: "Ainda h\xE1 vasos"
           index: -1
       collectAction: 0
-      setCount: 1
+      setCount: 0
       CanSwithSublevel: 0
       defaultSprites:
         array:
         - sprites:
             array:
-            - icon: {fileID: 21300000, guid: 74ee3b5af9c047009ed9fc838dfe927b, type: 3}
-              uiSprite: 0
-            - icon: {fileID: 21300000, guid: dceee3f7cee048448e47c08945d078c2, type: 3}
+            - icon: {fileID: 21300000, guid: 8d24c610cda841046a6fb922eb64899f, type: 3}
               uiSprite: 1
       prefabs:
-      - {fileID: 1055345148094608, guid: 07e827af6e2b43f7b84690d579e0b7a0, type: 3}
+      - {fileID: 1589773559063460591, guid: 727c00a8a7466584282ecbe19b9e1595, type: 3}
     limitType: 0
-    limit: 24
+    limit: 29
     colorLimit: 4
-    pieceColors: 01000000030000000000000004000000i
+    pieceColors: 
     star1: 1600
     star2: 3200
     star3: 4800
@@ -2987,11 +2956,7 @@ MonoBehaviour:
     selectedTutorial: 0
     currentSublevelIndex: 0
     subTargetsContainers:
-    - targetPrefab: {fileID: 1533976084100574, guid: 07e827af6e2b43f7b84690d579e0b7a0, type: 3}
-      count: 0
-      preCount: 0
-      extraObject: {fileID: 0}
-    - targetPrefab: {fileID: 1711075845521044, guid: 07e827af6e2b43f7b84690d579e0b7a0, type: 3}
+    - targetPrefab: {fileID: 1589773559063460591, guid: 727c00a8a7466584282ecbe19b9e1595, type: 3}
       count: 0
       preCount: 0
       extraObject: {fileID: 0}

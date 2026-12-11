@@ -12,7 +12,7 @@ namespace RoyalAves.EditorTools
     /// bloqueador (valem no jogo até a próxima recompilação).
     public sealed partial class BlockersPreviewWindow : EditorWindow
     {
-        static readonly string[] Types = { "Layered", "Column", "Generator", "Container", "Consecutive", "Downward", "Upper Layer", "Lower Layer", "Other", "Special" };
+        static readonly string[] Types = { "Layered", "Column", "Generator", "Container", "Consecutive", "Downward", "Upper Layer", "Lower Layer", "Only Boosters", "Special" };
         const int Cols = 8, Rows = 8, BushCol = 3, BushRow = 3;
         const float Panel = 270f;
 
@@ -29,10 +29,10 @@ namespace RoyalAves.EditorTools
         readonly List<Leaf> leaves = new List<Leaf>();
         float clock;
         // Objetivo: quadrinho em cima do tabuleiro com o ícone e quanto falta; cada peça coletada voa até ele girando.
-        // Tipos: 0 bambu, 1 folhagem, 2 grama, 3 vaso, 4 abelha, 5 caixote, 6 poção, 7 caixote colorido.
+        // Tipos: 0 bambu, 1 folhagem, 2 grama, 3 vaso, 4 abelha, 5 caixote, 6 poção, 7 caixote colorido, 8 slime, 9 runa.
         sealed class Flyer { public Vector2 from, to, bend; public float age, life, spin; public int kind; public Sprite art; }
         readonly List<Flyer> flyers = new List<Flyer>();
-        readonly int[] goalLeft = new int[8]; readonly float[] goalPulse = { 10f, 10f, 10f, 10f, 10f, 10f, 10f, 10f };
+        readonly int[] goalLeft = new int[10]; readonly float[] goalPulse = { 10f, 10f, 10f, 10f, 10f, 10f, 10f, 10f, 10f, 10f };
         Sprite bambooGoal, grassGoal; Rect lastBoard, goalBox; float lastCell = 1f;
         // Corte da grama: o mesmo efeito do jogo (GrassDefoliateEffect): um risco claro atravessa a casa e, atrás dele,
         // lâminas recortadas da própria arte da grama saltam, giram e caem.
@@ -81,9 +81,11 @@ namespace RoyalAves.EditorTools
             ResetPotion();
             ResetColorCrate();
             ResetPortal();
+            ResetSlime();
+            ResetRune();
         }
 
-        void OnDisable() => EditorApplication.update -= Tick;
+        void OnDisable() { EditorApplication.update -= Tick; ReleaseSlime(); ReleaseRune(); }
 
         void LoadArt()
         {
@@ -109,6 +111,7 @@ namespace RoyalAves.EditorTools
             LoadPotionArt();
             LoadColorCrateArt();
             LoadPortalArt();
+            LoadSlimeArt();
             if (shine == null) shine = BambooLayer.ShineTexture();
             if (chipArt == null) chipArt = BambooLayer.ChipTexture();
             if (dustArt == null) dustArt = BambooLayer.DustTexture();
@@ -229,6 +232,8 @@ namespace RoyalAves.EditorTools
             TickHive(dt);
             TickCrate(dt);
             TickPotion(dt);
+            TickSlime(dt);
+            if (Types[type] == "Only Boosters") { TickRune(dt); Repaint(); }
             if (Types[type] == "Special") { TickPortal(dt); Repaint(); }
             if (Types[type] == "Column") { TickBamboo(dt); Repaint(); }
             else if (Types[type] == "Generator" || (Types[type] == "Layered" && layeredKind >= 1)) Repaint();
@@ -285,7 +290,15 @@ namespace RoyalAves.EditorTools
                 case "Generator": DrawHive(area); GUILayout.BeginArea(side); hiveScroll = GUILayout.BeginScrollView(hiveScroll); HivePanel(); GUILayout.EndScrollView(); GUILayout.EndArea(); break;
                 case "Column": DrawBamboo(area); GUILayout.BeginArea(side); BambooPanel(); GUILayout.EndArea(); break;
                 case "Lower Layer": DrawGrass(area); GUILayout.BeginArea(side); LowerPanel(); GUILayout.EndArea(); break;
-                case "Upper Layer": DrawFoliage(area); GUILayout.BeginArea(side); UpperPanel(); GUILayout.EndArea(); break;
+                case "Upper Layer":
+                    if (upperKind == 1) DrawSlimeBoard(area); else DrawFoliage(area);
+                    GUILayout.BeginArea(side);
+                    upperKind = GUILayout.SelectionGrid(upperKind, UpperKinds, 2);
+                    EditorGUILayout.Space();
+                    if (upperKind == 1) { slimeScroll = GUILayout.BeginScrollView(slimeScroll); SlimePanel(); GUILayout.EndScrollView(); } else UpperPanel();
+                    GUILayout.EndArea();
+                    break;
+                case "Only Boosters": DrawRune(area); GUILayout.BeginArea(side); RunePanel(); GUILayout.EndArea(); break;
                 case "Special": DrawPortal(area); GUILayout.BeginArea(side); PortalPanel(); GUILayout.EndArea(); break;
                 default: Note(area, "Ainda não há bloqueador deste tipo."); break;
             }
@@ -300,8 +313,7 @@ namespace RoyalAves.EditorTools
 
         void UpperPanel()
         {
-            EditorGUILayout.LabelField("Upper Layer", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField("Folhagem", EditorStyles.miniBoldLabel);
+            EditorGUILayout.LabelField("Folhagem (Upper Layer)", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox("Cobre a casa e esconde a peça, mas a peça continua no jogo (dá para combinar por trás). Sai com um golpe.\nClique numa folhagem: golpe. Passe o mouse: mexe nela (toque). As vizinhas balançam em onda.", MessageType.None);
             if (GUILayout.Button("Recomeçar")) ResetFoliage();
             EditorGUILayout.Space();
@@ -325,9 +337,6 @@ namespace RoyalAves.EditorTools
                 if (GUILayout.Button("Recarregar artes")) LoadArt();
             }
             if (GUILayout.Button("Jogar fase de teste (Play)")) FoliageTools.PlayTestLevel();
-            EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Slime mágico", EditorStyles.miniBoldLabel);
-            if (GUILayout.Button("Abrir Preview do slime")) EditorApplication.ExecuteMenuItem("Royal Magic/Preview do slime");
             EditorGUILayout.HelpBox("Os ajustes valem no jogo, mas voltam ao padrão na próxima recompilação. Me passe os valores que ficarem bons para eu gravar no código.", MessageType.Info);
         }
 
@@ -626,7 +635,7 @@ namespace RoyalAves.EditorTools
         void DrawIcon(int kind, Vector2 centre, float size, float angle, float alpha, Sprite own = null)
         {
             if (kind == HiveGoal) { DrawBee(centre, size, false, angle, alpha, false); return; }      // a abelha inteira, de asas paradas
-            var sprite = own != null ? own : kind == ColorCrateGoal ? colorCrateGoalArt : kind == PotionGoal ? potionGoalArt : kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : kind == CrateGoal ? (crateArt != null ? crateArt[0] : null) : grassGoal;
+            var sprite = own != null ? own : kind == RuneGoal ? RoyalAves.Effects.RuneArt.Whole : kind == SlimeGoal ? slimeGoalArt : kind == ColorCrateGoal ? colorCrateGoalArt : kind == PotionGoal ? potionGoalArt : kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : kind == CrateGoal ? (crateArt != null ? crateArt[0] : null) : grassGoal;
             var texture = sprite != null ? sprite.texture : kind == 2 ? grass : null;
             if (texture == null) return;
             float h = size, w = size * texture.width / Mathf.Max(1f, texture.height);

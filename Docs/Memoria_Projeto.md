@@ -273,3 +273,8 @@ Os bloqueadores são separados por tipo (janela **Royal Magic > Blockers**, uma 
 - Editor de fases (Royal Magic): pincel Portal (clique na entrada, depois na saída; clicar num portal remove).
 - Teste: `Royal Aves/Elementos/Portais/Jogar fase de teste`; preview em `Royal Magic/Blockers` > Special.
 - Não validado em Play.
+
+## Estouro do slime (11/12/2026)
+
+- `Scripts/Effects/SlimeBurst.cs`: ao destruir uma casa o gel incha e estoura (anel, gotas, bolhas, poça curta), com som `slime_pop`; a onda continua. A mesma conta desenha no jogo e no preview.
+- O preview do slime saiu da janela própria e foi para Royal Magic/Blockers > Upper Layer > Slime. Ainda não validado em Play.
