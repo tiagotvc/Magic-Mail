@@ -15,17 +15,6 @@ MonoBehaviour:
   targets:
     array:
     - targetType:
-        type: 7
-      sprites:
-        array:
-        - icon: {fileID: 21300000, guid: 52339e7c581a77c4aa4016549f7954d6, type: 3}
-          uiSprite: 1
-      CountDrawer:
-        count: 16
-      NotFinishUntilMoveOut: 0
-      ShowTheScoreForStar:
-        ShowTheScore: 0
-    - targetType:
         type: 4
       sprites:
         array:
@@ -38,7 +27,18 @@ MonoBehaviour:
         - icon: {fileID: 21300000, guid: 65780b0c563202944aee72a76bcec413, type: 3}
           uiSprite: 0
       CountDrawer:
-        count: 6
+        count: 0
+      NotFinishUntilMoveOut: 0
+      ShowTheScoreForStar:
+        ShowTheScore: 0
+    - targetType:
+        type: 24
+      sprites:
+        array:
+        - icon: {fileID: 21300000, guid: 8a45b20c26efc274d8921aa1f6663937, type: 3}
+          uiSprite: 1
+      CountDrawer:
+        count: 14
       NotFinishUntilMoveOut: 0
       ShowTheScoreForStar:
         ShowTheScore: 0

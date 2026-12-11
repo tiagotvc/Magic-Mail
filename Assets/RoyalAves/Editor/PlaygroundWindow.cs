@@ -34,7 +34,7 @@ namespace RoyalAves.EditorTools
 
         internal static readonly ItemsTypes[] PowerUps =
         {
-            ItemsTypes.HORIZONTAL_STRIPED, ItemsTypes.VERTICAL_STRIPED, ItemsTypes.PACKAGE, ItemsTypes.MULTICOLOR,
+            ItemsTypes.HORIZONTAL_STRIPED, ItemsTypes.VERTICAL_STRIPED, ItemsTypes.PACKAGE, ItemsTypes.MARMALADE, ItemsTypes.MULTICOLOR,
         };
         internal static readonly SquareTypes[] Blockers = MagicMailEditorCatalog.Blocks.Where(b => b != SquareTypes.EmptySquare).ToArray();
 
@@ -394,6 +394,9 @@ namespace RoyalAves.EditorTools
                 var sprites = PieceSprites(level);
                 return sprites.Length > 0 ? sprites[Mathf.Clamp(pieceColor, 0, sprites.Length - 1)] : null;
             }
+            // os desenhos novos: o prefab ainda guarda o escaravelho e a estrela
+            if (type == ItemsTypes.MARMALADE && RoyalAves.Effects.FireworkRocket.RestSprite != null) return RoyalAves.Effects.FireworkRocket.RestSprite;
+            if (type == ItemsTypes.MULTICOLOR && RoyalAves.Effects.ColorPotion.RestSprite != null) return RoyalAves.Effects.ColorPotion.RestSprite;
             var prefab = Resources.Load<GameObject>("Items/" + type);
             var item = prefab != null ? prefab.GetComponent<Item>() : null;
             var sprite = item != null && item.sprRenderer != null ? item.sprRenderer.FirstOrDefault()?.sprite : null;

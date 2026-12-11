@@ -168,6 +168,8 @@ namespace RoyalAves.Gameplay
             // a camada de baixo, se houver, aparece tremendo
             var below = cell.subSquares.LastOrDefault(s => s != null && s != layer && s.type == layer.type);
             if (below != null) below.GetComponent<ColorCrateLayer>()?.Shake(1f);
+            // era a última camada: o caixote conta para o objetivo
+            else BlockerGoals.Collect(BlockerGoals.ColorCrates, cell.transform.position, states.Length > 0 ? states[0] : null);
             cell.CompleteLayerRemoval(layer);
         }
 

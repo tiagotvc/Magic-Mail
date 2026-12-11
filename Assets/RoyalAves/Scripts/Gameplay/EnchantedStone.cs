@@ -74,9 +74,14 @@ namespace RoyalAves.Gameplay
             var source = GetComponent<SpriteRenderer>();
             var counters = data.TargetCounters.Where(t => t.collectingAction == CollectingTypes.Destroy &&
                 t.extraObjects != null && t.extraObjects.Contains(source.sprite)).ToArray();
-            if(Soft3DElementStyle.Has(this))Soft3DElementEffect.Burst(source,new Color(.58f,.56f,.70f),24,Scatter);
-            else StoneShatterEffect.Play(source, EffectSpeed, Scatter);
-            PlayBreakSound();
+            var rune = GetComponent<RuneLayer>();   // a runa de madeira tem quebra e som próprios
+            if (rune != null) rune.Shatter();
+            else
+            {
+                if (Soft3DElementStyle.Has(this)) Soft3DElementEffect.Burst(source, new Color(.58f, .56f, .70f), 24, Scatter);
+                else StoneShatterEffect.Play(source, EffectSpeed, Scatter);
+                PlayBreakSound();
+            }
             source.enabled = false;
             StartCoroutine(Complete());
 
@@ -86,7 +91,8 @@ namespace RoyalAves.Gameplay
                 if (manager == null || manager.levelData != data || cell == null || layer == null) yield break;
                 if (!cell.CompleteLayerRemoval(layer)) yield break;
                 BrokenStones++;
-                foreach (var counter in counters) counter.changeCount(-1);
+                // a runa conta pelo objetivo dela (BlockerGoals), com o ícone voando até o painel
+                if (rune == null) foreach (var counter in counters) counter.changeCount(-1);
             }
         }
 

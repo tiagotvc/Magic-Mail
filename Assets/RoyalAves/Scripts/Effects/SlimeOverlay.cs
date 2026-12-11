@@ -4,7 +4,7 @@
 // Como funciona: a cada mudança do tabuleiro (nunca a cada quadro) é feita uma máscara pequena com o formato da massa
 // (cantos arredondados, borda levemente ondulada) e a "altura" do gel; o shader RoyalAves/Slime desenha o volume, os
 // reflexos e as bolhas a partir dela, num único retângulo.
-// Ao tirar uma casa saltam algumas gotas (sprites reaproveitados). A casa nova que nasce (crescimento) entra com um pulso.
+// Ao tirar uma casa ela estoura (SlimeBurst). A casa nova que nasce (crescimento) entra com um pulso.
 using System.Collections.Generic;
 using SweetSugar.Scripts.Level;
 using UnityEngine;
@@ -15,7 +15,7 @@ namespace RoyalAves.Effects
     public sealed class SlimeOverlay : MonoBehaviour
     {
         public const string ShaderName = "RoyalAves/Slime";
-        const string BubblePath = "Slime/Slime_Bubble", DropletPath = "Slime/Slime_Droplet";
+        const string BubblePath = "Slime/Slime_Bubble";
 
         /// Pixels da máscara por casa. Mais = contorno mais fiel e montagem mais cara.
         public static int PixelsPerCell = 32;
@@ -28,18 +28,21 @@ namespace RoyalAves.Effects
         const float DiagonalNotch = 0.24f;
         /// Ondulação da borda, em fração da casa.
         public static float Wobble = 0.022f;
-        /// Onda que atravessa a massa inteira quando uma casa é destruída: velocidade (casas por segundo), comprimento de
+        /// Onda que atravessa o pedaço de slime ligado à casa destruída (pedaços separados não mexem): velocidade (casas por segundo), comprimento de
         /// cada ondulação (casas), quanto ela empurra o gel (fração da casa), brilho da crista (0 a 1,5) e duração (segundos).
-        public static float WaveSpeed = 6.5f, WaveLength = 1.5f, WavePush = 0.075f, WaveShine = 1f, WaveSeconds = 2.0f;
+        public static float WaveSpeed = 6.5f, WaveLength = 1.5f, WavePush = 0.040f, WaveShine = 0.55f, WaveSeconds = 1.5f;
         const int MaxWaves = 4;
         static readonly int WavesId = Shader.PropertyToID("_Waves"), WaveParamsId = Shader.PropertyToID("_WaveParams");
+        static readonly int WaveReachId = Shader.PropertyToID("_WaveReach");
+        int[,] groups;          // grupo de cada casa da máscara (-1 = vazia)
+        Vector2 groupOrigin;    // casa do tabuleiro onde a máscara começa
         readonly Vector4[] waves = new Vector4[MaxWaves];      // x, y = origem em casas; z = idade; w = força
         readonly float[] waveAge = { -1f, -1f, -1f, -1f };     // negativo = vaga livre
         readonly float[] waveGain = new float[MaxWaves];
         bool waving;
         /// Onda ao passar o mouse (ou arrastar o dedo) por cima: força em relação à onda de uma casa destruída, e o
         /// intervalo mínimo entre duas ondas enquanto o ponteiro continua em cima (segundos). Força 0 = desligado.
-        public static float HoverWave = 0.55f, HoverEvery = 0.32f;
+        public static float HoverWave = 0.40f, HoverEvery = 0.32f;
         Vector2Int hoverCell = new Vector2Int(int.MinValue, 0); float hoverAt = -10f; Vector2 hoverFrom; Camera view;
 
         /// Solta uma onda a partir da casa (col, row). Se já há quatro, a mais velha dá lugar.
@@ -76,6 +79,70 @@ namespace RoyalAves.Effects
             }
             material.SetVector(WaveParamsId, new Vector4(WaveSpeed, WaveLength, WavePush, WaveShine));
             material.SetVectorArray(WavesId, waves);
+            var reach = Vector4.zero;
+            for (var i = 0; i < MaxWaves; i++)
+                if (waveAge[i] >= 0f) reach[i] = Reach(groups, new Vector2(waves[i].x, waves[i].y) - groupOrigin);
+            material.SetVector(WaveReachId, reach);
+        }
+
+        /// Casas ligadas pelos lados formam um grupo (a diagonal não liga). Devolve o grupo de cada casa, -1 nas vazias.
+        public static int[,] Groups(bool[,] occupied)
+        {
+            const int Last = 22;                    // cada grupo é um bit num float; do 23º em diante dividem o último
+            int cols = occupied.GetLength(0), rows = occupied.GetLength(1), next = 0;
+            var found = new int[cols, rows];
+            for (var x = 0; x < cols; x++)
+                for (var y = 0; y < rows; y++) found[x, y] = -1;
+            var open = new Stack<Vector2Int>();
+            for (var x = 0; x < cols; x++)
+                for (var y = 0; y < rows; y++)
+                {
+                    if (!occupied[x, y] || found[x, y] >= 0) continue;
+                    var id = Mathf.Min(next++, Last);
+                    found[x, y] = id; open.Push(new Vector2Int(x, y));
+                    while (open.Count > 0)
+                    {
+                        var at = open.Pop();
+                        for (var side = 0; side < 4; side++)
+                        {
+                            int nx = at.x + (side == 0 ? 1 : side == 1 ? -1 : 0), ny = at.y + (side == 2 ? 1 : side == 3 ? -1 : 0);
+                            if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || !occupied[nx, ny] || found[nx, ny] >= 0) continue;
+                            found[nx, ny] = id; open.Push(new Vector2Int(nx, ny));
+                        }
+                    }
+                }
+            return found;
+        }
+
+        /// Grupos que uma onda nascida em "at" (casas da máscara) alcança, um bit por grupo: o da casa e os das vizinhas
+        /// de lado (a casa destruída já está vazia, mas quem encostava nela ainda sente).
+        public static float Reach(int[,] groups, Vector2 at)
+        {
+            if (groups == null) return 0f;
+            int x = Mathf.FloorToInt(at.x), y = Mathf.FloorToInt(at.y), bits = 0;
+            for (var side = 0; side < 5; side++)
+            {
+                int nx = x + (side == 0 ? 1 : side == 1 ? -1 : 0), ny = y + (side == 2 ? 1 : side == 3 ? -1 : 0);
+                if (nx < 0 || ny < 0 || nx >= groups.GetLength(0) || ny >= groups.GetLength(1) || groups[nx, ny] < 0) continue;
+                bits |= 1 << groups[nx, ny];
+            }
+            return bits;
+        }
+
+        // Grupo do ponto da máscara: o da casa, ou o da casa coberta mais perto (a beirada do gel passa um pouco da casa).
+        static int NearestGroup(int[,] groups, float x, float y)
+        {
+            int cx = (int)x, cy = (int)y, best = 0;
+            var near = float.MaxValue;
+            for (var nx = cx - 1; nx <= cx + 1; nx++)
+                for (var ny = cy - 1; ny <= cy + 1; ny++)
+                {
+                    if (nx < 0 || ny < 0 || nx >= groups.GetLength(0) || ny >= groups.GetLength(1) || groups[nx, ny] < 0) continue;
+                    float dx = Mathf.Max(0f, Mathf.Max(nx - x, x - nx - 1f)), dy = Mathf.Max(0f, Mathf.Max(ny - y, y - ny - 1f));
+                    if (dx * dx + dy * dy >= near) continue;
+                    near = dx * dx + dy * dy; best = groups[nx, ny];
+                }
+            return best;
         }
 
         // Ponteiro em cima da massa: uma onda menor sai de onde ele está, ao entrar numa casa coberta e de tempos em
@@ -109,15 +176,6 @@ namespace RoyalAves.Effects
             hoverCell.x = int.MinValue;      // saiu de cima
         }
 
-        /// Gotas ao remover uma casa.
-        public static int DropletsMin = 5, DropletsMax = 8;
-
-        sealed class Droplet
-        {
-            public Transform transform; public SpriteRenderer renderer;
-            public Vector3 velocity; public float age, life, scale;
-        }
-
         ConnectedOverlayData data;
         FieldBoard field;
         Mesh mesh;
@@ -126,11 +184,8 @@ namespace RoyalAves.Effects
         MeshRenderer meshRenderer;
         bool dirty;
         float pulse = 1f;
-        static Sprite dropletSprite;
 
         readonly Dictionary<Vector2Int, Vector3> cells = new Dictionary<Vector2Int, Vector3>();
-        readonly List<Droplet> droplets = new List<Droplet>();
-        readonly Stack<Droplet> idle = new Stack<Droplet>();
 
         public int Count => cells.Count;
 
@@ -189,14 +244,20 @@ namespace RoyalAves.Effects
             dirty = true;
         }
 
-        /// Descobre a casa. Com animate, saltam gotas do centro dela.
+        /// Descobre a casa. Com animate, ela estoura (com som) e a onda corre pelo resto.
         public void Remove(int col, int row, bool animate)
         {
             var key = new Vector2Int(col, row);
             if (!cells.TryGetValue(key, out var center)) return;
             cells.Remove(key);
             dirty = true;
-            if (animate && isActiveAndEnabled) { Burst(center); Wave(col, row); }
+            if (animate && isActiveAndEnabled)
+            {
+                SlimeBurstView.Play(transform, center, col, row, field.squareWidth, meshRenderer.sortingLayerID, meshRenderer.sortingOrder);
+                BlockerSounds.Play(BlockerSounds.SlimePop);
+                Wave(col, row);
+            }
+
         }
 
         void LateUpdate()
@@ -208,7 +269,6 @@ namespace RoyalAves.Effects
                 pulse = Mathf.Min(1f, pulse + Time.deltaTime / 0.25f);
                 material.SetFloat("_Alpha", 0.55f + 0.45f * pulse);
             }
-            if (droplets.Count > 0) MoveDroplets();
             if (Application.isPlaying && material != null) StepHover();
             if (waving && material != null) StepWaves(Time.deltaTime);
         }
@@ -236,6 +296,8 @@ namespace RoyalAves.Effects
                 anchor = entry.Value; anchorKey = entry.Key;
             }
             mask = BuildMask(occupied, PixelsPerCell, mask, new Vector2(minCol, -maxRow));
+            groups = Groups(occupied);
+            groupOrigin = new Vector2(minCol, -maxRow);
 
             // retângulo da grade inteira, no espaço do tabuleiro (a partir de uma casa conhecida)
             float cellW = field.squareWidth, cellH = field.squareHeight;
@@ -256,7 +318,7 @@ namespace RoyalAves.Effects
         // ------------------------------------------------------------------ máscara
 
         /// Máscara da massa para a grade dada (true = casa coberta; deixe uma casa vazia de folga em volta).
-        /// R e G = altura do gel (0,25 na borda, 1 no miolo, reta com a distância); o shader corta o contorno nela. Reaproveita "reuse" se couber. "origin" (em casas) mantém a ondulação presa ao tabuleiro.
+        /// R e G = altura do gel (0,25 na borda, 1 no miolo, reta com a distância); o shader corta o contorno nela. B = grupo (ver Groups). Reaproveita "reuse" se couber. "origin" (em casas) mantém a ondulação presa ao tabuleiro.
         public static Texture2D BuildMask(bool[,] occupied, int pixelsPerCell, Texture2D reuse = null, Vector2 origin = default)
         {
             int cols = occupied.GetLength(0), rows = occupied.GetLength(1);
@@ -305,11 +367,12 @@ namespace RoyalAves.Effects
             float sigma = bevel / (float)p, range = Wall / sigma;
             float zero = 0.59f * Mathf.Log(Cut / (1f - Cut));
             var pixels = new Color[n];
+            var grouped = Groups(occupied);
             for (var i = 0; i < n; i++)
             {
                 float g = Mathf.Clamp(shape[i], 1e-5f, 1f - 1e-5f);
                 float height = Mathf.Clamp01(0.25f + 0.75f * (0.59f * Mathf.Log(g / (1f - g)) - zero) / range);
-                pixels[i] = new Color(height, height, 0f, 1f);
+                pixels[i] = new Color(height, height, NearestGroup(grouped, (i % w + 0.5f) / p, (i / w + 0.5f) / p), 1f);
             }
             if (reuse == null || reuse.width != w || reuse.height != h)
             {
@@ -349,73 +412,8 @@ namespace RoyalAves.Effects
             }
         }
 
-        // ------------------------------------------------------------------ gotas
-
-        void Burst(Vector3 center)
-        {
-            if (dropletSprite == null) dropletSprite = Resources.Load<Sprite>(DropletPath);
-            if (dropletSprite == null || DropletsMax <= 0) return;
-            var count = Random.Range(Mathf.Min(DropletsMin, DropletsMax), DropletsMax + 1);
-            var cellSize = field.squareWidth;
-            for (var i = 0; i < count; i++)
-            {
-                var drop = idle.Count > 0 ? idle.Pop() : NewDroplet();
-                var angle = (i + Random.Range(-0.35f, 0.35f)) * Mathf.PI * 2f / count;
-                var direction = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
-                drop.transform.localPosition = center + direction * (cellSize * Random.Range(0.08f, 0.22f)) + new Vector3(0f, 0f, -0.01f);
-                drop.velocity = direction * (cellSize * Random.Range(1.6f, 3.0f));
-                drop.scale = cellSize * Random.Range(0.08f, 0.22f) / Mathf.Max(0.01f, dropletSprite.bounds.size.x);
-                drop.life = Random.Range(0.2f, 0.35f);
-                drop.age = 0f;
-                drop.renderer.color = Color.white;
-                drop.transform.localScale = Vector3.one * drop.scale;
-                drop.transform.gameObject.SetActive(true);
-                droplets.Add(drop);
-            }
-        }
-
-        Droplet NewDroplet()
-        {
-            var holder = new GameObject("Gota") { layer = gameObject.layer };
-            holder.transform.SetParent(transform, false);
-            var spriteRenderer = holder.AddComponent<SpriteRenderer>();
-            spriteRenderer.sprite = dropletSprite;
-            spriteRenderer.sortingLayerID = meshRenderer.sortingLayerID;
-            spriteRenderer.sortingOrder = meshRenderer.sortingOrder + 1;
-            return new Droplet { transform = holder.transform, renderer = spriteRenderer };
-        }
-
-        void MoveDroplets()
-        {
-            var delta = Time.deltaTime;
-            for (var i = droplets.Count - 1; i >= 0; i--)
-            {
-                var drop = droplets[i];
-                drop.age += delta;
-                var k = drop.age / drop.life;
-                if (k >= 1f)
-                {
-                    drop.transform.gameObject.SetActive(false);
-                    idle.Push(drop);
-                    droplets.RemoveAt(i);
-                    continue;
-                }
-                // movimento curto para fora, freando; some no fim
-                drop.velocity *= Mathf.Exp(-5f * delta);
-                drop.transform.localPosition += drop.velocity * delta;
-                drop.transform.localScale = Vector3.one * (drop.scale * (1f - 0.5f * k));
-                drop.renderer.color = new Color(1f, 1f, 1f, 1f - Mathf.Clamp01((k - 0.45f) / 0.55f));
-            }
-        }
-
         void OnDisable()
         {
-            foreach (var drop in droplets)
-            {
-                if (drop.transform != null) drop.transform.gameObject.SetActive(false);
-                idle.Push(drop);
-            }
-            droplets.Clear();
             for (var i = 0; i < MaxWaves; i++) { waveAge[i] = -1f; waves[i] = Vector4.zero; }
             waving = false;
             if (material != null) material.SetVectorArray(WavesId, waves);

@@ -1,9 +1,10 @@
 // Slime mágico: gel verde, brilhante e inflado, desenhado como uma massa só sobre as casas cobertas.
 // A forma vem de uma máscara feita pelo SlimeOverlay (uma vez a cada mudança do tabuleiro):
 //   G = "altura" do gel (0,25 na borda, 1 no miolo, reta com a distância até a borda). O contorno é cortado nela.
+//   B = grupo do pedaço de slime (casas ligadas pelos lados), para a onda não passar para um pedaço separado.
 // O volume aparece só na beirada exposta: a inclinação da altura vira a normal usada no brilho.
 // Sem luz de cena (unlit) e sem nada fora do contorno.
-// Ondas: quando uma casa é destruída, o SlimeOverlay solta uma onda (_Waves) que sai dali e atravessa a massa inteira.
+// Ondas: quando uma casa é destruída, o SlimeOverlay solta uma onda (_Waves) que sai dali e atravessa o pedaço ligado.
 // Ela empurra a leitura da máscara para fora e para dentro (o contorno, os reflexos e as bolhas balançam juntos) e
 // clareia a crista / escurece o vale, como gel tremendo.
 Shader "RoyalAves/Slime"
@@ -40,6 +41,8 @@ Shader "RoyalAves/Slime"
             float4 _Waves[4];          // x, y = origem (em casas do tabuleiro); z = idade em segundos; w = força (0 = sem onda)
             float4 _WaveParams;        // x = velocidade (casas/s), y = comprimento (casas), z = empurrão (casas), w = brilho da crista
 
+            float4 _WaveReach;         // por onda: um bit por grupo que ela alcança
+
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
 
@@ -74,6 +77,7 @@ Shader "RoyalAves/Slime"
                 // ondas: um pacote curto de ondulações atrás de uma frente que anda para fora da casa destruída
                 float2 q0 = i.uv * _Grid.xy + _Grid.zw;
                 float2 push = 0; float lift = 0;
+                float groupBit = exp2(floor(tex2D(_Mask, i.uv).b + 0.5));
                 for (int k = 0; k < 4; k++)
                 {
                     float4 wave = _Waves[k];
@@ -82,6 +86,7 @@ Shader "RoyalAves/Slime"
                     float phase = dist - wave.z * _WaveParams.x;                         // negativo = a frente já passou
                     float packet = exp(-pow((phase + len) / (len * 2.3), 2.0));
                     float ripple = sin(phase * 6.2832 / len) * packet * wave.w * smoothstep(0.0, 0.7, dist) / (1.0 + dist * 0.05);
+                    ripple *= step(0.5, fmod(floor(_WaveReach[k] / groupBit + 0.001), 2.0));
                     push += d / dist * ripple; lift += ripple;
                 }
                 float2 uv = i.uv + push * _WaveParams.z / max(_Grid.xy, 1.0);

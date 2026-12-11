@@ -61,6 +61,9 @@ namespace RoyalAves.Effects
             // Folhagem: solta folhas e balança em dominó pela coluna (ver FoliageLayer.Rustle).
             var foliage = top.GetComponent<FoliageLayer>();
             if (foliage != null) { foliage.Rustle(); return; }
+            // Runa: a letra acende.
+            var rune = top.GetComponent<RuneLayer>();
+            if (rune != null) { rune.Touch(); return; }
             // Vaso: balança no pé.
             var vase = top.GetComponent<VaseLayer>();
             if (vase != null) { vase.Touch(); return; }
@@ -99,6 +102,7 @@ namespace RoyalAves.Effects
                 case SquareTypes.BagOpenings:
                 case FoliageLayer.BlockType:
                 case VaseLayer.BlockType:
+                case RuneLayer.BlockType:
                 case HiveLayer.BlockType:
                 case SquareTypes.SortingSignals:
                     return true;

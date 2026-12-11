@@ -17,29 +17,34 @@ MonoBehaviour:
     SpawnerExits: 0
     levelNum: 25
     fields:
-    - maxRows: 8
-      maxCols: 8
+    - maxRows: 7
+      maxCols: 9
       noRegenLevel: 0
       scrollLevel: 0
       levelSquares:
-      - blocks: []
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
         spawners: []
-        block: 0
+        block: 1
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
         position: {x: 0, y: 0}
         direction: {x: 0, y: -1}
-        enterSquare: 0
+        enterSquare: 1
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 3
-          y: 1191
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -56,7 +61,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -70,209 +75,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 106
-          y: 1191
-          width: 100
-          height: 100
-        item:
-          Color: 4
-          ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
-          colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
-          EnableMarmaladeTargets: 0
-          TargetMarmaladePositions: []
-          order: 0
-        startWithoutItem: 0
-        separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 1
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
-        spawners: []
-        block: 1
-        blockLayer: 1
-        obstacle: 0
-        obstacleLayer: 1
-        position: {x: 2, y: 0}
-        direction: {x: 0, y: -1}
-        enterSquare: 1
-        isEnterTeleport: 0
-        teleportCoordinatesLinked: {x: -1, y: -1}
-        teleportCoordinatesLinkedBack: {x: -1, y: -1}
-        guiRect:
-          serializedVersion: 2
-          x: 209
-          y: 1191
-          width: 100
-          height: 100
-        item:
-          Color: 1
-          ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
-          colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
-          EnableMarmaladeTargets: 0
-          TargetMarmaladePositions: []
-          order: 0
-        startWithoutItem: 0
-        separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 1
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
-        spawners: []
-        block: 1
-        blockLayer: 1
-        obstacle: 0
-        obstacleLayer: 1
-        position: {x: 3, y: 0}
-        direction: {x: 0, y: -1}
-        enterSquare: 1
-        isEnterTeleport: 0
-        teleportCoordinatesLinked: {x: -1, y: -1}
-        teleportCoordinatesLinkedBack: {x: -1, y: -1}
-        guiRect:
-          serializedVersion: 2
-          x: 312
-          y: 1191
-          width: 100
-          height: 100
-        item:
-          Color: 3
-          ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
-          colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
-          EnableMarmaladeTargets: 0
-          TargetMarmaladePositions: []
-          order: 0
-        startWithoutItem: 0
-        separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 1
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
-        spawners: []
-        block: 1
-        blockLayer: 1
-        obstacle: 0
-        obstacleLayer: 1
-        position: {x: 4, y: 0}
-        direction: {x: 0, y: -1}
-        enterSquare: 1
-        isEnterTeleport: 0
-        teleportCoordinatesLinked: {x: -1, y: -1}
-        teleportCoordinatesLinkedBack: {x: -1, y: -1}
-        guiRect:
-          serializedVersion: 2
-          x: 415
-          y: 1191
-          width: 100
-          height: 100
-        item:
-          Color: 1
-          ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
-          colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
-          EnableMarmaladeTargets: 0
-          TargetMarmaladePositions: []
-          order: 0
-        startWithoutItem: 0
-        separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 1
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
-        spawners: []
-        block: 1
-        blockLayer: 1
-        obstacle: 0
-        obstacleLayer: 1
-        position: {x: 5, y: 0}
-        direction: {x: 0, y: -1}
-        enterSquare: 1
-        isEnterTeleport: 0
-        teleportCoordinatesLinked: {x: -1, y: -1}
-        teleportCoordinatesLinkedBack: {x: -1, y: -1}
-        guiRect:
-          serializedVersion: 2
-          x: 518
-          y: 1191
-          width: 100
-          height: 100
-        item:
-          Color: 1
-          ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
-          colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
-          EnableMarmaladeTargets: 0
-          TargetMarmaladePositions: []
-          order: 0
-        startWithoutItem: 0
-        separatorIndexes: 00000000y
-      - blocks:
-        - squareType: 1
-          anotherSquare: 0
-          originalPos: {x: 0, y: 0}
-          rotate: 0
-          size: {x: 1, y: 1}
-        spawners: []
-        block: 1
-        blockLayer: 1
-        obstacle: 0
-        obstacleLayer: 1
-        position: {x: 6, y: 0}
-        direction: {x: 0, y: -1}
-        enterSquare: 1
-        isEnterTeleport: 0
-        teleportCoordinatesLinked: {x: -1, y: -1}
-        teleportCoordinatesLinkedBack: {x: -1, y: -1}
-        guiRect:
-          serializedVersion: 2
-          x: 621
-          y: 1191
-          width: 100
-          height: 100
-        item:
-          Color: 0
-          ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
-          colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
-          EnableMarmaladeTargets: 0
-          TargetMarmaladePositions: []
-          order: 0
-        startWithoutItem: 0
-        separatorIndexes: 00000000y
-      - blocks: []
-        spawners: []
-        block: 0
-        blockLayer: 1
-        obstacle: 0
-        obstacleLayer: 1
-        position: {x: 7, y: 0}
-        direction: {x: 0, y: -1}
-        enterSquare: 0
-        isEnterTeleport: 0
-        teleportCoordinatesLinked: {x: -1, y: -1}
-        teleportCoordinatesLinkedBack: {x: -1, y: -1}
-        guiRect:
-          serializedVersion: 2
-          x: 724
-          y: 1191
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -289,13 +95,13 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
-        position: {x: 0, y: 1}
+        position: {x: 2, y: 0}
         direction: {x: 0, y: -1}
         enterSquare: 1
         isEnterTeleport: 0
@@ -303,16 +109,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 3
-          y: 1293
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -323,7 +129,245 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 3, y: 0}
+        direction: {x: 0, y: -1}
+        enterSquare: 1
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 4, y: 0}
+        direction: {x: 0, y: -1}
+        enterSquare: 1
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 5, y: 0}
+        direction: {x: 0, y: -1}
+        enterSquare: 1
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 6, y: 0}
+        direction: {x: 0, y: -1}
+        enterSquare: 1
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 7, y: 0}
+        direction: {x: 0, y: -1}
+        enterSquare: 1
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 8, y: 0}
+        direction: {x: 0, y: -1}
+        enterSquare: 1
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 0, y: 1}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -337,16 +381,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 106
-          y: 1293
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -357,7 +401,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -371,16 +415,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 209
-          y: 1293
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -391,7 +435,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -405,16 +449,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 312
-          y: 1293
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -425,7 +469,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -439,16 +483,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 415
-          y: 1293
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -459,7 +503,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -473,16 +517,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 518
-          y: 1293
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -493,7 +537,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -507,16 +551,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 621
-          y: 1293
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -527,7 +571,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -535,22 +579,22 @@ MonoBehaviour:
         obstacleLayer: 1
         position: {x: 7, y: 1}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 724
-          y: 1293
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -561,7 +605,41 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 8, y: 1}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -575,16 +653,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 3
-          y: 1395
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -595,7 +673,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -609,16 +687,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 106
-          y: 1395
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -628,6 +706,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 2, y: 2}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -643,16 +726,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 209
-          y: 1395
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -663,7 +746,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -677,16 +760,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 312
-          y: 1395
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -696,6 +779,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 4, y: 2}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -711,16 +799,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 415
-          y: 1395
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -731,7 +819,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -745,16 +833,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 518
-          y: 1395
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -764,6 +852,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 6, y: 2}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -779,16 +872,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 621
-          y: 1395
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -799,7 +892,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -813,16 +906,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 724
-          y: 1395
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -833,7 +926,41 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 8, y: 2}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -847,16 +974,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 3
-          y: 1497
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -867,7 +994,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -881,16 +1008,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 106
-          y: 1497
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -901,7 +1028,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -915,16 +1042,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 209
-          y: 1497
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -935,7 +1062,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -949,16 +1076,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 312
-          y: 1497
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -969,7 +1096,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -983,16 +1110,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 415
-          y: 1497
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1003,7 +1130,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1017,16 +1144,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 518
-          y: 1497
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1037,7 +1164,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1051,16 +1178,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 621
-          y: 1497
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1071,7 +1198,7 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1085,16 +1212,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 724
-          y: 1497
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1104,6 +1231,45 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 8, y: 3}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 4
+          anotherSquare: 0
+          originalPos: {x: 0, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1119,16 +1285,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 3
-          y: 1599
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1138,6 +1304,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 4
+          anotherSquare: 0
+          originalPos: {x: 1, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1153,16 +1324,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 106
-          y: 1599
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1172,6 +1343,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 4
+          anotherSquare: 0
+          originalPos: {x: 2, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1187,16 +1363,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 209
-          y: 1599
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1206,6 +1382,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 4
+          anotherSquare: 0
+          originalPos: {x: 3, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1221,16 +1402,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 312
-          y: 1599
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1240,6 +1421,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 4
+          anotherSquare: 0
+          originalPos: {x: 4, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1255,16 +1441,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 415
-          y: 1599
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1274,6 +1460,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 4
+          anotherSquare: 0
+          originalPos: {x: 5, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1289,16 +1480,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 518
-          y: 1599
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1308,6 +1499,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 4
+          anotherSquare: 0
+          originalPos: {x: 6, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1323,16 +1519,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 621
-          y: 1599
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1342,6 +1538,11 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 4
+          anotherSquare: 0
+          originalPos: {x: 7, y: 4}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1357,16 +1558,16 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 724
-          y: 1599
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1377,8 +1578,52 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         - squareType: 4
+          anotherSquare: 0
+          originalPos: {x: 8, y: 4}
+          rotate: 0
+          size: {x: 1, y: 1}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 8, y: 4}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 0, y: 5}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 0, y: 5}
           rotate: 0
@@ -1386,7 +1631,7 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 4
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 0, y: 5}
         direction: {x: 0, y: -1}
@@ -1396,10 +1641,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 3
-          y: 1701
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -1416,8 +1661,13 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 1, y: 5}
+          rotate: 0
           size: {x: 1, y: 1}
-        - squareType: 4
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 1, y: 5}
           rotate: 0
@@ -1425,7 +1675,7 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 4
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 1, y: 5}
         direction: {x: 0, y: -1}
@@ -1435,10 +1685,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 106
-          y: 1701
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -1455,13 +1705,13 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 4
+          size: {x: 0, y: 0}
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 2, y: 5}
           rotate: 0
           size: {x: 1, y: 1}
-        - squareType: 4
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 2, y: 5}
           rotate: 0
@@ -1469,8 +1719,8 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 4
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 2, y: 5}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -1479,10 +1729,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 209
-          y: 1701
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -1499,13 +1749,13 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 4
+          size: {x: 0, y: 0}
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 3, y: 5}
           rotate: 0
           size: {x: 1, y: 1}
-        - squareType: 4
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 3, y: 5}
           rotate: 0
@@ -1513,8 +1763,8 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 4
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 3, y: 5}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -1523,10 +1773,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 312
-          y: 1701
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -1543,13 +1793,13 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 4
+          size: {x: 0, y: 0}
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 4, y: 5}
           rotate: 0
           size: {x: 1, y: 1}
-        - squareType: 4
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 4, y: 5}
           rotate: 0
@@ -1557,8 +1807,8 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 4
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 4, y: 5}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -1567,10 +1817,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 415
-          y: 1701
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -1587,13 +1837,13 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 4
+          size: {x: 0, y: 0}
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 5, y: 5}
           rotate: 0
           size: {x: 1, y: 1}
-        - squareType: 4
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 5, y: 5}
           rotate: 0
@@ -1601,8 +1851,8 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 4
-        obstacleLayer: 2
+        obstacle: 0
+        obstacleLayer: 1
         position: {x: 5, y: 5}
         direction: {x: 0, y: -1}
         enterSquare: 0
@@ -1611,10 +1861,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 518
-          y: 1701
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -1631,8 +1881,13 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 6, y: 5}
+          rotate: 0
           size: {x: 1, y: 1}
-        - squareType: 4
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 6, y: 5}
           rotate: 0
@@ -1640,7 +1895,7 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 4
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 6, y: 5}
         direction: {x: 0, y: -1}
@@ -1650,10 +1905,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 621
-          y: 1701
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -1670,8 +1925,13 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 7, y: 5}
+          rotate: 0
           size: {x: 1, y: 1}
-        - squareType: 4
+        - squareType: 2
           anotherSquare: 0
           originalPos: {x: 7, y: 5}
           rotate: 0
@@ -1679,7 +1939,7 @@ MonoBehaviour:
         spawners: []
         block: 1
         blockLayer: 1
-        obstacle: 4
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 7, y: 5}
         direction: {x: 0, y: -1}
@@ -1689,10 +1949,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 724
-          y: 1701
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -1709,30 +1969,40 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 8, y: 5}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 8, y: 5}
+          rotate: 0
           size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
-        position: {x: 0, y: 6}
+        position: {x: 8, y: 5}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 3
-          y: 1803
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1742,6 +2012,60 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 0, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 0, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
+        spawners: []
+        block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 0, y: 6}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 1
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 1, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 1, y: 6}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1751,22 +2075,22 @@ MonoBehaviour:
         obstacleLayer: 1
         position: {x: 1, y: 6}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 106
-          y: 1803
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1776,6 +2100,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 2, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 2, y: 6}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1785,22 +2119,22 @@ MonoBehaviour:
         obstacleLayer: 1
         position: {x: 2, y: 6}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 209
-          y: 1803
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1810,6 +2144,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 3, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 3, y: 6}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1819,22 +2163,22 @@ MonoBehaviour:
         obstacleLayer: 1
         position: {x: 3, y: 6}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 312
-          y: 1803
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1844,6 +2188,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 4, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 4, y: 6}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1853,22 +2207,22 @@ MonoBehaviour:
         obstacleLayer: 1
         position: {x: 4, y: 6}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 415
-          y: 1803
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1878,6 +2232,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 5, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 5, y: 6}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1887,22 +2251,22 @@ MonoBehaviour:
         obstacleLayer: 1
         position: {x: 5, y: 6}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 518
-          y: 1803
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: d768b74eb1bdca04f9f66967d3bab466, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1912,6 +2276,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 6, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 6, y: 6}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1921,22 +2295,22 @@ MonoBehaviour:
         obstacleLayer: 1
         position: {x: 6, y: 6}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 621
-          y: 1803
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1946,6 +2320,16 @@ MonoBehaviour:
         - squareType: 1
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 7, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 7, y: 6}
           rotate: 0
           size: {x: 1, y: 1}
         spawners: []
@@ -1955,22 +2339,22 @@ MonoBehaviour:
         obstacleLayer: 1
         position: {x: 7, y: 6}
         direction: {x: 0, y: -1}
-        enterSquare: 1
+        enterSquare: 0
         isEnterTeleport: 0
         teleportCoordinatesLinked: {x: -1, y: -1}
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 724
-          y: 1803
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
@@ -1981,9 +2365,53 @@ MonoBehaviour:
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
+          size: {x: 0, y: 0}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 8, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
+        - squareType: 2
+          anotherSquare: 0
+          originalPos: {x: 8, y: 6}
+          rotate: 0
           size: {x: 1, y: 1}
         spawners: []
         block: 1
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 8, y: 6}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -1995,29 +2423,29 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 3
-          y: 1905
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2029,36 +2457,31 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 106
-          y: 1905
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 1
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 5af167f2a09a57b41883baccae077bb4, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 13
-          anotherSquare: 0
-          originalPos: {x: 2, y: 7}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 13
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 2, y: 7}
         direction: {x: 0, y: -1}
@@ -2068,10 +2491,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 209
-          y: 1905
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -2084,20 +2507,15 @@ MonoBehaviour:
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 13
-          anotherSquare: 0
-          originalPos: {x: 3, y: 7}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 13
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 3, y: 7}
         direction: {x: 0, y: -1}
@@ -2107,10 +2525,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 312
-          y: 1905
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -2123,20 +2541,15 @@ MonoBehaviour:
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 13
-          anotherSquare: 0
-          originalPos: {x: 4, y: 7}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 13
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 4, y: 7}
         direction: {x: 0, y: -1}
@@ -2146,10 +2559,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 415
-          y: 1905
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -2162,20 +2575,15 @@ MonoBehaviour:
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 13
-          anotherSquare: 0
-          originalPos: {x: 5, y: 7}
-          rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
-        obstacle: 13
+        obstacle: 0
         obstacleLayer: 1
         position: {x: 5, y: 7}
         direction: {x: 0, y: -1}
@@ -2185,10 +2593,10 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 518
-          y: 1905
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
           Color: 0
           ItemType: 0
@@ -2201,13 +2609,13 @@ MonoBehaviour:
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2219,29 +2627,29 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 621
-          y: 1905
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 4
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 100a1e39c54cebf4a8552f1a2cf14c57, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       - blocks:
-        - squareType: 1
+        - squareType: 0
           anotherSquare: 0
           originalPos: {x: 0, y: 0}
           rotate: 0
-          size: {x: 1, y: 1}
+          size: {x: 0, y: 0}
         spawners: []
-        block: 1
+        block: 0
         blockLayer: 1
         obstacle: 0
         obstacleLayer: 1
@@ -2253,49 +2661,395 @@ MonoBehaviour:
         teleportCoordinatesLinkedBack: {x: -1, y: -1}
         guiRect:
           serializedVersion: 2
-          x: 724
-          y: 1905
-          width: 100
-          height: 100
+          x: 0
+          y: 0
+          width: 0
+          height: 0
         item:
-          Color: 3
+          Color: 0
           ItemType: 0
-          Texture: {fileID: 2800000, guid: 8403dab36b18cb14eac7dcfe8cd54e38, type: 3}
+          Texture: {fileID: 0}
           colors: {fileID: 0}
-          Item: {fileID: 190504, guid: e83178387e3af4eb8aa2a7236fa058ed, type: 3}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 8, y: 7}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 0, y: 8}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 1, y: 8}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 2, y: 8}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 3, y: 8}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 4, y: 8}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 5, y: 8}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 6, y: 8}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 7, y: 8}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
+          EnableMarmaladeTargets: 0
+          TargetMarmaladePositions: []
+          order: 0
+        startWithoutItem: 0
+        separatorIndexes: 00000000y
+      - blocks:
+        - squareType: 0
+          anotherSquare: 0
+          originalPos: {x: 0, y: 0}
+          rotate: 0
+          size: {x: 0, y: 0}
+        spawners: []
+        block: 0
+        blockLayer: 1
+        obstacle: 0
+        obstacleLayer: 1
+        position: {x: 8, y: 8}
+        direction: {x: 0, y: -1}
+        enterSquare: 0
+        isEnterTeleport: 0
+        teleportCoordinatesLinked: {x: -1, y: -1}
+        teleportCoordinatesLinkedBack: {x: -1, y: -1}
+        guiRect:
+          serializedVersion: 2
+          x: 0
+          y: 0
+          width: 0
+          height: 0
+        item:
+          Color: 0
+          ItemType: 0
+          Texture: {fileID: 0}
+          colors: {fileID: 0}
+          Item: {fileID: 0}
           EnableMarmaladeTargets: 0
           TargetMarmaladePositions: []
           order: 0
         startWithoutItem: 0
         separatorIndexes: 00000000y
       bombTimer: 15
-      layers: 2
+      layers: 3
       switchSublevelNoMatch: 0
       frankingMachines: []
     target:
-      name: MachineLetters
+      name: SolidBlock
       localization:
         description:
-          text: Colete cartas da franqueadora
-          index: -1
+          text: Destroy solid blocks
+          index: 63
         failed:
-          text: Faltaram cartas da franqueadora
-          index: -1
+          text: You didn't destroy all blocks
+          index: 64
       collectAction: 0
-      setCount: 0
+      setCount: 1
       CanSwithSublevel: 0
       defaultSprites:
         array:
         - sprites:
             array:
-            - icon: {fileID: 21300000, guid: 52339e7c581a77c4aa4016549f7954d6, type: 3}
+            - icon: {fileID: 21300000, guid: ac000c640549df6468427ebf48d5ab95, type: 3}
               uiSprite: 1
+            - icon: {fileID: 21300000, guid: b7ccc980852c24f4b82e78430d001347, type: 3}
+              uiSprite: 0
+            - icon: {fileID: 21300000, guid: b253d20056c1b794a8ff21ea1db947ca, type: 3}
+              uiSprite: 0
+            - icon: {fileID: 21300000, guid: 65780b0c563202944aee72a76bcec413, type: 3}
+              uiSprite: 0
       prefabs:
-      - {fileID: 1526496238683798229, guid: 85e1c2e566344cf599a9e117add778c7, type: 3}
+      - {fileID: 1793582136509744, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
     limitType: 0
-    limit: 28
-    colorLimit: 4
-    pieceColors: 01000000030000000000000004000000i
+    limit: 30
+    colorLimit: 5
+    pieceColors: 
     star1: 1200
     star2: 2400
     star3: 3600
@@ -2303,8 +3057,20 @@ MonoBehaviour:
     selectedTutorial: 0
     currentSublevelIndex: 0
     subTargetsContainers:
-    - targetPrefab: {fileID: 1526496238683798229, guid: 85e1c2e566344cf599a9e117add778c7, type: 3}
-      count: 8
-      preCount: 8
+    - targetPrefab: {fileID: 1667342636537358, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
+      count: 0
+      preCount: 0
+      extraObject: {fileID: 0}
+    - targetPrefab: {fileID: 1880170683520274, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
+      count: 0
+      preCount: 0
+      extraObject: {fileID: 0}
+    - targetPrefab: {fileID: 1500800877303290, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
+      count: 0
+      preCount: 0
+      extraObject: {fileID: 0}
+    - targetPrefab: {fileID: 1500800877303294, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
+      count: 0
+      preCount: 0
       extraObject: {fileID: 0}
     generateIngredientOnlyFromSpawner: 0

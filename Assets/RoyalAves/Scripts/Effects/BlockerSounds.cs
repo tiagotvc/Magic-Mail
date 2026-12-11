@@ -16,6 +16,8 @@ namespace RoyalAves.Effects
         public const string CrateTouch = "crate_touch", CratePlank = "crate_plank", CrateIron = "crate_iron", CrateBreak = "crate_break";
         public const string PotionTouch = "potion_touch", PotionBreak = "potion_break";
         public const string PortalPass = "portal_pass";
+        public const string SlimePop = "slime_pop";
+        public const string RuneTouch = "rune_touch", RuneBreak = "rune_break";
         public const string VaseTouch = "vase_touch", VaseCrack = "vase_crack", VaseBreak = "vase_break";
 
         public static System.Action<AudioClip, float> PreviewSound;

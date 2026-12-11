@@ -62,6 +62,7 @@ namespace RoyalAves.Gameplay
         {
             layer = GetComponent<Square>();
             cell = transform.parent != null ? transform.parent.GetComponent<Square>() : null;
+            BlockerGoals.Sync();
         }
 
         void Build()
@@ -179,6 +180,7 @@ namespace RoyalAves.Gameplay
                 BlockerBits.Crumbs(field, view.bounds.center, unit, 0.34f, BreakCrumbs, 1.15f, gameObject.layer, Ceramic, true);
                 view.enabled = false;
             }
+            BlockerGoals.Collect(BlockerGoals.Vases, cell.transform.position, whole);
             cell.CompleteLayerRemoval(layer);
         }
 
