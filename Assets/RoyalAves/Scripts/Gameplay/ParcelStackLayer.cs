@@ -59,7 +59,8 @@ namespace RoyalAves.Gameplay
         {
             if (!CountsAsObjective)
             {
-                ParcelSoundEffects.PlayWoodHit();
+                // o caixote novo toca os próprios sons junto do efeito (BoxBreakEffect / ParcelTearEffect)
+                if (!BoxBreakEffect.IsCrateV2(GetComponent<SpriteRenderer>())) ParcelSoundEffects.PlayWoodHit();
                 ParcelAccessoryEffect.Play(GetComponent<SpriteRenderer>(), remainingLayers);
             }
         }
@@ -69,7 +70,7 @@ namespace RoyalAves.Gameplay
             if (!CountsAsObjective) return false;
             if (IsFinishing) return true;
             IsFinishing = true;
-            ParcelSoundEffects.PlayWoodHit();
+            if (!BoxBreakEffect.IsCrateV2(GetComponent<SpriteRenderer>())) ParcelSoundEffects.PlayWoodHit();
             if (hitReaction != null) StopCoroutine(hitReaction);
             if (initialized)
             {

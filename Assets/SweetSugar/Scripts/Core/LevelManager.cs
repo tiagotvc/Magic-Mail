@@ -1966,8 +1966,7 @@ namespace SweetSugar.Scripts.Core
                 if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
                 sq.DestroyBlock();
             });
-            // O cajado não tinha som (o do canhão toca dentro do CannonFireEffect): usa o som de magia do globo de luz.
-            if (wait > 0f) SoundBase.Instance?.PlayOneShot(RoyalAves.Audio.GameSounds.TalismanCast);
+            // O som do cajado (o raio) toca dentro do efeito (BoosterSounds.StaffBeam); o do canhão, dentro do CannonFireEffect.
             if (wait <= 0f) wait = CannonFireEffect.Play(squares, sq =>
             {
                 if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);

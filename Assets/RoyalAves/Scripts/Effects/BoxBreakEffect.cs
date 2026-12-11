@@ -24,7 +24,7 @@ namespace RoyalAves.Effects
             source != null && source.sprite != null && source.sprite.texture != null && (source.sprite.texture.name.StartsWith("box_state") || IsCrateV2(source));
 
         /// Caixote novo de 5 estados (desenhos "caixote_N_...").
-        static bool IsCrateV2(SpriteRenderer source) =>
+        public static bool IsCrateV2(SpriteRenderer source) =>
             source != null && source.sprite != null && source.sprite.texture != null && source.sprite.texture.name.StartsWith("caixote_");
 
         // Caixote laranja: posições na tela de montagem de 546 x 536 px (tábuas de 488 x 182 px com centros em
@@ -90,42 +90,50 @@ namespace RoyalAves.Effects
             runner.Flash(glow, at, size.x * 1.3f, new Color(1f, 0.93f, 0.8f, 0.7f), 0.16f);
         }
 
+        /// Largura da tábua pregada em relação ao caixote e a altura do centro dela (3 camadas = a de cima, 2 = a de baixo).
+        public const float PlankWidthOnCrate = V2PlankWidth;
+        public static float PlankHeight(int layers) => layers >= 3 ? V2TopY : V2BottomY;
+
+        /// Os quatro ferros saltam (com o som deles). Também usado pelo caixote colorido.
+        public static void Irons(SpriteRenderer source)
+        {
+            if (source == null) return;
+            Ensure();
+            var size = source.bounds.size;
+            var center = source.bounds.center;
+            var runner = BoxDebris.Create(source);
+            BlockerSounds.Play(BlockerSounds.CrateIron, 1f, 0.03f);
+            foreach (var side in new[] { -1f, 1f })
+                foreach (var y in new[] { V2TopY, V2BottomY })
+                {
+                    var sprite = side < 0f ? v2IronLeft : v2IronRight;
+                    if (sprite == null) continue;
+                    var at = center + new Vector3(side * V2IronX * size.x, y * size.y, 0f);
+                    var scale = V2IronWidth * size.x / sprite.bounds.size.x;
+                    var velocity = new Vector2(side * Random.Range(1.3f, 2.2f), Random.Range(1.8f, 3f)) * size.x;
+                    var spin = side * Random.Range(-420f, -200f);
+                    // a sombra vai junto, um pouco abaixo (adicionada antes para ficar por baixo)
+                    runner.Add(sprite, source.sharedMaterial, at + Vector3.down * (WoodShards.ShadowDrop * size.x), Vector3.one * scale, new Color(0f, 0f, 0f, SoftShadow.Opacity),
+                        velocity, spin, 0.62f, 9f * size.x, 1.18f);
+                    runner.Add(sprite, source.sharedMaterial, at, Vector3.one * scale, Color.white, velocity, spin, 0.62f, 9f * size.x, 1.18f);
+                }
+        }
+
         // Caixote novo. oldState: 4 = saem os quatro ferros, 3 = a tábua de cima, 2 = a de baixo.
         static void CrateV2Hit(BoxDebris runner, SpriteRenderer source, int oldState, Vector3 center, Vector3 size)
         {
             if (oldState >= 4)
             {
-                foreach (var side in new[] { -1f, 1f })
-                    foreach (var y in new[] { V2TopY, V2BottomY })
-                    {
-                        var sprite = side < 0f ? v2IronLeft : v2IronRight;
-                        if (sprite == null) continue;
-                        var at = center + new Vector3(side * V2IronX * size.x, y * size.y, 0f);
-                        var scale = V2IronWidth * size.x / sprite.bounds.size.x;
-                        runner.Add(sprite, source.sharedMaterial, at, Vector3.one * scale, Color.white,
-                            new Vector2(side * Random.Range(1.3f, 2.2f), Random.Range(1.8f, 3f)) * size.x, side * Random.Range(-420f, -200f), 0.62f, 9f * size.x, 1.18f);
-                    }
-                Splinters(runner, center, size.x, new Vector2(0.44f, 0.3f), 8, 0.4f);
-                runner.Flash(glow, center, size.x * 1.5f, new Color(0.95f, 0.97f, 1f, 0.7f), 0.16f);
+                Irons(source);
+                WoodShards.Chips(source, center, size.x, 8, 0.8f);
                 return;
             }
-            if (oldState >= 2)
-            {
-                var at = center + Vector3.up * ((oldState >= 3 ? V2TopY : V2BottomY) * size.y);
-                if (v2Plank != null)
-                {
-                    var scale = V2PlankWidth * size.x / v2Plank.bounds.size.x;
-                    var side = Random.value < 0.5f ? -1f : 1f;
-                    runner.Add(v2Plank, source.sharedMaterial, at, Vector3.one * scale, Color.white,
-                        new Vector2(side * Random.Range(0.6f, 1.3f), Random.Range(2.2f, 3f)) * size.x, side * Random.Range(160f, 300f), 0.6f, 8f * size.x, 1.14f);
-                }
-                Splinters(runner, at, size.x, new Vector2(0.42f, 0.12f), 9, 0.42f);
-                runner.Flash(glow, at, size.x * 1.3f, new Color(1f, 0.93f, 0.8f, 0.7f), 0.16f);
-                return;
-            }
-            // o golpe abre o furo no meio do caixote
-            Splinters(runner, center, size.x, new Vector2(0.18f, 0.18f), 12, 0.45f);
-            runner.Flash(glow, center, size.x * 1.2f, new Color(1f, 0.93f, 0.8f, 0.75f), 0.16f);
+            // a tábua pregada parte ao meio, com farpas e serragem
+            BlockerSounds.Play(BlockerSounds.CratePlank, 1f, 0.03f);
+            var place = center + Vector3.up * ((oldState >= 3 ? V2TopY : V2BottomY) * size.y);
+            if (v2Plank == null) return;
+            var width = V2PlankWidth * size.x;
+            WoodShards.BreakPlank(source, v2Plank, place, new Vector2(width, width * v2Plank.bounds.size.y / v2Plank.bounds.size.x), size.x);
         }
 
         /// Quebra final: a caixa estoura em lascas, com um clarão.
@@ -144,6 +152,12 @@ namespace RoyalAves.Effects
         public static void Chips(SpriteRenderer source, Vector3 at)
         {
             if (source == null) return;
+            if (IsCrateV2(source))
+            {
+                BlockerSounds.Play(BlockerSounds.CrateTouch, 0.8f, 0.12f);
+                WoodShards.Chips(source, at, source.bounds.size.x, 4, 0.5f);
+                return;
+            }
             Ensure();
             var cell = source.bounds.size.x;
             var runner = BoxDebris.Create(source);

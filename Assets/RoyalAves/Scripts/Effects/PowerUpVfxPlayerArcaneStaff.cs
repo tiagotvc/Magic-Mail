@@ -96,6 +96,7 @@ namespace RoyalAves.Effects
         public float PlayArcaneStaff(IList<Vector3> positions, IList<Color> colors, float cell, Action<int> onHit, bool dimScreen = true)
         {
             if (positions == null || positions.Count == 0 || !HasArcaneStaff) return 0f;
+            // som: só o raio, quando ele dispara (no efeito); sem som de aparecer nem por peça
             var effect = new ArcaneStaffEffect { cells = new List<Vector3>(positions), colors = colors, cell = cell, onHit = onHit, dimScreen = dimScreen };
             Launch(effect);
             return effect.settleAt;
@@ -109,7 +110,7 @@ namespace RoyalAves.Effects
             SpriteRenderer dim, staff, lit, orbGlow, orbHot, orbRing, orbStar, flash, baseWave, baseWaveOuter, tipGlow, tipStar;
             SpriteRenderer[] chargeMotes, rings, sparkles, cellFlash, cellRing, cellStar, fragments;
             Ribbon beamOuter, beamMid, beamCore, spiralA, spiralB;
-            BoltSet arcs;
+            BoltSet arcs; bool beamPlayed, chargePlayed;
             bool[] hitDone; float[] hitAt;
             Vector3 restAt;              // centro do cajado em pé, antes da estocada
             float x, z, orbY, topY, fireAt, fullAt, fadeAt; int perCell;
@@ -166,8 +167,8 @@ namespace RoyalAves.Effects
                 orbHot = Add(GlowDot, 22); orbRing = Add(BombRingLine, 22); orbStar = Add(CrossStar, 23);
                 chargeMotes = new SpriteRenderer[s.chargeMotes];
                 for (var i = 0; i < chargeMotes.Length; i++) chargeMotes[i] = Add(GlowDot, 23);
-                arcs = new BoltSet(player, objects, 24, Mathf.Max(2, s.arcs * 2));
-                arcs.Style(1.1f, 2.4f, 1f, Color.white, s.mid);
+                arcs = new BoltSet(player, objects, 24, Mathf.Max(2, StormBolts * 2));
+                arcs.Style(0.55f, 3.0f, 0.8f, StormBoltCore, StormBoltPurple);      // os mesmos fios roxos finos do Rompe Tormenta
                 flash = Add(BombCoreWhite, 25);
             }
 
@@ -200,6 +201,9 @@ namespace RoyalAves.Effects
                 var appear = Mathf.Clamp01(t / s.appearSeconds);
                 var charge = Mathf.Clamp01((t - s.appearSeconds) / s.chargeSeconds);        // 0..1 durante a carga
                 var fired = t - fireAt;                                                     // segundos desde o disparo (negativo antes)
+                // a energia concentrando: o som dura 0,64 s e termina no instante do disparo
+                if (!chargePlayed && fired >= -0.64f) { chargePlayed = true; if (fired < -0.2f) BoosterSounds.Play(BoosterSounds.StaffCharge, 0.8f); }
+                if (!beamPlayed && fired >= 0f) { beamPlayed = true; BoosterSounds.Play(BoosterSounds.StaffBeam); }
                 var rise = Mathf.Clamp01(fired / s.riseSeconds);
                 var fade = Mathf.Clamp01((t - fadeAt) / s.fadeSeconds);                     // 0..1 enquanto a coluna some
                 var pulse = 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 2f * s.pulseHz);
@@ -249,13 +253,22 @@ namespace RoyalAves.Effects
                 }
 
                 arcs.Begin();
-                var arcPower = shown * (fired < 0f ? charge : 1f - fade);
+                // eletricidade da arma: fios roxos bem finos que aparecem de vez em quando num trecho do cajado (do cabo ao orbe),
+                // atravessam de um lado para o outro e sobem um pouco enquanto duram; presos ao desenho, inclinam junto com ele
+                var arcPower = shown * (fade < 1f ? 1f : 0f);
                 if (arcPower > 0.02f)
-                    for (var i = 0; i < s.arcs; i++)
+                    for (var i = 0; i < StormBolts; i++)
                     {
-                        var a0 = i / (float)Mathf.Max(1, s.arcs) * Mathf.PI * 2f + t * 6f;
-                        var a1 = a0 + 1.1f + 0.7f * Mathf.Sin(t * 5f + i * 2.3f);
-                        arcs.Arc(orb + new Vector3(Mathf.Cos(a0), Mathf.Sin(a0), 0f) * (cell * 0.24f), orb + new Vector3(Mathf.Cos(a1), Mathf.Sin(a1), 0f) * (cell * (0.55f + 0.25f * power)), t, 950 + i, arcPower, cell, 0.3f, true, 0.6f);
+                        var window = t / StormBoltSeconds + i * 0.37f;
+                        var strike = Mathf.FloorToInt(window);
+                        if (Hash(i, 975 + strike) > StormBoltChance) continue;
+                        var u = window - strike;
+                        var along = Mathf.Lerp(-0.42f, 0.40f, Hash(i, 970 + strike)) + 0.10f * u;
+                        var span = (0.14f + 0.16f * Hash(i, 971 + strike)) * (Hash(i, 972 + strike) > 0.5f ? 1f : -1f);
+                        var side = (Hash(i, 973 + strike) > 0.5f ? 1f : -1f) * 0.07f;
+                        var from = (Vector3)(Rotate(new Vector2(side, along), angle) * staffScale);
+                        var to = (Vector3)(Rotate(new Vector2(-side, along + span), angle) * staffScale);
+                        arcs.Arc(staffAt + from, staffAt + to, t, 950 + i, arcPower * Mathf.Sin(Mathf.PI * u) * 1.8f, cell, 0.2f * (Hash(i, 974 + strike) - 0.5f), false, 0.85f);
                     }
                 arcs.End();
 

@@ -1,0 +1,159 @@
+// Vaso: monta o prefab do bloco (Resources/Blocks/26) e o tabuleiro de teste, jogado pelo Playground (não entra na
+// campanha nem na contagem de fases). Pode rodar de novo: só regrava o prefab e o tabuleiro de teste.
+using System;
+using System.IO;
+using System.Linq;
+using RoyalAves.Gameplay;
+using SweetSugar.Scripts.Blocks;
+using SweetSugar.Scripts.Items;
+using SweetSugar.Scripts.Level;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace RoyalAves.EditorTools
+{
+    public static class VaseTools
+    {
+        const string Menu = "Royal Aves/Elementos/Vaso/";
+        public const string Art = "Assets/RoyalAves/Art/Obstacles/Vase/";
+        // O motor carrega o bloco por Resources "Blocks/<nome do tipo>"; o tipo do vaso ainda não tem nome (ver VaseLayer.BlockType).
+        public const string PrefabPath = "Assets/RoyalAves/Resources/Blocks/26.prefab";
+        public const string TestLayoutPath = "Assets/RoyalAves/Laboratory/Playground/VaseTestLayout.asset";
+        // Fase 8x8 de onde vêm cores, fundo e pontuação do teste.
+        const int TemplateLevel = 23;
+        const string GameScene = "Assets/SweetSugar/Scenes/game.unity";
+
+        // B = vaso, . = peça.
+        static readonly string[] TestLayout =
+        {
+            "........",
+            "........",
+            "..B..B..",
+            "...BB...",
+            "...BB...",
+            "..B..B..",
+            "........",
+            "B......B",
+        };
+
+        public static Sprite Whole => LoadSprite("vase.png");
+        public static Sprite Cracked => LoadSprite("vase-cracked.png");
+
+        static Sprite LoadSprite(string file) => AssetDatabase.LoadAssetAtPath<Sprite>(Art + file);
+
+        [MenuItem(Menu + "Preparar vaso (prefab e fase de teste)")]
+        public static void Build()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Prepare o vaso fora do Play Mode.");
+            foreach (var file in Directory.GetFiles(Art, "*.png")) AssetDatabase.ImportAsset(file.Replace('\\', '/'), ImportAssetOptions.ForceSynchronousImport);
+            Sprite whole = Whole, cracked = Cracked;
+            if (whole == null || cracked == null)
+                throw new InvalidOperationException("Imagens do vaso ausentes em " + Art);
+            BuildPrefab(whole, cracked);
+            BuildTestLayout();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Vaso] Pronto: prefab em {PrefabPath} e tabuleiro de teste em {TestLayoutPath}. Para ver: menu " + Menu + "Jogar fase de teste.");
+        }
+
+        static GameObject BuildPrefab(Sprite whole, Sprite cracked)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(PrefabPath));
+            var root = new GameObject(Path.GetFileNameWithoutExtension(PrefabPath)) { layer = 10 };
+            try
+            {
+                // O sprite desta camada não é desenhado no jogo (VaseLayer desliga e desenha o vaso preso pelo pé): serve
+                // para o editor de fases mostrar o ícone.
+                var renderer = root.AddComponent<SpriteRenderer>();
+                renderer.sprite = whole;
+                renderer.sortingOrder = 6;
+                var square = root.AddComponent<Square>();
+                square.type = VaseLayer.BlockType;
+                square.canMoveIn = false;
+                square.canMoveOut = false;
+                square.aboveItem = false;
+                // O motor não remove esta camada sozinho: quem conta os golpes e remove é o VaseLayer.
+                square.cannotBeDestroy = true;
+                square.undestroyable = false;
+                square.sizeInSquares = Vector2Int.one;
+                square.score = 100;
+                root.AddComponent<BindLayer>().order = 6;
+                var vase = root.AddComponent<VaseLayer>();
+                vase.Whole = whole; vase.Cracked = cracked;
+                return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        // Tabuleiro de teste: mesmo formato do tabuleiro da janela do Playground, num asset separado (o da janela não é tocado).
+        static void BuildTestLayout()
+        {
+            var source = LoadingManager.LoadlLevel(TemplateLevel, "Levels/Level_");
+            if (source == null) throw new InvalidOperationException("Fase modelo ausente: " + TemplateLevel);
+            var data = Playground.Clone(source);
+            data.fields = data.fields.Take(1).ToList();
+            data.currentSublevelIndex = data.selectedTutorial = 0;
+            var field = data.fields[0];
+            int rows = TestLayout.Length, cols = TestLayout[0].Length;
+            if (field.maxRows != rows || field.maxCols != cols)
+                throw new InvalidOperationException($"A fase modelo precisa ser {cols}x{rows}.");
+
+            for (var row = 0; row < rows; row++)
+            for (var col = 0; col < cols; col++)
+            {
+                var cell = field.levelSquares[row * cols + col];
+                var vase = TestLayout[row][col] == 'B';
+                cell.position = new Vector2Int(col, row);
+                cell.blocks.Clear();
+                cell.blocks.Add(new SquareTypeLayer { squareType = SquareTypes.EmptySquare });
+                if (vase) cell.blocks.Add(new SquareTypeLayer { squareType = VaseLayer.BlockType });
+                cell.block = vase ? VaseLayer.BlockType : SquareTypes.EmptySquare;
+                cell.blockLayer = 1;
+                cell.obstacle = SquareTypes.NONE;
+                cell.spawners.Clear();
+                cell.item = new ItemForEditor();
+                // Entrada de peças: casa com peça cuja casa de cima não tem peça (mesma regra das fases da campanha).
+                cell.enterSquare = !vase && (row == 0 || TestLayout[row - 1][col] == 'B');
+            }
+            field.frankingMachines.Clear();
+            // Um foguete e uma dinamite já no tabuleiro, para testar power-up acertando o vaso.
+            Special(field, cols, 3, 1, ItemsTypes.VERTICAL_STRIPED);
+            Special(field, cols, 6, 6, ItemsTypes.PACKAGE);
+            field.layers = field.levelSquares.Where(cell => cell != null).Max(cell => cell.blocks.Count);
+
+            Directory.CreateDirectory(Path.GetDirectoryName(TestLayoutPath));
+            var layout = AssetDatabase.LoadAssetAtPath<PlaygroundLayout>(TestLayoutPath);
+            if (layout == null)
+            {
+                layout = ScriptableObject.CreateInstance<PlaygroundLayout>();
+                AssetDatabase.CreateAsset(layout, TestLayoutPath);
+            }
+            layout.levelData = data;
+            layout.baseLevel = TemplateLevel;
+            layout.moves = 60;
+            layout.noEnd = true;
+            EditorUtility.SetDirty(layout);
+        }
+
+        static void Special(FieldData field, int cols, int col, int row, ItemsTypes type) =>
+            field.levelSquares[row * cols + col].item = new ItemForEditor
+                { Item = Resources.Load<GameObject>("Items/" + type), ItemType = type, Color = 0 };
+
+        [MenuItem(Menu + "Jogar fase de teste")]
+        public static void PlayTestLevel()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Saia do Play antes.");
+            if (AssetDatabase.LoadAssetAtPath<PlaygroundLayout>(TestLayoutPath) == null)
+                throw new InvalidOperationException("Rode antes: " + Menu + "Preparar vaso (prefab e fase de teste).");
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            // O mesmo caminho do botão Jogar da janela do Playground, com o tabuleiro de teste no lugar do da janela.
+            SessionState.SetString(Playground.OverrideLayoutKey, TestLayoutPath);
+            SessionState.SetBool(Playground.EnabledKey, true);
+            SessionState.SetBool(Playground.StartKey, true);
+            Playground.tool = Playground.Tool.Jogar;
+            EditorSceneManager.OpenScene(GameScene);
+            EditorApplication.isPlaying = true;
+        }
+    }
+}

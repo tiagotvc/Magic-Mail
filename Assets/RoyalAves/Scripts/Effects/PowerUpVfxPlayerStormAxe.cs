@@ -68,6 +68,32 @@ namespace RoyalAves.Effects
 
         static Sprite stormAxeSprite, stormTargetSprite; static bool stormLoaded;
 
+        /// Aura do machado: azul de fora, azul das línguas e miolo; raios: miolo e halo roxo. Tamanho da aura em alturas do machado.
+        public static Color StormAuraDeep = new Color(0.04f, 0.14f, 0.95f), StormAuraMid = new Color(0.08f, 0.40f, 1f), StormAuraHot = new Color(0.50f, 0.82f, 1f);
+        public static Color StormBoltCore = new Color(0.80f, 0.50f, 1f), StormBoltPurple = new Color(0.50f, 0.08f, 1f);
+        public static float StormAuraSize = 2.9f, StormAuraPower = 1.15f;
+        /// Fios de eletricidade no machado: quantos podem aparecer, quanto dura cada um e a chance de cada um estar aceso.
+        public static int StormBolts = 6;
+        public static float StormBoltSeconds = 0.12f, StormBoltChance = 0.55f;
+
+        static Material stormAuraMaterial; static bool stormAuraLoaded;
+        static readonly int StormT = Shader.PropertyToID("_T"), StormPower = Shader.PropertyToID("_Power"),
+            StormDeep = Shader.PropertyToID("_Deep"), StormMid = Shader.PropertyToID("_Mid"), StormHot = Shader.PropertyToID("_Hot");
+
+        /// Material da aura de labaredas azuis (shader RoyalAves/StormAura). null = shader ausente (fica só o brilho redondo).
+        static Material StormAuraMaterial
+        {
+            get
+            {
+                if (stormAuraMaterial != null || stormAuraLoaded) return stormAuraMaterial;
+                stormAuraLoaded = true;
+                var shader = Shader.Find("RoyalAves/StormAura");
+                if (shader == null) shader = Resources.Load<Shader>("Shaders/StormAura");
+                if (shader != null && shader.isSupported) stormAuraMaterial = new Material(shader) { name = "Storm aura", hideFlags = HideFlags.HideAndDontSave };
+                return stormAuraMaterial;
+            }
+        }
+
         static Sprite StormArt(string name)
         {
             var texture = Resources.Load<Texture2D>("Boosters/StormAxe/" + name);
@@ -96,6 +122,11 @@ namespace RoyalAves.Effects
         public float PlayStormAxe(IList<Vector3> positions, IList<Color> colors, float cell, Action<int> onHit, bool dimScreen = true)
         {
             if (positions == null || positions.Count == 0 || !HasStormAxe) return 0f;
+            // sons: a aura acendendo agora, o voo cortando o vento quando ele dispara (no efeito), uma quebra em cada peça e a
+            // batida quando crava no alvo (no efeito)
+            BoosterSounds.Play(BoosterSounds.AxeAura, 0.9f);
+            var axeHit = onHit;
+            onHit = index => { BoosterSounds.Play(BoosterSounds.AxeHit, 0.75f, 0.05f); axeHit?.Invoke(index); };
             var effect = new StormAxeEffect { cells = new List<Vector3>(positions), colors = colors, cell = cell, onHit = onHit, dimScreen = dimScreen };
             Launch(effect);
             return effect.lastHitAt;
@@ -106,12 +137,12 @@ namespace RoyalAves.Effects
             public List<Vector3> cells; public IList<Color> colors; public float cell; public Action<int> onHit; public bool dimScreen;
             public float lastHitAt;
             StormAxeSettings s;
-            SpriteRenderer dim, aura, auraHot, ring, axe, lit, target, flash, star, wave, waveOuter;
+            SpriteRenderer dim, aura, auraHot, storm, ring, axe, lit, target, flash, star, wave, waveOuter;
             SpriteRenderer[] ghosts, motes, sparks, cellFlash, cellRing, cellStar, flames, pulseRings;
             Ribbon trailGlow, trailCore;
             Ribbon[] bladeGlow, bladeCore;
             BoltSet arcs;
-            bool[] hitDone; float[] hitAt;
+            bool[] hitDone; float[] hitAt; bool swingPlayed, impactPlayed;
             float startX, endX, targetX, y, z, flyStart, flySeconds, impactAt, fallAt;
             const float Ease = 1.5f;        // o voo arranca e vai acelerando até cravar
 
@@ -146,7 +177,10 @@ namespace RoyalAves.Effects
                 for (var i = 0; i < motes.Length; i++) motes[i] = Add(GlowDot, 11);
                 target = Add(stormTargetSprite, 12, false);
                 aura = Add(GlowDot, 13);
-                flames = new SpriteRenderer[s.flames];
+                // labaredas azuis em volta (o mesmo desenho da aura da poção); sem o shader, valem as chamas antigas
+                var stormMaterial = StormAuraMaterial;
+                if (stormMaterial != null) { storm = Add(Solid, 13, false); storm.sharedMaterial = stormMaterial; }
+                flames = new SpriteRenderer[storm != null ? 0 : s.flames];
                 for (var i = 0; i < flames.Length; i++) flames[i] = Add(GlowDot, 13);
                 auraHot = Add(GlowDot, 13);
                 pulseRings = new SpriteRenderer[s.pulseRings];
@@ -158,8 +192,8 @@ namespace RoyalAves.Effects
                 for (var i = 0; i < ghosts.Length; i++) ghosts[i] = Add(stormAxeSprite, 15);
                 axe = Add(stormAxeSprite, 16, false);
                 lit = Add(GlowDot, 17);
-                arcs = new BoltSet(player, objects, 18, Mathf.Max(2, s.arcs * 2));
-                arcs.Style(1.2f, 2.6f, 1f, Color.white, s.energyColor);
+                arcs = new BoltSet(player, objects, 18, Mathf.Max(2, (s.arcs + StormBolts) * 2));
+                arcs.Style(0.55f, 3.0f, 0.8f, StormBoltCore, StormBoltPurple);      // eletricidade roxa: fina, quebrada, com halo
                 waveOuter = Add(BombRingMagenta, 19);
                 wave = Add(BombRingLine, 20);
                 flash = Add(BombCoreWhite, 21);
@@ -192,6 +226,9 @@ namespace RoyalAves.Effects
                 var beat = pulse * pulse;                 // batida mais seca que um seno
 
                 PlaceDim(dim, p.ViewCam, z, (dimScreen ? s.dimAlpha : 0f) * Smooth(t / 0.15f) * (1f - Smooth((after - 0.1f) / 0.35f)));
+
+                if (!swingPlayed && t >= flyStart) { swingPlayed = true; BoosterSounds.Play(BoosterSounds.AxeSwing); }
+                if (!impactPlayed && after >= 0f) { impactPlayed = true; BoosterSounds.Play(BoosterSounds.AxeImpact); }
 
                 // ---------- as peças estouram quando o machado passa
                 var x = XAt(t);
@@ -227,8 +264,20 @@ namespace RoyalAves.Effects
 
                 // ENERGIA PULSANTE: aura que bate, aro de luz, o próprio machado aceso e cópias de luz atrás do giro
                 var swell = 1f + 0.22f * beat;
-                Place(aura, at, size * 2.7f * swell, size * 2.7f * swell, A(s.energyOuter, 0.85f * energy * (0.65f + 0.35f * beat)));
-                Place(auraHot, at, size * 1.6f * swell, size * 1.6f * swell, A(X(Color.Lerp(s.energyColor, Color.white, 0.35f), warm), 0.85f * energy * (0.55f + 0.45f * beat)));
+                var blue = storm != null;
+                Place(aura, at, size * 2.7f * swell, size * 2.7f * swell, A(blue ? StormAuraDeep : s.energyOuter, (blue ? 0.3f : 0.85f) * energy * (0.65f + 0.35f * beat)));
+                Place(auraHot, at, size * 1.6f * swell, size * 1.6f * swell, A(X(Color.Lerp(blue ? StormAuraMid : s.energyColor, Color.white, 0.35f), warm), (blue ? 0.22f : 0.85f) * energy * (0.55f + 0.45f * beat)));
+                if (blue)
+                {
+                    // parado as labaredas sobem; no voo o quadro deita e elas correm para trás
+                    var lean = 90f * Smooth((t - flyStart) / 0.14f) * spinning;
+                    var wide = size * StormAuraSize * (1f + 0.10f * beat);
+                    var rise = Quaternion.Euler(0f, 0f, lean) * Vector3.up;
+                    Place(storm, at + rise * (wide * 0.08f), wide, wide, A(Color.white, Mathf.Clamp01(energy)), lean);
+                    var material = storm.sharedMaterial;
+                    material.SetFloat(StormT, t); material.SetFloat(StormPower, StormAuraPower * (0.85f + 0.3f * beat));
+                    material.SetColor(StormDeep, StormAuraDeep); material.SetColor(StormMid, StormAuraMid); material.SetColor(StormHot, StormAuraHot);
+                }
 
                 // CHAMAS da aura: línguas de energia. Com ele parado sobem em volta (aura de RPG); no voo são varridas para trás.
                 for (var i = 0; i < flames.Length; i++)
@@ -255,7 +304,7 @@ namespace RoyalAves.Effects
                     var clock = t * s.pulseHz / pulseRings.Length + i / (float)pulseRings.Length;
                     var u = clock - Mathf.Floor(clock);
                     var wide = size * (0.8f + 1.5f * EaseOut(u)) / BombRing;
-                    Place(pulseRings[i], at, wide, wide, A(X(i % 2 == 0 ? Color.Lerp(s.energyColor, Color.white, 0.4f) : s.energyOuter, warm), 0.7f * energy * spinning * (1f - u) * (1f - u)));
+                    Place(pulseRings[i], at, wide, wide, A(X(i % 2 == 0 ? Color.Lerp(blue ? StormAuraMid : s.energyColor, Color.white, 0.4f) : blue ? StormAuraDeep : s.energyOuter, warm), (blue ? 0.45f : 0.7f) * energy * spinning * (1f - u) * (1f - u)));
                 }
 
                 // REDEMOINHO: lâminas de energia em meia-lua girando junto com o machado (cabeça clara, cauda que afina)
@@ -275,7 +324,7 @@ namespace RoyalAves.Effects
                         bladeGlow[b].v[2 * k] = point - radial * (w * 1.3f); bladeGlow[b].v[2 * k + 1] = point + radial * (w * 1.3f);
                         var bladeColor = X(Color.Lerp(Color.white, s.energyColor, Mathf.Clamp01(q * 2f)), hdr); bladeColor.a = Mathf.Clamp01(bladeOn * (1f - q));
                         bladeCore[b].c[2 * k] = bladeColor; bladeCore[b].c[2 * k + 1] = bladeColor;
-                        bladeColor = Color.Lerp(s.energyColor, s.energyOuter, Mathf.Clamp01(q * 1.5f)); bladeColor.a = Mathf.Clamp01(0.75f * bladeOn * (1f - q));
+                        bladeColor = Color.Lerp(s.energyColor, blue ? StormAuraDeep : s.energyOuter, Mathf.Clamp01(q * 1.5f)); bladeColor.a = Mathf.Clamp01(0.75f * bladeOn * (1f - q));
                         bladeGlow[b].c[2 * k] = bladeColor; bladeGlow[b].c[2 * k + 1] = bladeColor;
                     }
                     bladeCore[b].mesh.vertices = bladeCore[b].v; bladeCore[b].mesh.colors = bladeCore[b].c;
@@ -288,16 +337,37 @@ namespace RoyalAves.Effects
                 {
                     var back = (k + 1f) / (ghosts.Length + 1f);
                     var ghostAt = new Vector3(XAt(t - 0.022f * (k + 1)), y, z);
-                    Place(ghosts[k], ghostAt, size, size, A(X(Color.Lerp(s.energyColor, s.energyOuter, back), warm), 0.42f * energy * spinning * (1f - back)), angle + 26f * (k + 1));
+                    Place(ghosts[k], ghostAt, size, size, A(X(Color.Lerp(s.energyColor, blue ? StormAuraDeep : s.energyOuter, back), warm), 0.42f * energy * spinning * (1f - back)), angle + 26f * (k + 1));
                 }
                 arcs.Begin();
-                if (energy > 0.02f)
+                if (energy > 0.02f && !blue)
                     for (var i = 0; i < s.arcs; i++)
                     {
                         var a0 = i / (float)Mathf.Max(1, s.arcs) * Mathf.PI * 2f + t * 5f;
                         var a1 = a0 + 1.2f + 0.6f * Mathf.Sin(t * 4f + i * 1.9f);
                         arcs.Arc(at + new Vector3(Mathf.Cos(a0), Mathf.Sin(a0), 0f) * (size * 0.4f), at + new Vector3(Mathf.Cos(a1), Mathf.Sin(a1), 0f) * (size * 0.58f), t, 900 + i, energy, cell, 0.3f, true, 0.6f);
                     }
+                // eletricidade da arma: fios roxos bem finos que aparecem de vez em quando numa parte do machado e correm de um
+                // lado para o outro, presos ao desenho (giram junto com ele)
+                if (energy > 0.02f)
+                {
+                    var turn = Quaternion.Euler(0f, 0f, angle);
+                    for (var i = 0; i < StormBolts; i++)
+                    {
+                        var window = t / StormBoltSeconds + i * 0.37f;
+                        var strike = Mathf.FloorToInt(window);
+                        if (Hash(i, 965 + strike) > StormBoltChance) continue;      // na maior parte do tempo este fio está apagado
+                        var u = window - strike;
+                        // dois pontos do machado, em lados opostos; o fio desliza enquanto dura
+                        var a0 = Hash(i, 960 + strike) * Mathf.PI * 2f;
+                        var a1 = a0 + Mathf.PI + (Hash(i, 961 + strike) - 0.5f) * 1.6f;
+                        var slide = (Hash(i, 963 + strike) - 0.5f) * 1.4f * u;
+                        var from = new Vector3(Mathf.Cos(a0 + slide), Mathf.Sin(a0 + slide), 0f) * (size * (0.16f + 0.26f * Hash(i, 962 + strike)));
+                        var to = new Vector3(Mathf.Cos(a1 + slide), Mathf.Sin(a1 + slide), 0f) * (size * (0.16f + 0.26f * Hash(i, 964 + strike)));
+                        var fade = Mathf.Sin(Mathf.PI * u);
+                        arcs.Arc(at + turn * from, at + turn * to, t, 940 + i, energy * fade * 1.8f, cell, 0.18f * (Hash(i, 966 + strike) - 0.5f), false, 0.85f);
+                    }
+                }
                 arcs.End();
 
                 // ---------- RASTRO de energia: fita reta atrás dele, que engrossa e afina no pulso

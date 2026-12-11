@@ -59,9 +59,50 @@ namespace RoyalAves.Effects
             if (p != null) p.PlayMatch(position, pieceColor, CellSize);
         }
 
+        // Voos do seeker que o jogo acabou de planejar (alvo e duração): o fogo de artifício usa para chegar junto com o jogo.
+        struct SeekerPlan { public Vector3 end; public float seconds, at; }
+        static readonly System.Collections.Generic.List<SeekerPlan> seekerPlans = new System.Collections.Generic.List<SeekerPlan>();
+
+        /// Quanto falta do voo que o jogo planejou até "end" (0 se não há um voo recente para lá).
+        public static float SeekerFlightLeft(Vector3 end)
+        {
+            for (var i = seekerPlans.Count - 1; i >= 0; i--)
+            {
+                var plan = seekerPlans[i];
+                if (Time.time - plan.at > 0.3f || Time.time < plan.at) continue;
+                if (((Vector2)(plan.end - end)).sqrMagnitude > 0.0025f) continue;
+                return Mathf.Max(0f, plan.seconds - (Time.time - plan.at));
+            }
+            return 0f;
+        }
+
+        /// Tamanho de uma casa do tabuleiro, no mundo.
+        public static float Cell => CellSize;
+
+        /// Retângulo do tabuleiro no mundo (as casas que existem, com meia casa de folga). Sem tabuleiro: em volta de "around".
+        public static Rect BoardRect(Vector3 around)
+        {
+            var cell = CellSize;
+            var manager = LevelManager.THIS;
+            var field = manager != null ? manager.field : null;
+            var squares = field != null ? field.squaresArray : null;
+            var any = false; float xMin = 0f, xMax = 0f, yMin = 0f, yMax = 0f;
+            if (squares != null)
+                foreach (var square in squares)
+                {
+                    if (square == null || square.IsNone()) continue;
+                    var at = square.transform.position;
+                    if (!any) { any = true; xMin = xMax = at.x; yMin = yMax = at.y; continue; }
+                    xMin = Mathf.Min(xMin, at.x); xMax = Mathf.Max(xMax, at.x); yMin = Mathf.Min(yMin, at.y); yMax = Mathf.Max(yMax, at.y);
+                }
+            if (!any) return new Rect(around.x - 4f * cell, around.y - 4f * cell, 8f * cell, 8f * cell);
+            return Rect.MinMaxRect(xMin - cell * 0.5f, yMin - cell * 0.5f, xMax + cell * 0.5f, yMax + cell * 0.5f);
+        }
+
         /// Girocóptero: decolagem e rastro mágico que seguem o objeto enquanto ele voa.
         public static void PlaySeekerFlight(Transform follow)
         {
+            if (SeekerBeetle.Firework) return;      // fogo de artifício: o rastro é o dele (FireworkRocket / ComboWhirl)
             var p = Player;
             if (p != null) p.PlaySeekerFlight(follow, CellSize);
         }
@@ -69,6 +110,9 @@ namespace RoyalAves.Effects
         /// Girocóptero: marcador dourado no alvo durante o voo.
         public static void PlaySeekerMarker(Vector3 target, float seconds)
         {
+            seekerPlans.Add(new SeekerPlan { end = target, seconds = seconds, at = Time.time });
+            if (seekerPlans.Count > 12) seekerPlans.RemoveAt(0);
+            if (SeekerBeetle.Firework) return;      // fogo de artifício: sem o marcador dourado no alvo
             var p = Player;
             if (p != null) p.PlaySeekerMarker(target, seconds, CellSize);
         }
@@ -105,6 +149,7 @@ namespace RoyalAves.Effects
         /// Girocóptero: impacto na peça-alvo (substitui o efeito de match daquela peça).
         public static void PlaySeekerImpact(Vector3 target, Color pieceColor)
         {
+            if (SeekerBeetle.Firework) { SuppressMatchFor(0.1f); return; }      // o estouro é o do fogo de artifício
             var p = Player;
             if (p == null) return;
             p.PlaySeekerImpact(target, pieceColor, CellSize);

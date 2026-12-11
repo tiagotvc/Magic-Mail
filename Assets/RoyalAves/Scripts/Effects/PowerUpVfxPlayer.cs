@@ -826,6 +826,40 @@ namespace RoyalAves.Effects
             return crossXHead;
         }
 
+        static Sprite pieceHead;
+        static Texture pieceHeadSource;
+        /// Altura da ponta nova em relação a line.headSize (a arte da peça ocupa a imagem inteira, sem margem).
+        public static float PieceHeadScale = 0.78f;
+
+        /// Ponta do line cleaner tirada da própria peça em uso (metade de cima da cápsula em pé), deitada para apontar
+        /// para +x, com o pivô na borda de trás. null = arte ausente (aí vale a ponta antiga).
+        public static Sprite PieceLineHead()
+        {
+            if (!LineV2Entry.TryGetArt(out var frames, out _) || frames[0] == null) return null;
+            var art = frames[0]; var source = art.texture;
+            if (pieceHead != null && pieceHeadSource == source) return pieceHead;
+            // a textura da peça não é legível: copia por uma RenderTexture
+            var target = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+            var before = RenderTexture.active;
+            Graphics.Blit(source, target);
+            RenderTexture.active = target;
+            var rect = art.rect; int w = (int)rect.width, h = (int)rect.height, half = h / 2;
+            var copy = new Texture2D(w, half, TextureFormat.RGBA32, false);
+            copy.ReadPixels(new Rect(rect.x, rect.y + h - half, w, half), 0, 0);      // metade de cima da arte
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(target);
+            var from = copy.GetPixels32();
+            if (Application.isPlaying) Destroy(copy); else DestroyImmediate(copy);
+            var turned = new Color32[half * w];
+            for (var y = 0; y < w; y++) for (var x = 0; x < half; x++) turned[y * half + x] = from[x * w + (w - 1 - y)];
+            var texture = new Texture2D(half, w, TextureFormat.RGBA32, false) { name = "Ponta do line cleaner", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(turned); texture.Apply(false, true);
+            pieceHead = Sprite.Create(texture, new Rect(0, 0, half, w), new Vector2(0f, 0.5f), 100f);
+            pieceHead.hideFlags = HideFlags.HideAndDontSave;
+            pieceHeadSource = source;
+            return pieceHead;
+        }
+
         /// Cabeça do line cleaner (metade da peça) com o pivô na borda de trás, onde sai o fogo. forward = sentido positivo do eixo.
         static Sprite LineHead(bool forward)
         {
@@ -921,7 +955,8 @@ namespace RoyalAves.Effects
 
         /// Combinação de dois light balls: escurece, carrega, órbita, vórtice, explosão, ondas e dissipação.
         /// cells/colors: posição e cor de cada peça que as ondas vão destruir.
-        public DoubleBallPlan PlayDoubleLightBall(Transform ballA, Transform ballB, IList<Vector3> cells, IList<Color> colors, float cell)
+        /// "skip": segundos (reais) do roteiro a pular; com plan.ExplodeAt começa direto na explosão (junção de duas poções).
+        public DoubleBallPlan PlayDoubleLightBall(Transform ballA, Transform ballB, IList<Vector3> cells, IList<Color> colors, float cell, float skip = 0f)
         {
             if (ballA == null || ballB == null) return null;
             var plan = new DoubleBallPlan { frontOrder = sortingBase - 1, s = doubleBall, cell = cell, homeA = ballA.position, center = (ballA.position + ballB.position) * 0.5f };
@@ -938,6 +973,7 @@ namespace RoyalAves.Effects
             var effect = new DoubleLightBallEffect { plan = plan, ballA = ballA, ballB = ballB, cells = cells ?? new List<Vector3>(), colors = normalized };
             plan.cancel = () => { if (!effect.done) effect.duration = Mathf.Min(effect.duration, effect.age); };
             Launch(effect);
+            if (skip > 0f) { effect.age = skip; effect.Evaluate(skip); }
             return plan;
         }
 
@@ -2215,7 +2251,8 @@ namespace RoyalAves.Effects
                 if (heads)
                 {
                     // a cabeça aponta para +x na arte; cada braço gira para o seu sentido. Vários braços = Cross-X, que tem a ponta própria
-                    var sprite = ends != null ? CrossXHead() ?? LineHead(true) : LineHead(true);
+                    var own = PieceLineHead();
+                    var sprite = ends != null ? CrossXHead() ?? own ?? LineHead(true) : own ?? LineHead(true);
                     if (sprite != null) beam.head = Add(sprite, 8, false);
                 }
                 beams.Add(beam);
@@ -2415,7 +2452,7 @@ namespace RoyalAves.Effects
                 Place(beam.tip, head, tipSize, tipSize, A(Color.Lerp(player.white, fHot, 0.35f), (1f - Smooth(retract * 3f)) * (t > 0f ? 1f : 0f)), t * 120f);
                 if (beam.head != null)
                 {
-                    var tall = s.headSize * cell;
+                    var tall = s.headSize * cell * (beam.head.sprite == pieceHead ? PieceHeadScale : 1f);
                     Place(beam.head, head, tall * Sw(beam.head.sprite) / Sh(beam.head.sprite), tall, A(Color.white, retract <= 0f ? 1f : 0f), beam.angle);
                 }
             }

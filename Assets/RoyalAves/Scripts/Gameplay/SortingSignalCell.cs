@@ -83,6 +83,8 @@ namespace RoyalAves.Gameplay
         }
         public bool HandleHit(Square origin)
         {
+            // Desligado: só leva o golpe (com a casa de onde veio) até o bloqueador que precisa da cor (poções, caixote colorido).
+            if(!enabled){var colored=GetComponent<IColorHit>();if(colored!=null)return colored.HandleHit(origin);}
             if(cell==null || IsBreaking || manager==null || manager.levelData!=data)return false;
             bool special=origin==null || origin==cell;
             if(!special)

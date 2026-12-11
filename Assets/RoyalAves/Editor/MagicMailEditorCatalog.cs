@@ -13,7 +13,7 @@ namespace RoyalAves.EditorTools
     {
         public static readonly SquareTypes[] Blocks={SquareTypes.EmptySquare,SquareTypes.SolidBlock,
             SquareTypes.SugarSquare,SquareTypes.MailCubby,SquareTypes.FrankingMachine,SquareTypes.IceBlock,
-            SquareTypes.EnchantedStone,SquareTypes.Inkwell,SquareTypes.Safe,SquareTypes.PostalTape,SquareTypes.RoutePotions,SquareTypes.BagOpenings,SquareTypes.SortingSignals,RoyalAves.Gameplay.FoliageLayer.BlockType,RoyalAves.Gameplay.MossLayer.BlockType};
+            SquareTypes.EnchantedStone,SquareTypes.Inkwell,SquareTypes.Safe,SquareTypes.PostalTape,SquareTypes.RoutePotions,SquareTypes.BagOpenings,SquareTypes.SortingSignals,RoyalAves.Gameplay.FoliageLayer.BlockType,RoyalAves.Gameplay.MossLayer.BlockType,RoyalAves.Gameplay.BushLayer.BlockType,RoyalAves.Gameplay.BambooLayer.BlockType,RoyalAves.Gameplay.VaseLayer.BlockType,RoyalAves.Gameplay.HiveLayer.BlockType,RoyalAves.Gameplay.PotionShelfLayer.TypeOf(0),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(1),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(2),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(3),RoyalAves.Gameplay.PotionShelfLayer.TypeOf(4),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(0),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(1),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(2),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(3),RoyalAves.Gameplay.ColorCrateLayer.TypeOf(4)};
         public static readonly Spawners[] Generators={Spawners.None,Spawners.HORIZONTAL_STRIPED,
             Spawners.VERTICAL_STRIPED,Spawners.MARMALADE,Spawners.MULTICOLOR};
         static readonly string[] Targets={"CollectItems","SugarSquare","SolidBlock","Stars","MachineLetters",
@@ -58,8 +58,22 @@ namespace RoyalAves.EditorTools
                 case SquareTypes.EmptySquare:return "Chão normal";
                 case SquareTypes.SolidBlock:return "Caixa de madeira";
                 case SquareTypes.SugarSquare:return "Grama";
-                case RoyalAves.Gameplay.FoliageLayer.BlockType:return "Folhagem (cobre a peça)";
+                case RoyalAves.Gameplay.FoliageLayer.BlockType:return "Folhagem (esconde a peça, dá para combinar por trás, 1 golpe)";
                 case RoyalAves.Gameplay.MossLayer.BlockType:return "Slime mágico (cobre a peça)";
+                case RoyalAves.Gameplay.BushLayer.BlockType:return "Arbusto (2×2, 5 golpes, espalha grama)";
+                case RoyalAves.Gameplay.VaseLayer.BlockType:return "Vaso (2 golpes: racha e quebra)";
+                case (SquareTypes)33:return "Caixote vermelho (até 4 camadas, só pela cor ou power-up)";
+                case (SquareTypes)34:return "Caixote amarelo (cor)";
+                case (SquareTypes)35:return "Caixote verde (cor)";
+                case (SquareTypes)36:return "Caixote azul (cor)";
+                case (SquareTypes)37:return "Caixote roxo (cor)";
+                case (SquareTypes)28:return "Armário de poções vermelhas (2×2, 3 camadas, só pela cor ou power-up)";
+                case (SquareTypes)29:return "Armário de poções amarelas (2×2)";
+                case (SquareTypes)30:return "Armário de poções verdes (2×2)";
+                case (SquareTypes)31:return "Armário de poções azuis (2×2)";
+                case (SquareTypes)32:return "Armário de poções roxas (2×2)";
+                case RoyalAves.Gameplay.HiveLayer.BlockType:return "Colmeia (gerador: cada golpe solta uma abelha, não sai)";
+                case RoyalAves.Gameplay.BambooLayer.BlockType:return "Bambu (coluna: fileira de casas, a da direita é a máquina)";
                 case SquareTypes.MailCubby:return "Escaninho (2×2)";
                 case SquareTypes.FrankingMachine:return "Franqueadora";
                 case SquareTypes.RoutePotions:return "Po\u00e7\u00f5es (2\u00d72)";

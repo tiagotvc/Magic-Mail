@@ -150,6 +150,7 @@ namespace RoyalAves.Effects
             if (HasMagnet)
             {
                 plan.m = magnet;
+                BoosterSounds.Play(BoosterSounds.Magnet);      // o som cobre o efeito inteiro (aparece, puxa, segura e arremessa)
                 Launch(new MagnetShuffleEffect { plan = plan, pieces = pieces, colors = normalized });
                 return plan;
             }

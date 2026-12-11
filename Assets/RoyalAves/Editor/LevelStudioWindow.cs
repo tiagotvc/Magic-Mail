@@ -10,6 +10,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using RoyalAves.Effects;
 using RoyalAves.Gameplay;
 using RoyalAves.Meta;
 using SweetSugar.Scripts.Blocks;
@@ -310,11 +311,84 @@ namespace RoyalAves.EditorTools
         {
             if (!PlaygroundWindow.Inside(field, col, row)) return;
             Undo.RecordObject(layout, "Editor de fases: pintar");
-            var message = PlaygroundWindow.Paint(field, col, row, kind, blocker, powerUp, color);
+            // buraco ou casa limpa em cima de um portal desfaz o par
+            if (kind == Kind.Buraco || kind == Kind.Casa) Unlink(field, col, row);
+            var message = kind == Kind.Portal ? PortalClick(field, col, row) : PlaygroundWindow.Paint(field, col, row, kind, blocker, powerUp, color);
             if (!string.IsNullOrEmpty(message)) notice = message;
             Store(layout);
             Dirty = true;
             RequestRebuild(false);
+        }
+
+        // ---- portais: o par é guardado do jeito do motor (a entrada aponta a saída, e a saída aponta de volta)
+
+        static readonly Vector2Int None = new Vector2Int(-1, -1);
+        static Vector2Int portalFrom = new Vector2Int(-1, -1);
+
+        static string PortalClick(FieldData field, int col, int row)
+        {
+            var cell = PlaygroundWindow.At(field, col, row);
+            if (PlaygroundWindow.IsHole(cell)) return "Portal precisa de uma casa (não de um buraco).";
+            cell.position = new Vector2Int(col, row);
+            if (portalFrom == None)
+            {
+                if (cell.teleportCoordinatesLinked != None || cell.teleportCoordinatesLinkedBack != None) { Unlink(field, col, row); return "Portal removido."; }
+                portalFrom = cell.position;
+                return "Entrada marcada. Agora clique na casa de saída.";
+            }
+            var from = PlaygroundWindow.Inside(field, portalFrom.x, portalFrom.y) ? PlaygroundWindow.At(field, portalFrom.x, portalFrom.y) : null;
+            portalFrom = None;
+            if (from == null || from == cell || PlaygroundWindow.IsHole(from)) return "Entrada cancelada.";
+            if (cell.teleportCoordinatesLinkedBack != None) return "Essa casa já é saída de outro portal.";
+            from.isEnterTeleport = true;
+            from.teleportCoordinatesLinked = cell.position;
+            cell.teleportCoordinatesLinkedBack = from.position;
+            cell.enterSquare = false;      // a saída recebe pelo portal, não gera peça
+            return "Portal criado.";
+        }
+
+        // Desfaz os pares em que a casa participa (como entrada ou como saída).
+        static void Unlink(FieldData field, int col, int row)
+        {
+            var cell = PlaygroundWindow.At(field, col, row);
+            var back = cell.teleportCoordinatesLinkedBack;
+            var to = cell.teleportCoordinatesLinked;
+            if (back != None && PlaygroundWindow.Inside(field, back.x, back.y)) Break(field, PlaygroundWindow.At(field, back.x, back.y), cell);
+            if (to != None && PlaygroundWindow.Inside(field, to.x, to.y)) Break(field, cell, PlaygroundWindow.At(field, to.x, to.y));
+        }
+
+        static void Break(FieldData field, SquareBlocks from, SquareBlocks to)
+        {
+            from.isEnterTeleport = false;
+            from.teleportCoordinatesLinked = None;
+            to.teleportCoordinatesLinkedBack = None;
+            // sem o portal, a casa volta a gerar peça se está no topo ou logo abaixo de um buraco
+            var p = to.position;
+            to.enterSquare = p.y == 0 || (PlaygroundWindow.Inside(field, p.x, p.y - 1) && PlaygroundWindow.IsHole(PlaygroundWindow.At(field, p.x, p.y - 1)));
+        }
+
+        static void DrawPortals(FieldData field, Rect area, float cellPixels)
+        {
+            Texture2D entry = PortalArt.Texture(true), exit = PortalArt.Texture(false);
+            if (entry == null || exit == null) return;
+            var number = 0;
+            for (var r = 0; r < field.maxRows; r++)
+                for (var c = 0; c < field.maxCols; c++)
+                {
+                    var cell = PlaygroundWindow.At(field, c, r);
+                    var to = cell.teleportCoordinatesLinked;
+                    if (to == None) continue;
+                    number++;
+                    float wide = cellPixels * 0.96f;
+                    var a = new Rect(area.x + c * cellPixels + (cellPixels - wide) * 0.5f, area.y + (r + 1) * cellPixels - wide * entry.height / entry.width * 0.7f, wide, wide * entry.height / entry.width);
+                    var b = new Rect(area.x + to.x * cellPixels + (cellPixels - wide) * 0.5f, area.y + to.y * cellPixels - wide * exit.height / exit.width * 0.3f, wide, wide * exit.height / exit.width);
+                    GUI.DrawTexture(a, entry, ScaleMode.StretchToFill);
+                    GUI.DrawTexture(b, exit, ScaleMode.StretchToFill);
+                    GUI.Label(a, number.ToString(), CellLabel);
+                    GUI.Label(b, number.ToString(), CellLabel);
+                }
+            if (kind == Kind.Portal && portalFrom != None)
+                EditorGUI.DrawRect(new Rect(area.x + portalFrom.x * cellPixels, area.y + portalFrom.y * cellPixels, cellPixels, cellPixels), new Color(0.78f, 0.32f, 1f, 0.35f));
         }
 
         // Clique no tabuleiro de verdade (janela Game), em modo edição.
@@ -322,7 +396,7 @@ namespace RoyalAves.EditorTools
         {
             if (!InGame || !LevelStudio.Editing) return;
             // bloqueador e borracha só no clique (arrastar empilharia e tiraria camadas sem querer)
-            if (dragging && (kind == Kind.Bloqueador || kind == Kind.Borracha)) return;
+            if (dragging && (kind == Kind.Bloqueador || kind == Kind.Borracha || kind == Kind.Portal)) return;
             var layout = Layout;
             if (layout == null) return;
             // O jogo mostra o primeiro subnível; é ele que o clique pinta.
@@ -489,10 +563,10 @@ namespace RoyalAves.EditorTools
 
         static readonly (string title, SquareTypes[] types)[] BlockGroups =
         {
-            ("Quebram com match ao lado", new[] { SquareTypes.SolidBlock, SquareTypes.Safe }),
+            ("Quebram com match ao lado", new[] { SquareTypes.SolidBlock, SquareTypes.Safe, BushLayer.BlockType, BambooLayer.BlockType, VaseLayer.BlockType, HiveLayer.BlockType }),
             ("Só power-up quebra", new[] { SquareTypes.EnchantedStone }),
             ("Soltam o objetivo a cada golpe", new[] { SquareTypes.MailCubby, SquareTypes.FrankingMachine, SquareTypes.BagOpenings }),
-            ("Pedem a cor ou a ordem certa", new[] { SquareTypes.RoutePotions, SquareTypes.SortingSignals }),
+            ("Pedem a cor ou a ordem certa", new[] { SquareTypes.RoutePotions, SquareTypes.SortingSignals, PotionShelfLayer.TypeOf(0), PotionShelfLayer.TypeOf(1), PotionShelfLayer.TypeOf(2), PotionShelfLayer.TypeOf(3), PotionShelfLayer.TypeOf(4), ColorCrateLayer.TypeOf(0), ColorCrateLayer.TypeOf(1), ColorCrateLayer.TypeOf(2), ColorCrateLayer.TypeOf(3), ColorCrateLayer.TypeOf(4) }),
             ("Espalham pelo tabuleiro", new[] { SquareTypes.Inkwell, MossLayer.BlockType }),
             ("Prendem ou cobrem a peça", new[] { SquareTypes.IceBlock, SquareTypes.PostalTape, FoliageLayer.BlockType }),
         };
@@ -551,6 +625,10 @@ namespace RoyalAves.EditorTools
             if (Brush(kind == Kind.Buraco, "Buraco", null)) kind = Kind.Buraco;
             BlockBrush(SquareTypes.SugarSquare);
             if (Brush(kind == Kind.Borracha, "Borracha (tira a de cima)", null)) kind = Kind.Borracha;
+
+            Section("Portais");
+            if (Brush(kind == Kind.Portal, "Portal (entrada, depois saída)", PortalArt.Texture(true))) { kind = Kind.Portal; portalFrom = None; }
+            if (kind == Kind.Portal) GUILayout.Label("1º clique: casa onde a peça entra. 2º: casa onde ela sai. Clicar num portal pronto remove.", EditorStyles.wordWrappedMiniLabel);
 
             Section("Bloqueadores");
             var grouped = BlockGroups.SelectMany(g => g.types).ToArray();
@@ -691,6 +769,7 @@ namespace RoyalAves.EditorTools
                     for (var c = 0; c < field.maxCols; c++)
                         DrawCell(layout, field, c, r, new Rect(area.x + c * cellPixels, area.y + r * cellPixels, cellPixels, cellPixels), cellPixels);
                 DrawSlime(field, area, cellPixels);
+                DrawPortals(field, area, cellPixels);
                 if (kit != null && kit.HasBorder) DrawBorder(field, area.position, cellPixels, kit, false);
             }
             var editable = true;
@@ -700,7 +779,7 @@ namespace RoyalAves.EditorTools
                 var r = Mathf.FloorToInt((e.mousePosition.y - area.y) / cellPixels);
                 if (e.type == EventType.MouseDown) lastPainted = new Vector2Int(-1, -1);
                 var here = new Vector2Int(c, r);
-                var dragPaints = kind != Kind.Bloqueador && kind != Kind.Borracha;
+                var dragPaints = kind != Kind.Bloqueador && kind != Kind.Borracha && kind != Kind.Portal;
                 if (PlaygroundWindow.Inside(field, c, r) && here != lastPainted && (e.type == EventType.MouseDown || dragPaints))
                 {
                     PaintCell(layout, field, c, r);

@@ -104,6 +104,10 @@ namespace RoyalAves.Effects
         public float PlayThor(Vector3 target, Color pieceColor, float cell, Action onImpact, bool dimScreen = true)
         {
             if (ThorSprite == null) return 0f;
+            // sons: a carga agora e o trovão no golpe
+            BoosterSounds.Play(BoosterSounds.ThorCharge);
+            var thorImpact = onImpact;
+            onImpact = () => { BoosterSounds.Play(BoosterSounds.ThorStrike); thorImpact?.Invoke(); };
             var effect = new ThorEffect { target = target, pieceColor = Normalize(pieceColor), cell = cell, onImpact = onImpact, dimScreen = dimScreen };
             Launch(effect);
             return effect.duration;

@@ -116,7 +116,7 @@ namespace RoyalAves.Effects
         {
             // peça já reservada por outra combinação (o globo transformou esta peça): só o salto de entrada, sem giro
             var spin = !item.IsMulticolorReserved;
-            settings.ArrivalPose(kind, time, out var scale, out var phase, spin && kind != PowerUpKind.Bomb);      // a bomba não gira ao chegar: só o salto de entrada
+            settings.ArrivalPose(kind, time, out var scale, out var phase, spin && kind != PowerUpKind.Bomb && !ColorPotion.IsRest(view != null ? view.sprite : null));      // a bomba não gira ao chegar: só o salto de entrada
             if (!capsule && top == null) view.transform.localScale = Vector3.Scale(restScale, new Vector3(scale.x, scale.y, 1f));
             if (tnt)
             {
@@ -176,6 +176,15 @@ namespace RoyalAves.Effects
             if (first == null || second == null || !PowerUpVfx.IsAvailable) yield break;
             PowerUpVfx.ArmComboFire(first, second);      // line + line / line + bomba: feixes com o fogo do Cross-X
             PowerUpArrivalMotion.Stop(first); PowerUpArrivalMotion.Stop(second);
+            // Fogo de artifício: com line cleaner ou bomba ele não gira parado, sai direto voando com o redemoinho de vento e
+            // fogo (SeekerBeetle). Com outro fogo de artifício, depois do giro vem a carga azul e a subida (SuperLaunch).
+            bool seekerA = first.currentType == ItemsTypes.MARMALADE, seekerB = second.currentType == ItemsTypes.MARMALADE;
+            var firework = SeekerBeetle.Firework && (seekerA || seekerB);
+            if (firework && seekerA != seekerB)
+            {
+                var cargo = (seekerA ? second : first).currentType;
+                if (cargo == ItemsTypes.PACKAGE || cargo == ItemsTypes.HORIZONTAL_STRIPED || cargo == ItemsTypes.VERTICAL_STRIPED) yield break;
+            }
             var a = first.GetSpriteRenderer(); var b = second.GetSpriteRenderer();
             if (a == null || b == null) yield break;
             var player = PowerUpVfx.Player;
@@ -184,6 +193,7 @@ namespace RoyalAves.Effects
             home.z = a.transform.position.z;
             var plan = PowerUpVfx.PlayMerge(a.transform, b.transform, home);
             if (player == null || plan == null) yield break;
+            ColorPotion.MergeSound();      // o vento do giro parado
 
             Vector3 positionA = a.transform.position, positionB = b.transform.position;
             Vector3 scaleA = a.transform.localScale, scaleB = b.transform.localScale;
@@ -222,6 +232,21 @@ namespace RoyalAves.Effects
                 if (first != null && first.anim != null) first.anim.enabled = animA;
                 if (second != null && second.anim != null) second.anim.enabled = animB;
             }
+            if (firework && seekerA && seekerB && first != null && second != null) yield return SuperLaunch(first, second, home);
+        }
+
+        // Giro + giro: os dois somem e um foguete só cresce com a aura azul, sobe reto deixando o rastro forte e some por
+        // cima. Quando ele some o jogo segue, e os três voos do grupo voltam como foguetes pequenos (SeekerBeetle).
+        static IEnumerator SuperLaunch(Item first, Item second, Vector3 home)
+        {
+            var main = first.GetComponentInChildren<SeekerBeetle>(false);
+            if (main == null) yield break;
+            var gone = false;
+            if (!main.LaunchSuper(home, () => gone = true)) yield break;
+            main.HideForCombo();
+            var other = second.GetComponentInChildren<SeekerBeetle>(false);
+            if (other != null) other.HideForCombo();
+            for (var t = 0f; !gone && t < 2.5f; t += Time.deltaTime) yield return null;
         }
     }
 }

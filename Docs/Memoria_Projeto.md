@@ -200,3 +200,76 @@ Feedback do usu?rio: n?o repetir quadrados perfeitos em todos os n?veis. Planeja
 ## Verifica??o de merges ? 29/10/2026
 
 Usu?rio confirmou a recupera??o do jogo e pediu um roteiro para evitar recorr?ncia. Seguir `Docs/Roteiro_Verificacao_Merge.md` antes do pr?ximo merge/publica??o autorizada. Compila??o n?o substitui conferir hierarquia, Canvases habilitados, clique real e uma fase completa at? vit?ria e retorno ? home. Causas e corre??es em `Docs/Correcao_Tela_Preta_Merge_2026-10-29.md`.
+
+## Tipos de bloqueador e a mecânica de COLUNA — 10/12/2026
+
+Os bloqueadores são separados por tipo (janela **Royal Magic > Blockers**, uma aba por tipo, com preview e sons): Layered, Column, Generator, Container, Consecutive, Downward, Upper Layer, Lower Layer, Other, Special.
+
+### Regra permanente do tipo Column
+
+- Ocupa uma fileira de casas, **em linha ou em coluna**. Cada tema escolhe uma direção e fica nela (o **bambu é sempre em linha**).
+- **Nada quebra.** A sensação é sempre de algo sendo **consumido aos poucos por uma ponta**: sugado, entrando num pote, triturado por uma máquina, furado por uma furadeira.
+- Cada golpe em **qualquer casa** da fileira (combinação ao lado ou **power-up**) ativa o que está na ponta, e **uma casa** do bloqueador entra/é consumida. O corpo inteiro anda uma casa na direção da ponta; a casa da outra extremidade fica livre.
+- O que consome tem que parecer vivo: **vibra** enquanto trabalha, tem **som próprio** de processar, **solta resíduo** (lascas, pó, gotas), e o corpo consumido **treme de leve** e visivelmente se move para dentro.
+- Se o que consome é de metal, alguns pontos **brilham de vez em quando** (parado também), para mostrar que é afiado.
+- Quando o último pedaço entra, o que consome vai embora e libera a casa dele.
+- Mecânicas futuras mais avançadas podem ir além de processar, esconder e destruir, e também **criar coisas no tabuleiro**. O bambu não: ele só consome e coleta bambu.
+
+### Bambu (primeiro Column)
+
+- Script `Assets/RoyalAves/Scripts/Gameplay/BambooLayer.cs`, tipo 25 (prefab `Assets/RoyalAves/Resources/Blocks/25.prefab`), mesmo padrão do Arbusto e do Slime (sem mexer no SweetSugar: a camada observa o marcador de golpe da casa).
+- O bambu vai **sempre da primeira à última coluna** do tabuleiro, e começa inteiro. Na fase, pinta-se a linha inteira com o bloco; a **casa mais à direita é a máquina**. N casas = N-1 casas de bambu = N-1 golpes. Duas fileiras na mesma linha precisam de uma casa de intervalo.
+- Artes em `Assets/RoyalAves/Art/Obstacles/Column/Bamboo/` (ponta, gomo, gomo longo, anel, corpo da máquina, dentes).
+- Encaixe: a máquina inteira (dentes e corpo) cabe na casa dela, na ponta da fileira. A peça junto da máquina é sempre o **gomo longo** (`bamboo-long`), que entra por baixo dos dentes e não tem anel à direita. Cada peça fica **atrás** da que está à esquerda: a ponta aberta é a da frente, o anel seguinte atrás dela, o gomo seguinte atrás do anel, até a máquina. Sons em `Resources/Audio/Blockers/` (`bamboo_grind`, `bamboo_done`).
+- Ferramentas: `Royal Aves/Elementos/Bambu/Preparar bambu` e `Jogar fase de teste`; preview na aba Column da janela Blockers.
+- Pendente: objetivo de fase "coletar bambu" (hoje o bambu não conta em objetivo nenhum).
+
+### Folhagem (Upper Layer) — 10/12/2026
+
+- É cobertura de cima, mas fica **abaixo do slime** na mesma casa. Não é o Arbusto (Layered, 2x2, 5 golpes).
+- Funciona **como a grama**: ocupa a casa de forma uniforme e emenda com as vizinhas (as pontas das folhas passam um pouco). A diferença é que sai com **um golpe só**: combinação que use a peça da casa ou power-up que acerte a casa.
+- **Dá para combinar por trás dela**: a peça continua no jogo, entra, sai e combina; a folhagem só esconde e atrapalha. O slime é o contrário: prende a peça.
+- Vida: mexer numa folhagem (golpe **ou toque**) solta folhas e pétalas e faz **todas as folhagens por perto balançarem em onda** a partir dela, como um bicho passando no mato.
+- Script `Assets/RoyalAves/Scripts/Gameplay/FoliageLayer.cs`, tipo 22 (prefab `Assets/RoyalAves/Resources/Blocks/22.prefab`); arte `Assets/RoyalAves/Art/Obstacles/Foliage/foliage.png`; sons `foliage_rustle` e `foliage_break`; pedacinhos em `Scripts/Effects/BlockerBits.cs`.
+- Ferramentas: `Royal Aves/Elementos/Folhagem/Preparar folhagem` e `Jogar fase de teste`; preview na aba Upper Layer da janela Blockers.
+- Pendente: objetivo de fase "remover a folhagem" não está registrado na lista de objetivos.
+
+## Colmeia (Generator, primeiro gerador) — 10/12/2026
+
+- Tipo provisório `(SquareTypes)27` (`Resources/Blocks/27.prefab`, `HiveLayer.cs`, `Editor/HiveTools.cs`, menu `Royal Aves/Elementos/Colmeia/...`). 1 casa, não sai do tabuleiro; cada golpe (match ao lado ou power-up) solta uma abelha que voa até o objetivo.
+- Abelha (`Effects/HiveBee.cs`): corpo e duas asas em artes separadas, montadas como a arte de referência (asa de trás atrás da cabeça; asa da frente POR CIMA das listras). Batida a 10 Hz em volta da raiz. No ícone do objetivo as asas ficam paradas (pedido do usuário). Voo em `HiveLayer.Flight` (recua, faz a volta e arranca, com rastro de brilhos). Medidas em `HiveBee.Rig`.
+- Toque: colmeia balança como gelatina, pinga mel e uma abelhinha dá voltas (passa por trás e pela frente) e entra.
+- Artes em `Art/Obstacles/Generator/Hive/`; sons `hive_bee/visit/arrive.wav`.
+- Objetivo: a abelha procura um contador de objetivo cujo ícone seja o sprite `bee-body`; ainda não há objetivo "abelha" cadastrado, então no jogo ela voa para o alto da tela. Preview em Royal Magic/Blockers > Generator.
+
+- Sombra leve (`Effects/SoftShadow.cs`, opacidade 0,22, mesmo desfoque/deslocamento da `PieceShadow`) no vaso, na colmeia, no bambu e na máquina; colmeia reduzida para 0,9 da casa (10/12/2026).
+
+## Caixote: quebra e sons novos — 10/12/2026
+
+- `Effects/WoodShards.cs`: a tábua pregada parte em duas e o caixote desmonta nas próprias madeiras (moldura e ripas), com farpas e serragem. Sons `crate_touch/plank/iron/break.wav` (substituem `madeira-quebrando` só no CrateV2). Preview em Royal Magic/Blockers > Layered > Caixote.
+
+## Armário de poções (bloqueador em camadas colorido) — 10/12/2026
+
+- `Scripts/Gameplay/PotionShelfLayer.cs`: 2x2, 3 camadas em pares (esquerda, direita, meio). Só combinação da cor ao lado ou power-up. Cor por poção (`slots`, 0..2 em cima, 3..5 embaixo); par de duas cores quebra só a poção da cor.
+- Um prefab por cor: `Resources/Blocks/28..32` (vermelha, amarela, verde, azul, roxa). Cor da peça: vermelha 3, amarela 2, verde 1, azul 4, roxa 0 (o sprite chamado "orange" é o caldeirão roxo). A azul precisa de fase com `colorLimit` 5.
+- Golpe: o motor pergunta por `SortingSignalCell` em `Square.DestroyBlock`; o prefab leva um desligado, que só repassa para o armário (não editar `Square.cs`). Não misturar com o objetivo `SortingSignals` na mesma fase: o contador contaria as casas do armário.
+- Efeito: `Effects/PotionShatter.cs`; sons `potion_break` e `potion_touch`; arte em `Art/Obstacles/Color/PotionShelf/` (a arco-íris é o ícone do objetivo).
+- Teste: `Royal Aves/Elementos/Armário de poções/Jogar fase de teste`; preview em `Royal Magic/Blockers` > Layered > Poções.
+- Falta: objetivo registrado; jogar em Play e ouvir os sons (não validado).
+
+## Caixote colorido — 10/12/2026
+
+- `Scripts/Gameplay/ColorCrateLayer.cs`: caixote nas cores das peças, só combinação da cor ao lado ou power-up. Até 4 camadas empilhando o mesmo bloco na casa (inteiro, uma tábua, duas, ferros). Prefabs `Resources/Blocks/33..37` (vermelho, amarelo, verde, azul, roxo).
+- Arte em `Art/Obstacles/Color/Crates/` (aprovada pelo usuário): recolorida do caixote V2, só a madeira. `crate-multi.png` é só ícone de objetivo (sem tábuas).
+- Golpe pelo mesmo repasse do armário (`SortingSignalCell` desligado -> `IColorHit`). Efeitos reaproveitam `WoodShards` (com tons por cor) e `BoxBreakEffect.Irons`.
+- No preview, o que voa até o objetivo é a cor que quebrou; o multicolorido fica no quadrinho (vale também para as poções).
+- Teste: `Royal Aves/Elementos/Caixote colorido/Jogar fase de teste`; preview em `Royal Magic/Blockers` > Layered > Caixote cor.
+- Falta: objetivo registrado na fase; validar em Play (não validado).
+
+## Portais — 10/12/2026
+
+- A lógica é a do motor (SweetSugar): a casa de entrada aponta a casa de saída (`isEnterTeleport`, `teleportCoordinatesLinked`, `...LinkedBack`); a saída não é entrada de peças.
+- `Scripts/Effects/PortalVisuals.cs` troca só o visual: portal roxo no pé da entrada, azul no alto da saída, miolo girando, faíscas e a peça sugada; som `portal_pass`. Os dois assentam na moldura dourada, com luz curta em cone aberta para fora que clareia a peça sem apagar (`Resources/Shaders/PortalLight.shader`, mistura screen). Arte do usuário em `Resources/Blockers/Portal/` (pequena, ~110x40 px).
+- Editor de fases (Royal Magic): pincel Portal (clique na entrada, depois na saída; clicar num portal remove).
+- Teste: `Royal Aves/Elementos/Portais/Jogar fase de teste`; preview em `Royal Magic/Blockers` > Special.
+- Não validado em Play.
