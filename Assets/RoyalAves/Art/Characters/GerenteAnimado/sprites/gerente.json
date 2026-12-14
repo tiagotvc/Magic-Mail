@@ -1,0 +1,80 @@
+{
+  "fps": 20,
+  "frameWidth": 384,
+  "frameHeight": 396,
+  "columns": 8,
+  "clips": [
+    {
+      "name": "idle",
+      "file": "idle.png",
+      "frames": 64,
+      "rows": 8,
+      "loop": true,
+      "description": "Repouso: boca fechada, respira e pisca"
+    },
+    {
+      "name": "sorrir",
+      "file": "sorrir.png",
+      "frames": 56,
+      "rows": 7,
+      "loop": false,
+      "description": "Abre um sorriso e volta a fechar a boca"
+    },
+    {
+      "name": "olhar_esquerda",
+      "file": "olhar_esquerda.png",
+      "frames": 40,
+      "rows": 5,
+      "loop": false,
+      "description": "Olha para as peças à esquerda"
+    },
+    {
+      "name": "olhar_baixo",
+      "file": "olhar_baixo.png",
+      "frames": 40,
+      "rows": 5,
+      "loop": false,
+      "description": "Olha para as peças no centro"
+    },
+    {
+      "name": "olhar_direita",
+      "file": "olhar_direita.png",
+      "frames": 40,
+      "rows": 5,
+      "loop": false,
+      "description": "Olha para as peças à direita"
+    },
+    {
+      "name": "feliz",
+      "file": "feliz.png",
+      "frames": 44,
+      "rows": 6,
+      "loop": false,
+      "description": "Gargalhada após uma boa jogada"
+    },
+    {
+      "name": "preocupado_entra",
+      "file": "preocupado_entra.png",
+      "frames": 10,
+      "rows": 2,
+      "loop": false,
+      "description": "Transição para preocupado"
+    },
+    {
+      "name": "preocupado",
+      "file": "preocupado.png",
+      "frames": 48,
+      "rows": 6,
+      "loop": true,
+      "description": "Preocupado: poucos movimentos"
+    },
+    {
+      "name": "preocupado_sai",
+      "file": "preocupado_sai.png",
+      "frames": 10,
+      "rows": 2,
+      "loop": false,
+      "description": "Volta ao repouso"
+    }
+  ]
+}
