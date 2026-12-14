@@ -46,6 +46,12 @@ namespace RoyalAves.EditorTools
             home.SetSiblingIndex(0);
             var screen = home.gameObject.AddComponent<HomeScreen>();
             var content = New("Content", home); Stretch(content);
+            var profilePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/RoyalAves/Prefabs/AvatarProfile.prefab");
+            if (profilePrefab != null && PrefabUtility.InstantiatePrefab(profilePrefab, content) is GameObject profile)
+            {
+                profile.SetActive(false);
+                Undo.RegisterCreatedObjectUndo(profile, "Criar perfil do avatar");
+            }
 
             // ---------- Barra de cima ----------
             var top = Picture("TopHud", content, HomeArt + "superior_hud.png", 991, 154);
