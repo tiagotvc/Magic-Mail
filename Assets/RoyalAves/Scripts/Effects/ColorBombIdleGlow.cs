@@ -16,6 +16,7 @@ namespace RoyalAves.Effects
         {
             if (ball == null) return;
             if (ColorPotionBoard.On(ball)) return;      // a poção tem o brilho dela (líquido, faíscas)
+            if (CosmicOrb.Active) return;               // o orbe cósmico tem os raios dele (CosmicOrbLightning), sem halo nem raios coloridos atrás
             var component = ball.GetComponent<ColorBombIdleGlow>();
             if (component == null) component = ball.gameObject.AddComponent<ColorBombIdleGlow>();
             component.ball = ball;

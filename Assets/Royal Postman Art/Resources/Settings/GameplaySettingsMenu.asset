@@ -12,25 +12,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f3e674e65c8b6e3428cdd1d3402ca659, type: 3}
   m_Name: GameplaySettingsMenu
   m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Meta.GameplaySettingsMenuConfig
-  layout: 0
+  layout: 1
   musicSoundVibrationOrder: 1
   dimColor: {r: 0, g: 0, b: 0, a: 0.86}
   dimFadeSeconds: 0.18
-  buttonFrame: {fileID: 21300000, guid: d7826f8804a0582429b04fac42439266, type: 3}
+  buttonFrame: {fileID: 1801251563460319580, guid: 5311613d61a50154b98e4e9d03b4ef54, type: 3}
+  buttonCenter: {fileID: 4506889244211055859, guid: b6ee318011a07fd4ba573662249ad5dd, type: 3}
+  centerScale: 0.824
   buttonTint: {r: 1, g: 1, b: 1, a: 1}
   sizeMultiplier: 1
   spacing: 1.12
-  musicIcon: {fileID: 21300000, guid: 778274c101b34d0bb01b81db7aa1a50d, type: 3}
-  soundIcon: {fileID: 21300000, guid: 1ab59dd4ab104a7d9dcf52b31a6ae5c1, type: 3}
+  musicIcon: {fileID: -7018665408253209979, guid: e9acb55b8c80dbc46a266d86c74c3211, type: 3}
+  soundIcon: {fileID: 21300000, guid: 4dfa6aff02992d24c9942f7fff910f58, type: 3}
   vibrationIcon: {fileID: 21300000, guid: 4f74f326ff6e435fb63d7d751dd97d1c, type: 3}
+  hintIcon: {fileID: -2774888542473626960, guid: d8057c1ec66e1674981a82d146c6e2a1, type: 3}
+  musicIconSize: {x: 0.56, y: 0.506}
+  soundIconSize: {x: 0.918, y: 0.918}
+  hintIconSize: {x: 0.494, y: 0.565}
   iconScale: 0.62
   iconOffset: {x: 0, y: 0}
   iconTint: {r: 1, g: 1, b: 1, a: 1}
-  slash: {fileID: 21300000, guid: 081730725bb85b448b56159adf7495bf, type: 3}
-  slashColor: {r: 0.95, g: 0.25, b: 0.3, a: 1}
-  slashSize: {x: 0.78, y: 0.78}
+  slash: {fileID: 2331028158846882307, guid: c847a8a489239324f87ce96f0e05feac, type: 3}
+  slashColor: {r: 1, g: 1, b: 1, a: 1}
+  slashSize: {x: 0.753, y: 0.8}
   slashOffset: {x: 0, y: 0}
-  offIconBrightness: 0.55
+  offIconBrightness: 1
   slideSeconds: 0.3
   stagger: 0.07
   popOvershoot: 0.16

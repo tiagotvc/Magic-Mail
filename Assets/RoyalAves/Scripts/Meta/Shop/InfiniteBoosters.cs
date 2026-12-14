@@ -1,5 +1,6 @@
-// Boosters ilimitados por tempo (vendidos na loja): enquanto durar, toda fase começa com foguete de fogos, dinamites,
-// poção de cor e limpa-linhas no tabuleiro, sem gastar o estoque do jogador. Usa os mesmos campos que a tela de pré-fase do motor preenche.
+// Boosters ilimitados por tempo (vendidos na loja): enquanto durar, o jogador escolhe na pré-fase quais entram (foguete de
+// fogos, dinamites, poção de cor) sem gastar o estoque. O limpa-linhas não tem botão na pré-fase e entra sempre.
+// Usa os mesmos campos que a tela de pré-fase do motor preenche.
 using System;
 using System.Globalization;
 using RoyalAves.Save;
@@ -16,6 +17,10 @@ namespace RoyalAves.Meta
 
         readonly int[] stock = new int[4]; // estoque antes de a fase gastar
         readonly bool[] pending = new bool[4];
+        static readonly System.Collections.Generic.HashSet<BoostType> chosen = new(); // vale até fechar o jogo
+
+        public static bool IsChosen(BoostType type) => chosen.Contains(type);
+        public static void Toggle(BoostType type) { if (!chosen.Remove(type)) chosen.Add(type); }
 
         public static TimeSpan Remaining
         {
@@ -53,11 +58,12 @@ namespace RoyalAves.Meta
             var level = LevelManager.THIS;
             if (level == null || Remaining <= TimeSpan.Zero) return;
             level.BoostStriped = 2;
-            level.BoostPackage = 2;
-            level.BoostColorfullBomb = 1;
-            level.BoostMarmalade = 1;
+            level.BoostPackage = IsChosen(BoostType.Packages) ? 2 : 0;
+            level.BoostColorfullBomb = IsChosen(BoostType.MulticolorCandy) ? 1 : 0;
+            level.BoostMarmalade = IsChosen(BoostType.Marmalade) ? 1 : 0;
             for (var i = 0; i < Types.Length; i++)
             {
+                if (Types[i] != BoostType.Stripes && !IsChosen(Types[i])) continue;
                 if (!pending[i]) stock[i] = PlayerPrefs.GetInt(Types[i].ToString());
                 pending[i] = true;
             }

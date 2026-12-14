@@ -250,8 +250,7 @@ namespace RoyalAves.Effects
         {
             public Transform follow; public float seconds, clickAt, cell;
             BombIdleSettings s;
-            SpriteRenderer source, halo, ring, star, hot, lit;
-            readonly SpriteRenderer[] outline = new SpriteRenderer[3];
+            SpriteRenderer source, halo, ring, star, hot;
             Vector3 center;
 
             public override void Begin()
@@ -261,8 +260,6 @@ namespace RoyalAves.Effects
                 center = follow.position;
                 source = follow.GetComponent<SpriteRenderer>();
                 halo = Add(GlowDot, 0);
-                for (var i = 0; i < outline.Length; i++) outline[i] = Add(GlowDot, 1);
-                lit = Add(GlowDot, 11);
                 hot = Add(GlowDot, 12);
                 ring = Add(BombRingLine, 12);
                 star = Add(CrossStar, 13);
@@ -274,17 +271,8 @@ namespace RoyalAves.Effects
                 var p = player;
                 var hdr = p.Hdr; var warm = 1f + 0.5f * (hdr - 1f);
                 var f = Mathf.Clamp01(t / Mathf.Max(0.01f, seconds));
-                var scale = follow != null ? Mathf.Abs(follow.lossyScale.y) : 1f;
-                var radius = RoundRadius(source, cell * 0.42f);
-
-                // o contorno e o clarão acendem cada vez mais forte até a explosão
+                // O shader acende a cápsula. Sobrepor a arte em repouso duplicaria o botão.
                 var charge = f * f;
-                for (var i = 0; i < outline.Length; i++)
-                {
-                    var step = (i + 1f) / outline.Length;
-                    p.PlaceCopy(outline[i], source, 1f + (0.1f + 0.14f * charge) * step, A(X(Color.Lerp(s.glowCore, s.glowColor, step), hdr), (0.5f + 0.7f * charge) * (1f - 0.6f * step)), true);
-                }
-                p.PlaceCopy(lit, source, 1f, A(Color.Lerp(s.glowCore, Color.white, 0.4f), 0.55f * charge));      // a própria bomba acende
                 var size = cell * (1f + 0.9f * charge);
                 Place(halo, center, size, size, A(s.glowColor, 0.25f + 0.45f * charge));
                 var heat = Mathf.Clamp01((f - 0.7f) / 0.3f);
@@ -292,11 +280,20 @@ namespace RoyalAves.Effects
 
                 // o clique: aro de luz e estrela saindo da tampa
                 var since = t - clickAt * seconds;
-                var top = center + Vector3.up * (radius * 0.95f);
+                var top = center;
+                if (source != null && source.sprite != null)
+                {
+                    // Centro do botão pressionado no quadro inclinado, em UV do sprite.
+                    var sprite = source.sprite;
+                    var local = (Vector2.Scale(sprite.rect.size, new Vector2(.604f, .801f)) - sprite.pivot) / sprite.pixelsPerUnit;
+                    if (source.flipX) local.x = -local.x;
+                    if (source.flipY) local.y = -local.y;
+                    top = source.transform.TransformPoint(local);
+                }
                 if (since < 0f) { ring.color = star.color = A(Color.white, 0f); return; }
                 var k = Mathf.Clamp01(since / 0.16f);
                 var ringSize = cell * (0.25f + 0.75f * EaseOut(k)) / BombRing;
-                Place(ring, top, ringSize, ringSize * 0.55f, A(X(Color.Lerp(s.glowCore, Color.white, 0.4f), warm), 1f - Smooth(k)));
+                Place(ring, top, ringSize, ringSize * 0.55f, A(X(Color.Lerp(s.glowCore, Color.white, 0.4f), warm), 1f - Smooth(k)), -18f);
                 var starSize = cell * (0.9f - 0.3f * k);
                 Place(star, top, starSize, starSize, A(X(Color.white, warm), 1f - Smooth(k)), 45f * k);
             }

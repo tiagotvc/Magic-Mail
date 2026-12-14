@@ -836,7 +836,22 @@ namespace RoyalAves.Effects
         public static Sprite PieceLineHead()
         {
             if (!LineV2Entry.TryGetArt(out var frames, out _) || frames[0] == null) return null;
-            var art = frames[0]; var source = art.texture;
+            var art = frames[0];
+            // O render horizontal já aponta para +X. Recorte a metade direita sem ler a textura na CPU.
+            if (CrimsonLine.IsArt(art) && CrimsonLine.Icon(true) is Sprite across)
+            {
+                if (pieceHead != null && pieceHeadSource == across.texture) return pieceHead;
+                var area = across.rect;
+                area.xMin = area.center.x;
+                var inset = (1f - CrimsonLine.VisibleWidth) * area.height * .5f;
+                area.yMin += inset;
+                area.yMax -= inset;
+                pieceHead = Sprite.Create(across.texture, area, new Vector2(0f, .5f), 100f, 0, SpriteMeshType.FullRect);
+                pieceHead.hideFlags = HideFlags.HideAndDontSave;
+                pieceHeadSource = across.texture;
+                return pieceHead;
+            }
+            var source = art.texture;
             if (pieceHead != null && pieceHeadSource == source) return pieceHead;
             // a textura da peça não é legível: copia por uma RenderTexture
             var target = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);

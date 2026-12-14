@@ -74,7 +74,7 @@ namespace SweetSugar.Scripts.Items
                 incomingVisual.sortingOrder=PowerUpEffectOrder.Value+7;
                 if(absorbed.anim!=null)absorbed.anim.enabled=false;
             }
-            // (o pavio queimando era da arte antiga, a dinamite; o barril novo arma com o clique da tampa)
+            // O botão termina de descer no instante do som, tanto no uso simples quanto no duplo.
             press=BombPress.Begin(mainVisual);
             if(absorbed==null)PowerUpVfx.PlayBombArm(mainVisual.transform,anticipation,ClickAt);
         }
@@ -115,7 +115,7 @@ namespace SweetSugar.Scripts.Items
                     var shake=Vector3.right*(presence.doubleShake*cell.field.squareWidth*t*t*Mathf.Sin(time*75f));
                     mainVisual.transform.position=mainPosition+shake;
                     mainVisual.transform.localScale=Vector3.Scale(mainScale,new Vector3(scale*(1+squeeze),scale*(1-squeeze),1));
-                    if(press!=null)press.Set(click);
+                    press?.Set(grow);
                     if(!clicked && t>=DoubleClickAt)
                     {
                         clicked=true;
@@ -124,14 +124,13 @@ namespace SweetSugar.Scripts.Items
                 }
                 else
                 {
-                    RoyalAves.Effects.TntBox.StepUse(mainVisual,time,anticipation,Time.deltaTime);      // caixa TNT: gira cada vez mais rápido até explodir
                     float grow=1-Mathf.Pow(1-Mathf.Clamp01(t/ClickAt),3);
                     float click=Mathf.Clamp01((t-ClickAt)/(1-ClickAt));
                     float swell=Mathf.Clamp01((t-.68f)/.32f);
                     float scale=1+.16f*grow+.16f*swell*swell;
                     float squash=.1f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(click/.5f));
                     mainVisual.transform.localScale=Vector3.Scale(mainScale,new Vector3(scale*(1+squash),scale*(1-squash),1));
-                    if(press!=null)press.Set(click);
+                    press?.Set(t / ClickAt);
                     if(!clicked && t>=ClickAt)
                     {
                         clicked=true;
@@ -149,7 +148,6 @@ namespace SweetSugar.Scripts.Items
             if(explosionSound==null)explosionSound=Resources.Load<AudioClip>("Audio/explosao-som");
             SoundBase.Instance?.PlayLimitSound(explosionSound);
             if(press!=null){press.End();press=null;}
-            RoyalAves.Effects.TntBox.EndUse(mainVisual);
             primary.HideSprites(true);if(absorbed!=null)absorbed.HideSprites(true);
 #if UNITY_EDITOR
             BlastApplied?.Invoke(cell,radius,combined);
@@ -176,7 +174,7 @@ namespace SweetSugar.Scripts.Items
         }
         void OnDisable()
         {
-            if(mainVisual!=null){RoyalAves.Effects.TntBox.EndUse(mainVisual);mainVisual.transform.position=mainPosition;mainVisual.transform.localScale=mainScale;mainVisual.sortingOrder=mainOrder;mainVisual.sortingLayerID=mainLayer;}
+            if(mainVisual!=null){mainVisual.transform.position=mainPosition;mainVisual.transform.localScale=mainScale;mainVisual.sortingOrder=mainOrder;mainVisual.sortingLayerID=mainLayer;}
             if(incomingVisual!=null)
             {
                 incomingVisual.transform.localScale=incomingScale;incomingVisual.transform.position=incomingPosition;

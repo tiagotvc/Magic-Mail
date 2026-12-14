@@ -543,7 +543,7 @@ namespace RoyalAves.Effects
         {
             public Transform a, b; public float cell, seconds;
             PresenceSettings s;
-            readonly SpriteRenderer[] source = new SpriteRenderer[2], back = new SpriteRenderer[2], lit = new SpriteRenderer[2];
+            readonly SpriteRenderer[] back = new SpriteRenderer[2];
             SpriteRenderer aura, ringHalo, ringLine, between, betweenHot, spark;
             SpriteRenderer[] motes;
             readonly Ribbon[] comets = new Ribbon[3];
@@ -558,9 +558,7 @@ namespace RoyalAves.Effects
                 {
                     var t = i == 0 ? a : b;
                     at[i] = t.position;
-                    source[i] = t.GetComponent<SpriteRenderer>();
                     back[i] = Add(GlowDot, -3);
-                    lit[i] = Add(GlowDot, 0);
                 }
                 ringHalo = Add(BombRingMagenta, 1);
                 ringLine = Add(BombRingLine, 2);
@@ -594,7 +592,6 @@ namespace RoyalAves.Effects
                 {
                     var size = cell * (1.9f + 0.7f * build) * (0.94f + 0.06f * pulse);
                     Place(back[i], at[i], size, size, A(Color.Lerp(p.prismMagenta, p.prismGold, 0.25f + 0.3f * build), 0.75f * G * fade));
-                    p.PlaceLit(lit[i], source[i], X(Color.Lerp(p.prismGold, Color.white, 0.45f), hdr), (0.2f + 0.8f * build * (0.75f + 0.25f * pulse)) * s.doubleEmissive * fade);
                 }
                 var ringSize = 2f * reach / BombRing;
                 Place(ringHalo, center, ringSize, ringSize, A(X(p.prismMagenta, 1f + 0.5f * (hdr - 1f)), 0.85f * G * fade * (0.5f + 0.5f * build)));

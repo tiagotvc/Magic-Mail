@@ -81,7 +81,7 @@ namespace SweetSugar.Scripts.Items
             appearing = false;
         }
 
-        public override void InitItem() { EndAppearance(); base.InitItem(); RoyalAves.Effects.BombIdleGlow.Attach(this); RoyalAves.Effects.TntFuseFlame.Attach(this); RoyalAves.Effects.PowerUpJewelShine.Attach(this, RoyalAves.Effects.JewelShineKind.Bomb); }
+        public override void InitItem() { EndAppearance(); base.InitItem(); RoyalAves.Effects.BombIdleGlow.Attach(this); RoyalAves.Effects.BombPress.Bind(GetSpriteRenderer()); RoyalAves.Effects.PowerUpJewelShine.Attach(this, RoyalAves.Effects.JewelShineKind.Bomb); }
         protected override void OnDisable() { EndAppearance(); base.OnDisable(); }
 
         private new Item GetItem => GetComponentInParent<Item>();

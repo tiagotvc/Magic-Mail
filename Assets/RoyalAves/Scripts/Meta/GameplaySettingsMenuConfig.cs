@@ -27,8 +27,10 @@ namespace RoyalAves.Meta
         public Color dimColor = new Color(0f, 0f, 0f, 0.86f);
         [Min(0)] public float dimFadeSeconds = 0.18f;
 
-        [Header("Botão redondo (o mesmo quadro dos power-ups)")]
+        [Header("Botão redondo (o mesmo da tela de configurações: borda, miolo e ícone)")]
         public Sprite buttonFrame;
+        [Tooltip("Miolo do botão, por dentro da borda.")] public Sprite buttonCenter;
+        [Range(0.2f, 1f)] public float centerScale = 0.824f;
         public Color buttonTint = Color.white;
         [Tooltip("Tamanho em relação ao da engrenagem.")]
         [Min(0.2f)] public float sizeMultiplier = 1f;
@@ -38,7 +40,10 @@ namespace RoyalAves.Meta
         [Header("Ícones (troque quando tiver a arte final)")]
         public Sprite musicIcon;
         public Sprite soundIcon;
-        public Sprite vibrationIcon;
+        [HideInInspector] public Sprite vibrationIcon; // fora do menu da fase (o jogo ainda não vibra); só o builder antigo usa
+        public Sprite hintIcon;
+        [Tooltip("Tamanho de cada ícone em relação ao botão (zero = usa Icon Scale).")]
+        public Vector2 musicIconSize = new Vector2(0.56f, 0.506f), soundIconSize = new Vector2(0.918f, 0.918f), hintIconSize = new Vector2(0.494f, 0.565f);
         [Range(0.2f, 1.2f)] public float iconScale = 0.62f;
         public Vector2 iconOffset;
         public Color iconTint = Color.white;

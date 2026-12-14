@@ -107,7 +107,7 @@ namespace RoyalAves.EditorTools
             // Same artwork as HORIZONTAL_STRIPED, rotated 90° on the prefab's transform.
             MapColors(map, "VERTICAL_STRIPED", _ => LoadSprite(ArtRoot + "Specials/capsule-horizontal"));
             MapColors(map, "MARMALADE", _ => LoadSprite(ArtRoot + "Specials/plane"));
-            MapColors(map, "MULTICOLOR", _ => LoadSprite(ArtRoot + "Specials/orb"));
+            MapColors(map, "MULTICOLOR", _ => LoadSprite("Assets/Royal Postman Art/Resources/Boosters/CosmicOrb/orb"));      // orbe cósmico (a estrela ficou em Specials/orb)
             MapSprite(map, OldItemArt + "game_item_g", bomb);                                          // package wrapper
             MapSprite(map, OldItemArt + "game_item_c_1", LoadSprite(ArtRoot + "Obstacles/crate"));     // solid block, last layer
             MapSprite(map, OldItemArt + "game_item_c_2", LoadSprite(ArtRoot + "Obstacles/parcel"));

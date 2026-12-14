@@ -26,6 +26,8 @@ namespace RoyalAves.Meta
             [Tooltip("Bolinha vermelha com a quantidade.")] public GameObject count;
             public TMP_Text countText;
             [Tooltip("Bolinha verde com o check: aparece quando o modificador está escolhido.")] public GameObject check;
+            [Tooltip("Faixa roxa com ∞ e o tempo: aparece enquanto o modificador está ilimitado.")] public GameObject infinite;
+            public TMP_Text timerText;
         }
 
         [Tooltip("A janela inteira (arte de 894x1275). O tamanho na tela é ajustado pela escala dela.")]

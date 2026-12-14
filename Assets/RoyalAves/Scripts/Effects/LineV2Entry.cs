@@ -1,12 +1,5 @@
-// Line cleaner (pontas azuis, anéis de cobre com rebites e miolo branco torcido; render do modelo 3D em
-// Royal Postman Art/Resources/Boosters/LineV4, em camadas): animação de entrada.
-//  - line-cleaner-ends: 60 quadros (8 x 8 de 256 px, em pé) só das pontas com os anéis, com o miolo como máscara.
-//    No quadro f a ponta de cima girou +f/60 de volta e a de baixo -f/60 (uma ao contrário da outra).
-//  - line-cleaner-core: 30 quadros (8 x 4) só do miolo inteiro (as pontas são desenhadas por cima); 30 quadros fecham uma volta dele.
-//  - line-cleaner-rest: a peça inteira parada.
-// As duas camadas encaixam sem emenda em qualquer combinação de giro. Na chegada, as pontas dão uma girada leve e
-// voltam, enquanto o miolo dá voltas e desacelera até parar de frente; parada, a peça é o desenho inteiro.
-// Só visual. O efeito de chegada dos power-ups (PowerUpVfxPlayer.PlayArrival) e o efeito de uso continuam iguais.
+// A cápsula Crimson tem dois renders com luz própria e um ciclo contínuo por eixo.
+// Os ajustes antigos de entrada em camadas continuam disponíveis para a arte LineV4.
 using System;
 using UnityEngine;
 
@@ -50,6 +43,70 @@ namespace RoyalAves.Effects
         public LineV2Settings lineV2 = new LineV2Settings();
     }
 
+    public static class CrimsonLine
+    {
+        const string Folder = "Boosters/LineCrimson/";
+        const int Columns = 8, Frames = 64;
+        const float CanvasUnits = 1.84f;
+        public const float VisibleLength = .865f;
+        public const float VisibleWidth = .60f;
+        public const float Duration = Frames / 30f;
+
+        // Uma única folha compartilhada por direção. Os ícones não carregam as folhas.
+        sealed class Axis
+        {
+            readonly string suffix;
+            Sprite icon;
+            Sprite[] frames;
+            public Axis(string suffix) { this.suffix = suffix; }
+
+            Sprite Make(Texture2D texture, Rect rect)
+            {
+                var sprite = Sprite.Create(texture, rect, new Vector2(.5f, .5f),
+                    rect.width / CanvasUnits, 0, SpriteMeshType.FullRect);
+                sprite.hideFlags = HideFlags.HideAndDontSave;
+                return sprite;
+            }
+
+            public Sprite Icon()
+            {
+                if (icon != null) return icon;
+                var texture = Resources.Load<Texture2D>(Folder + "nucleo-" + suffix);
+                if (texture == null) return null;
+                icon = Make(texture, new Rect(0, 0, texture.width, texture.height));
+                icon.name = texture.name;
+                return icon;
+            }
+
+            public Sprite Frame(float seconds)
+            {
+                if (frames == null || frames[0] == null)
+                {
+                    var atlas = Resources.Load<Texture2D>(Folder + "atlas-nucleo-" + suffix);
+                    if (atlas == null || atlas.width != atlas.height || atlas.width % Columns != 0) return Icon();
+                    int side = atlas.width / Columns;
+                    frames = new Sprite[Frames];
+                    for (int i = 0; i < Frames; i++)
+                    {
+                        var rect = new Rect(i % Columns * side, (Columns - 1 - i / Columns) * side, side, side);
+                        frames[i] = Make(atlas, rect);
+                        frames[i].name = atlas.name + "-" + i;
+                    }
+                }
+                return frames[Mathf.FloorToInt(Mathf.Max(0f, seconds) * 30f) % Frames];
+            }
+
+            public bool Owns(Sprite sprite) => sprite != null && (sprite == icon ||
+                (frames != null && frames[0] != null && sprite.texture == frames[0].texture));
+        }
+
+        static readonly Axis horizontal = new Axis("H"), vertical = new Axis("V");
+        public static Sprite Icon(bool across) => (across ? horizontal : vertical).Icon();
+        public static Sprite Frame(bool across, float seconds) => (across ? horizontal : vertical).Frame(seconds);
+        public static bool IsHorizontal(Sprite sprite) => horizontal.Owns(sprite);
+        public static bool IsArt(Sprite sprite) => horizontal.Owns(sprite) || vertical.Owns(sprite);
+    }
+
     public sealed class LineV2Entry : MonoBehaviour
     {
         const string Folder = "Boosters/LineV4/";
@@ -87,6 +144,12 @@ namespace RoyalAves.Effects
             full = ends = core = null; rest = null;
             if (classic)
             {
+                rest = CrimsonLine.Icon(false);
+                if (rest != null)
+                {
+                    full = new[] { rest };
+                    return;
+                }
                 var art = Resources.Load<Texture2D>(ClassicArt);
                 if (art == null) return;
                 art.wrapMode = TextureWrapMode.Clamp;
@@ -123,7 +186,10 @@ namespace RoyalAves.Effects
         /// frames[0]: a peça inteira parada. capsSprite: o mesmo desenho (compatibilidade). false = arte ausente.
         public static bool TryGetArt(out Sprite[] frames, out Sprite capsSprite)
         {
-            if (!loaded || full == null || full[0] == null) Load();
+            // No primeiro import o OnEnable da loja pode preceder a importação das texturas.
+            // Reavalie a arte de reserva assim que o núcleo estiver disponível.
+            if (!loaded || full == null || full[0] == null ||
+                (classic && !CrimsonLine.IsArt(rest) && CrimsonLine.Icon(false) != null)) Load();
             frames = full; capsSprite = full != null ? full[0] : null;
             return full != null && full[0] != null;
         }
@@ -139,12 +205,14 @@ namespace RoyalAves.Effects
         /// textura (a janela de preview). Quem chama fora do jogo avança o tempo com Step; no jogo ela anda sozinha.
         public static LineV2Entry Begin(SpriteRenderer main, Func<Sprite, Material> materialFor = null)
         {
-            if (main == null || !TryGetArt(out _, out _) || core == null) return null;      // clássica: sem camadas
+            // No tabuleiro o próprio LineV2Orientation mantém o ciclo durante e após o pulso de entrada.
+            if (main == null || !TryGetArt(out _, out _)) return null;
+            if (core == null && (materialFor == null || !CrimsonLine.IsArt(rest))) return null;
             var entry = main.GetComponent<LineV2Entry>();
             if (entry == null) entry = main.gameObject.AddComponent<LineV2Entry>();
             entry.main = main;
             entry.materialFor = materialFor;
-            if (entry.endsLayer == null) entry.endsLayer = entry.Layer("Line cleaner (pontas)");
+            if (core != null && entry.endsLayer == null) entry.endsLayer = entry.Layer("Line cleaner (pontas)");
             entry.age = 0f;
             entry.running = true;
             entry.Step(0f);
@@ -181,6 +249,12 @@ namespace RoyalAves.Effects
         public bool Step(float t, PowerUpVfxPlayer.LineV2Settings settings)
         {
             if (main == null || full == null) return true;
+            if (CrimsonLine.IsArt(rest))
+            {
+                if (t >= CrimsonLine.Duration) { Finish(); return true; }
+                Show(main, CrimsonLine.Frame(false, t));
+                return false;
+            }
             settings.Pose(t, out var capsTurns, out var centerTurns, out var done);
             if (done) { Finish(); return true; }
             Show(main, core[CenterFrame(centerTurns)]);
@@ -208,6 +282,7 @@ namespace RoyalAves.Effects
         /// O desenho é um dos quadros da cápsula (parada, miolo ou pontas)?
         public static bool IsArt(Sprite sprite)
         {
+            if (CrimsonLine.IsArt(sprite)) return true;
             if (sprite == null || rest == null) return false;
             var texture = sprite.texture;
             return texture == rest.texture || (core != null && core.Length > 0 && texture == core[0].texture) || (ends != null && ends.Length > 0 && texture == ends[0].texture);
@@ -241,8 +316,7 @@ namespace RoyalAves.Effects
         }
     }
 
-    /// Line cleaner no tabuleiro: troca o desenho da peça listrada pela cápsula. A arte é em pé (limpa a coluna); a peça
-    /// que limpa a linha usa a mesma arte deitada.
+    /// A orientação é definida pelo tipo lógico da peça, inclusive depois de uma troca.
     public static class LineV2Visual
     {
         public static void Attach(SweetSugar.Scripts.Items.Item item)
@@ -253,10 +327,13 @@ namespace RoyalAves.Effects
             LineV2Entry.Finish(main);
             main.sprite = frames[0];
             main.transform.localRotation = Quaternion.identity;
-            LineV2Orientation.Attach(item, main.transform);      // deitada (linha) ou em pé (coluna), sem o Animator desfazer
+            LineV2Orientation.Attach(item, main.transform);
+            CosmicOrbLightning.AttachLine(main);          // raios azuis contínuos dentro do vidro do núcleo Crimson
         }
 
         public static bool Uses(SweetSugar.Scripts.Items.Item item) =>
-            item is SweetSugar.Scripts.Items.ItemStriped && item.currentType != SweetSugar.Scripts.Items.ItemsTypes.CROSS_X;
+            item is SweetSugar.Scripts.Items.ItemStriped &&
+            (item.currentType == SweetSugar.Scripts.Items.ItemsTypes.HORIZONTAL_STRIPED ||
+             item.currentType == SweetSugar.Scripts.Items.ItemsTypes.VERTICAL_STRIPED);
     }
 }
