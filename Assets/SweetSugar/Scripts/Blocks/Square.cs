@@ -1098,7 +1098,7 @@ namespace SweetSugar.Scripts.Blocks
             if (Item == null || Item.destroying || Item.falling)
                 return countedSquares;
             if (Item.color == spr_COLOR && !countedSquares.ContainsValue(Item) && Item.currentType != ItemsTypes.INGREDIENT && Item.currentType != ItemsTypes.MULTICOLOR && !Item
-                    .falling && Item.Combinable)
+                    .falling && Item.CanMatchByColor)
             {
                 if (LevelManager.THIS.onlyFalling && Item.JustCreatedItem)
                     countedSquares.Add(countedSquares.Count - 1, Item);
@@ -1130,7 +1130,7 @@ namespace SweetSugar.Scripts.Blocks
             countedSquares.Clear();
             if (Item == null)
                 return newList;
-            if(!Item.Combinable)
+            if (!Item.CanMatchByColor)
                 return newList;
             countedSquares = FindMoreMatches(Item.color, countedSquares, FindSeparating.VERTICAL, countedSquaresGlobal);
 
@@ -1305,6 +1305,9 @@ namespace SweetSugar.Scripts.Blocks
             if (impactOrigin != null && Item is RoyalAves.Gameplay.ItemFlyingLetter &&
                 !RoyalAves.Gameplay.ItemFlyingLetter.IsAdjacentMatch(row, col, impactOrigin.row, impactOrigin.col))
                 return;
+            // Only direct hits reach foliage here. Adjacent matches are handled by the match pipeline.
+            if (impactOrigin != null && impactOrigin != this &&
+                GetSubSquare().type == RoyalAves.Gameplay.FoliageLayer.BlockType) return;
             if (impactOrigin == null) impactOrigin = this;
             if (iceAbsorbedImpact) return;
             if (destroyIteration == 0)

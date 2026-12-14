@@ -454,7 +454,7 @@ namespace SweetSugar.Scripts.System.Combiner
                 {
                     var items = field
                         .GetFieldSeqment(new RectInt(col, row, col + rightBottomPosPattern.x, row + rightBottomPosPattern.y))
-                        .WhereNotNull().Select(i => i.Item).WhereNotNull().ToList();
+                        .WhereNotNull().Select(i => i.Item).WhereNotNull().Where(i => i.CanMatchByColor).ToList();
                     var splitByColors = items.GroupBy(i => i.color);
                     foreach (var color in splitByColors)
                     {

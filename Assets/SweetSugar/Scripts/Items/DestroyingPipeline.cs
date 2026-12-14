@@ -67,6 +67,12 @@ namespace SweetSugar.Scripts.Items
 
                     if (bunch.delays.before != null)
                         yield return bunch.delays.before;
+
+                    RoyalAves.Gameplay.FoliageLayer.ClearBesideMatch(bunch.items
+                        .Where(item => item != null && item.square != null && item.gameObject.activeSelf &&
+                                       !item.destroying && !item.IsMulticolorReserved)
+                        .Select(item => item.square));
+
                     for (var j = 0; j < bunch.items.Count; j++)
                     {
                         var item = bunch.items[j];

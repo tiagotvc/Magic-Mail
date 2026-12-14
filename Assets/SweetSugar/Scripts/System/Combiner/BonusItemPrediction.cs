@@ -48,7 +48,7 @@ namespace SweetSugar.Scripts.System.Combiner
                 else
                     item1 = (item?.square?.GetNeighborBottom())?.Item;
 
-                if (item1 != null && !item.destroying && !item1.destroying)
+                if (item1 != null && item.CanMatchByColor && item1.CanMatchByColor && !item.destroying && !item1.destroying)
                 {
                     var color = item.color;
                     var color1 = item1.color;

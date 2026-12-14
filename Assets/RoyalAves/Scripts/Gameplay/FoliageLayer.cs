@@ -1,7 +1,7 @@
 // Folhagem (cobertura de cima, "top layer"): tapete de folhas com flores que cobre a casa e esconde a peça. Fica ABAIXO
 // do slime (se houver slime na mesma casa, o golpe é dele primeiro). Funciona como a grama: ocupa a casa de forma
-// uniforme e emenda com as vizinhas, e a peça de baixo continua no jogo, dá para mover e combinar por trás dela. Ela
-// só atrapalha a visão. Sai com UM golpe: uma combinação que use a peça da casa ou um power-up que acerte a casa.
+// uniforme e emenda com as vizinhas, e a peça de baixo continua no jogo, dá para mover e combinar por trás dela.
+// Sai com um match na casa ou em um vizinho ortogonal, ou com um especial que acerte a casa.
 // Não é o Arbusto (BushLayer), que é um bloqueador 2x2 de 5 golpes, nem o slime, que prende a peça.
 //
 // Vida: quando uma folhagem é mexida (golpe ou toque), ela solta folhas e pétalas, e todas as folhagens por perto
@@ -83,6 +83,21 @@ namespace RoyalAves.Gameplay
             transform.localScale = new Vector3(
                 side * Fit / (size.x * Mathf.Abs(parent.x)),
                 cell.field.squareHeight * Mathf.Abs(board.y) * Fit / (size.y * Mathf.Abs(parent.y)), 1f);
+        }
+
+        public static void ClearBesideMatch(IEnumerable<Square> matchSquares)
+        {
+            var matched = new HashSet<Square>(matchSquares);
+            foreach (var origin in matched)
+            {
+                foreach (var neighbor in origin.GetAllNeghborsCross())
+                {
+                    if (matched.Contains(neighbor) || neighbor.IsItemLocked) continue;
+                    var foliage = neighbor.GetSubSquare().GetComponent<FoliageLayer>();
+                    if (foliage != null && foliage.started && !foliage.removed)
+                        foliage.Clear();
+                }
+            }
         }
 
         void Update()

@@ -59,6 +59,7 @@ namespace SweetSugar.Scripts.Items
         [NonSerialized] public string instanceID;
         [Header("Item can MATCH with other items")]
         public bool Combinable;
+        public bool CanMatchByColor => Combinable && currentType != ItemsTypes.MULTICOLOR;
         [Header("Item can MATCH with a bonus items")]
         public bool CombinableWithBonus;
         [Header("Item can be destroy by neighbour items")]

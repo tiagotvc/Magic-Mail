@@ -145,9 +145,9 @@ namespace SweetSugar.Scripts
         private static bool CheckColorCondition(Square square, int COLOR)
         {
             if(LevelManager.THIS.gameStatus != GameState.Tutorial)
-                return square.Item.color == COLOR && square.Item.Combinable;
+                return square.Item.CanMatchByColor && square.Item.color == COLOR;
             else
-                return square.Item.color == COLOR && square.Item.Combinable && square.Item.tutorialItem;
+                return square.Item.CanMatchByColor && square.Item.color == COLOR && square.Item.tutorialItem;
 
         }
 

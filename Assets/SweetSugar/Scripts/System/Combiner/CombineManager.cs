@@ -275,7 +275,7 @@ namespace SweetSugar.Scripts.System.Combiner
 
         public void CheckMatches(Item item, ref Combine combine, bool vChecking = false)
         {
-            if(!item.destroying && !item.falling)
+            if (item.CanMatchByColor && !item.destroying && !item.falling)
             {
                 combine = FindCombine(item, vChecking);
                 foundCombines = AddItemToCombine(combine, item, dic, foundCombines);
@@ -346,9 +346,9 @@ namespace SweetSugar.Scripts.System.Combiner
 
         bool CheckColor(Item item, Item nextItem)
         {
-            if (nextItem && nextItem.Combinable && item.Combinable)
+            if (nextItem && nextItem.CanMatchByColor && item.CanMatchByColor)
             {
-                if (nextItem.color == item.color && nextItem.currentType != ItemsTypes.MULTICOLOR && nextItem.currentType != ItemsTypes.INGREDIENT)
+                if (nextItem.color == item.color && nextItem.currentType != ItemsTypes.INGREDIENT)
                     return true;
             }
             return false;
