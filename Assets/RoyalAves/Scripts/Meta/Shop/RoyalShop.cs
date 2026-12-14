@@ -27,13 +27,19 @@ namespace RoyalAves.Meta
         const string DoneKey = "royal-shop-transactions"; // últimas compras entregues, para não entregar duas vezes
         const int Kept = 40;
 
+        const string OwnedKey = "royal-shop-owned"; // produtos de compra única já entregues
+
         public static event Action<ShopCatalog.Product> Delivered;
+
+        public static bool Owned(string productId) =>
+            PlayerPrefs.GetString(OwnedKey, "").Split('\n').Contains(productId);
 
         public static void Deliver(string productId, string transactionId)
         {
             var catalog = ShopCatalog.Load();
             var product = catalog != null ? catalog.Find(productId) : null;
             if (product == null || InitScript.Instance == null) return;
+            if (product.oneTime && Owned(productId)) return; // a loja pode devolver a mesma compra ao restaurar
             var done = PlayerPrefs.GetString(DoneKey, "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).ToList();
             if (!string.IsNullOrEmpty(transactionId))
             {
@@ -45,6 +51,8 @@ namespace RoyalAves.Meta
             if (product.coins > 0) InitScript.Instance.AddGems(product.coins);
             foreach (var grant in product.powerUps) InitScript.Instance.BuyBoost(grant.type, 0, grant.count);
             InfiniteBoosters.Add(product.infiniteBoosterMinutes);
+            InfiniteLives.Add(product.infiniteLivesMinutes);
+            if (product.oneTime) PlayerPrefs.SetString(OwnedKey, PlayerPrefs.GetString(OwnedKey, "") + productId + "\n");
             PlayerPrefs.Save();
             Delivered?.Invoke(product);
         }
@@ -53,7 +61,7 @@ namespace RoyalAves.Meta
         static void Register()
         {
             Delivered = null;
-            SaveGame.RegisterKeys(DoneKey);
+            SaveGame.RegisterKeys(DoneKey, OwnedKey);
         }
     }
 
@@ -101,7 +109,7 @@ namespace RoyalAves.Meta
             requested = true;
             var catalog = ShopCatalog.Load();
             if (catalog == null) return;
-            controller.FetchProducts(catalog.products.Select(p => new ProductDefinition(p.id, ProductType.Consumable)).ToList());
+            controller.FetchProducts(catalog.products.Select(p => new ProductDefinition(p.id, p.oneTime ? ProductType.NonConsumable : ProductType.Consumable)).ToList());
         }
 
         void OnPending(PendingOrder order)
@@ -119,6 +127,7 @@ namespace RoyalAves.Meta
 
         public bool Buy(string productId)
         {
+            if (ShopDelivery.Owned(productId)) return false;
             var product = controller?.GetProductById(productId);
             if (product == null || !product.availableToPurchase) return false;
             InitScript.waitedPurchaseGems = 0; // sobra de uma compra antiga do motor não pode somar nesta

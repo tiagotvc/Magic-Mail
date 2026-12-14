@@ -30,6 +30,10 @@ namespace RoyalAves.Meta
             public List<Grant> powerUps = new List<Grant>();
             [Tooltip("Minutos de boosters ilimitados (foguete, bomba e bola de luz).")]
             [Min(0)] public int infiniteBoosterMinutes;
+            [Tooltip("Minutos de vidas ilimitadas.")]
+            [Min(0)] public int infiniteLivesMinutes;
+            [Tooltip("Só pode ser comprado uma vez (cadastrar como produto não consumível na loja).")]
+            public bool oneTime;
         }
 
         public List<Product> products = new List<Product>();
