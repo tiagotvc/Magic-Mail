@@ -53,6 +53,9 @@ namespace RoyalAves.Meta
 
         BoostType current = BoostType.None;
 
+        /// O produto que a modal está mostrando agora (lido pela modal nova, BoostShopModal).
+        public BoostProduct CurrentProduct { get; private set; }
+
         /// Verdadeiro se a quantidade está sendo mostrada como sprite (o texto "xN" antigo deve ficar escondido).
         public bool ShowsCountSprite => countImage != null && countImage.enabled && countImage.sprite != null;
 
@@ -62,6 +65,7 @@ namespace RoyalAves.Meta
         {
             if (product == null) return;
             current = product.boostType;
+            CurrentProduct = product;
             var entry = BoostShopCatalog.Find(current);
 
             if (nameImage != null && entry != null && (entry.namePt != null || entry.nameEn != null))

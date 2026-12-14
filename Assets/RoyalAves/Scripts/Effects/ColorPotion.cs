@@ -103,7 +103,22 @@ namespace RoyalAves.Effects
 
         public static bool HasArt { get { Load(); return restSprite != null && maskSprite != null && liquidMaterial != null; } }
         public static Sprite RestSprite { get { Load(); return restSprite; } }
-        public static bool IsRest(Sprite sprite) => sprite != null && sprite == restSprite;
+        public static bool IsRest(Sprite sprite) => sprite != null && (sprite == restSprite || sprite == boardSprite);
+
+        /// A mesma arte com outra largura (em unidades do desenho), para a peça do jogo: lá quem manda no tamanho é o
+        /// sprite, não a escala. Vale como arte parada (IsRest).
+        public static Sprite BoardSprite(float unitsWide)
+        {
+            Load();
+            if (restSprite == null) return null;
+            if (boardSprite != null && Mathf.Abs(boardWide - unitsWide) < 0.001f) return boardSprite;
+            var texture = restSprite.texture;
+            boardSprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width / Mathf.Max(0.01f, unitsWide), 0, SpriteMeshType.FullRect);
+            boardSprite.name = texture.name + " (peça)"; boardSprite.hideFlags = HideFlags.HideAndDontSave;
+            boardWide = unitsWide;
+            return boardSprite;
+        }
+        static Sprite boardSprite; static float boardWide;
 
         /// Liga o líquido vivo num desenho que mostra a poção parada (no jogo: anda sozinho a cada quadro).
         public static ColorPotion Attach(SpriteRenderer view)

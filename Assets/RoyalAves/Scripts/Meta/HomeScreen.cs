@@ -433,14 +433,87 @@ namespace RoyalAves.Meta
         void ShowDifficulty(LevelDifficulty difficulty, GameLanguage language)
         {
             var face = playFace != null ? playFace : playButton != null ? playButton.GetComponent<Image>() : null;
-            var sprite = difficulty == LevelDifficulty.SuperHard ? playSuperHard : difficulty == LevelDifficulty.Hard ? playHard : playNormal;
+            var hard = difficulty == LevelDifficulty.Hard;
+            // Fase difícil: botão roxo novo (Resources/UI/Home/play_hard) com as caveiras em cima. Sem a arte, vale o sprite do Inspector.
+            if (hardArt == null) hardArt = Resources.Load<Sprite>(HardPlayResource);
+            var sprite = difficulty == LevelDifficulty.SuperHard ? playSuperHard : hard ? (hardArt != null ? hardArt : playHard) : playNormal;
             if (face != null && sprite != null) face.sprite = sprite;
             if (playCenter != null) { playCenter.enabled = difficulty == LevelDifficulty.Normal; FitCenter(); }
+            ShowHardSkulls(face, hard && hardArt != null);
             if (difficultyLabel == null) return;
+            PlaceDifficultyLabel(hard && hardArt != null);
             var pt = language == GameLanguage.Portuguese;
             difficultyLabel.gameObject.SetActive(difficulty != LevelDifficulty.Normal);
             if (difficulty == LevelDifficulty.Hard) difficultyLabel.text = pt ? hardPt : hardEn;
             else if (difficulty == LevelDifficulty.SuperHard) difficultyLabel.text = pt ? superHardPt : superHardEn;
+        }
+
+        // ------------------------------------------------------------------ botão de Play da fase difícil
+        const string HardPlayResource = "UI/Home/play_hard", HardSkullsResource = "UI/Home/hard_skulls";
+        /// Caveiras sobre o botão: largura em relação à largura do botão desenhado, e quanto o centro delas sobe
+        /// (em alturas do botão) e desloca para o lado (em larguras).
+        public static float HardSkullsWidth = 0.52f, HardSkullsUp = 0.71f, HardSkullsSide = -0.02f;
+        /// Rebaixo do texto "Difícil" na arte roxa, em fração do botão desenhado (x mín, y mín, x máx, y máx).
+        public static Vector4 HardLabelArea = new Vector4(0.345f, 0.668f, 0.642f, 0.803f);
+        Sprite hardArt;
+        Image hardSkulls;
+        bool labelSaved;
+        Vector2 labelMin, labelMax, labelOffsetMin, labelOffsetMax;
+
+        // As caveiras ficam ATRÁS do botão (irmãs dele, logo antes), para a moldura cobrir o queixo como no mock.
+        void ShowHardSkulls(Image face, bool show)
+        {
+            if (!show || face == null) { if (hardSkulls != null) hardSkulls.gameObject.SetActive(false); return; }
+            if (hardSkulls == null)
+            {
+                var art = Resources.Load<Sprite>(HardSkullsResource);
+                if (art == null) return;
+                var go = new GameObject("HardSkulls", typeof(RectTransform)) { layer = face.gameObject.layer };
+                go.transform.SetParent(face.transform.parent, false);
+                go.transform.SetSiblingIndex(face.transform.GetSiblingIndex());
+                hardSkulls = go.AddComponent<Image>();
+                hardSkulls.sprite = art; hardSkulls.preserveAspect = true; hardSkulls.raycastTarget = false;
+            }
+            hardSkulls.gameObject.SetActive(true);
+            var drawn = DrawnSize(face);
+            var button = face.rectTransform; var rt = hardSkulls.rectTransform;
+            rt.anchorMin = button.anchorMin; rt.anchorMax = button.anchorMax; rt.pivot = new Vector2(0.5f, 0.5f);
+            var w = drawn.x * HardSkullsWidth;
+            rt.sizeDelta = new Vector2(w, w * hardSkulls.sprite.rect.height / hardSkulls.sprite.rect.width);
+            var centre = button.anchoredPosition + Vector2.Scale(button.rect.size, new Vector2(0.5f, 0.5f) - button.pivot);
+            rt.anchoredPosition = centre + new Vector2(drawn.x * HardSkullsSide, drawn.y * HardSkullsUp);
+        }
+
+        // Tamanho com que o sprite aparece dentro do retângulo do botão (a Image preserva a proporção).
+        static Vector2 DrawnSize(Image face)
+        {
+            var rect = face.rectTransform.rect;
+            if (face.sprite == null || !face.preserveAspect) return rect.size;
+            var aspect = face.sprite.rect.width / face.sprite.rect.height;
+            return rect.width / rect.height > aspect ? new Vector2(rect.height * aspect, rect.height) : new Vector2(rect.width, rect.width / aspect);
+        }
+
+        // O texto "Difícil" vai para o rebaixo da arte roxa; nas outras dificuldades volta para onde foi autorado.
+        void PlaceDifficultyLabel(bool hard)
+        {
+            var rt = difficultyLabel.rectTransform;
+            if (!labelSaved)
+            {
+                labelSaved = true;
+                labelMin = rt.anchorMin; labelMax = rt.anchorMax; labelOffsetMin = rt.offsetMin; labelOffsetMax = rt.offsetMax;
+            }
+            if (!hard) { rt.anchorMin = labelMin; rt.anchorMax = labelMax; rt.offsetMin = labelOffsetMin; rt.offsetMax = labelOffsetMax; return; }
+            var parent = rt.parent as RectTransform;
+            var face = playFace != null ? playFace : playButton != null ? playButton.GetComponent<Image>() : null;
+            var fx = 1f; var fy = 1f;
+            if (face != null && parent != null && parent.rect.width > 0f && parent.rect.height > 0f)
+            {
+                var drawn = DrawnSize(face);
+                fx = drawn.x / parent.rect.width; fy = drawn.y / parent.rect.height;
+            }
+            rt.anchorMin = new Vector2(0.5f + (HardLabelArea.x - 0.5f) * fx, 0.5f + (HardLabelArea.y - 0.5f) * fy);
+            rt.anchorMax = new Vector2(0.5f + (HardLabelArea.z - 0.5f) * fx, 0.5f + (HardLabelArea.w - 0.5f) * fy);
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
         }
 
         /// Dificuldade gravada na fase (Resources/Levels/Level_N). Fase sem arquivo vale Normal.

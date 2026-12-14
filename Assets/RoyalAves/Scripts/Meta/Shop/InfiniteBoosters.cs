@@ -1,5 +1,5 @@
-// Boosters ilimitados por tempo (vendidos na loja): enquanto durar, toda fase começa com foguetes, bombas e bola de luz
-// no tabuleiro, sem gastar o estoque do jogador. Usa os mesmos campos que a tela de pré-fase do motor preenche.
+// Boosters ilimitados por tempo (vendidos na loja): enquanto durar, toda fase começa com foguete de fogos, dinamites,
+// poção de cor e limpa-linhas no tabuleiro, sem gastar o estoque do jogador. Usa os mesmos campos que a tela de pré-fase do motor preenche.
 using System;
 using System.Globalization;
 using RoyalAves.Save;
@@ -12,10 +12,10 @@ namespace RoyalAves.Meta
     public sealed class InfiniteBoosters : MonoBehaviour
     {
         const string Key = "royal-shop-boosters-until"; // instante UTC (ticks) em que o tempo acaba
-        static readonly BoostType[] Types = { BoostType.Stripes, BoostType.Packages, BoostType.MulticolorCandy };
+        static readonly BoostType[] Types = { BoostType.Stripes, BoostType.Packages, BoostType.MulticolorCandy, BoostType.Marmalade };
 
-        readonly int[] stock = new int[3]; // estoque antes de a fase gastar
-        readonly bool[] pending = new bool[3];
+        readonly int[] stock = new int[4]; // estoque antes de a fase gastar
+        readonly bool[] pending = new bool[4];
 
         public static TimeSpan Remaining
         {
@@ -55,6 +55,7 @@ namespace RoyalAves.Meta
             level.BoostStriped = 2;
             level.BoostPackage = 2;
             level.BoostColorfullBomb = 1;
+            level.BoostMarmalade = 1;
             for (var i = 0; i < Types.Length; i++)
             {
                 if (!pending[i]) stock[i] = PlayerPrefs.GetInt(Types[i].ToString());
@@ -70,7 +71,8 @@ namespace RoyalAves.Meta
                 if (!pending[i]) continue;
                 var level = LevelManager.THIS;
                 if (level == null) { pending[i] = false; continue; }
-                var waiting = i == 0 ? level.BoostStriped : i == 1 ? level.BoostPackage : level.BoostColorfullBomb;
+                // O motor nunca zera BoostMarmalade; como coloca tudo de uma vez, o foguete segue o contador da dinamite.
+                var waiting = i == 0 ? level.BoostStriped : i == 2 ? level.BoostColorfullBomb : level.BoostPackage;
                 if (PlayerPrefs.GetInt(Types[i].ToString()) < stock[i])
                 {
                     PlayerPrefs.SetInt(Types[i].ToString(), stock[i]);
@@ -78,6 +80,8 @@ namespace RoyalAves.Meta
                     pending[i] = false;
                 }
                 else if (waiting == 0 || level.gameStatus == GameState.Map) pending[i] = false;
+                // Sem zerar, as subfases seguintes colocariam outro foguete, gastando o estoque do jogador.
+                if (!pending[i] && Types[i] == BoostType.Marmalade) level.BoostMarmalade = 0;
             }
         }
     }

@@ -210,6 +210,7 @@ namespace RoyalAves.Effects
         public static void Attach(Item item, JewelShineKind kind)
         {
             if (item == null) return;
+            if (ColorPotionBoard.On(item)) return;      // a poção não leva o feixe de luz da joia
             var shine = AttachTo(item.GetSpriteRenderer(), kind);
             if (shine != null) shine.busy = () => item == null || item.destroying;
         }

@@ -70,12 +70,16 @@ namespace RoyalAves.Meta
                 var endAngle = Mathf.Asin(Mathf.Clamp(half / radius, -1f, 1f));
                 var endDrop = Mathf.Cos(endAngle);
 
-                for (var i = 0; i < info.characterCount; i++)
+                // Logo depois de o prefab ser recarregado no editor, a contagem pode vir maior que a lista.
+                var count = Mathf.Min(info.characterCount, info.characterInfo != null ? info.characterInfo.Length : 0);
+                for (var i = 0; i < count; i++)
                 {
                     var c = info.characterInfo[i];
                     if (!c.isVisible) continue;
+                    if (info.meshInfo == null || c.materialReferenceIndex >= info.meshInfo.Length) continue;
                     var vertices = info.meshInfo[c.materialReferenceIndex].vertices;
                     var vi = c.vertexIndex;
+                    if (vertices == null || vi + 3 >= vertices.Length) continue;
 
                     var centerX = (c.bottomLeft.x + c.topRight.x) * 0.5f;
                     var baseline = c.baseLine;
@@ -94,6 +98,7 @@ namespace RoyalAves.Meta
 
                 for (var i = 0; i < info.meshInfo.Length; i++)
                 {
+                    if (info.meshInfo[i].mesh == null || info.meshInfo[i].vertices == null) continue;
                     info.meshInfo[i].mesh.vertices = info.meshInfo[i].vertices;
                     text.UpdateGeometry(info.meshInfo[i].mesh, i);
                 }

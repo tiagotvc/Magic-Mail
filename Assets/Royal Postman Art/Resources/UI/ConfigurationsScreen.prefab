@@ -2648,6 +2648,7 @@ GameObject:
   - component: {fileID: 5909084193594358794}
   - component: {fileID: 2318734576992917786}
   - component: {fileID: 179408591569234944}
+  - component: {fileID: 1523645745785125641}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -2735,6 +2736,20 @@ MonoBehaviour:
   setNativeSize: 0
   previewInEditor: 0
   previewLanguage: 1
+--- !u!114 &1523645745785125641
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3834615876372993809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d00b7daee07db5144a6ef6e5cce96812, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Meta.TitleBelowNotch
+  margin: 8
+  barBottom: 0.12
 --- !u!1 &3903951371228917926
 GameObject:
   m_ObjectHideFlags: 0

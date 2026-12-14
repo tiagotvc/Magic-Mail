@@ -98,8 +98,26 @@ namespace RoyalAves.Meta
         {
             if (!gameObject.activeInHierarchy) return;
             var bounds = ((RectTransform)transform).rect;
-            var scale = Mathf.Min(bounds.width / 1080f, bounds.height / 1980f);
+            var inset = NotchInset();
+            var scale = Mathf.Min(bounds.width / 1080f, (bounds.height - inset) / 1980f);
             if (scale > 0f) layout.localScale = Vector3.one * scale;
+            // a página é presa no topo: desce o quanto o notch cobre
+            var at = ((RectTransform)layout).anchoredPosition;
+            ((RectTransform)layout).anchoredPosition = new Vector2(at.x, -inset);
+        }
+
+        // Altura, em unidades desta tela, que fica atrás do notch ou da barra de status.
+        float NotchInset()
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            var area = Screen.safeArea;
+            if (canvas == null || Screen.height - area.yMax < 1f) return 0f;
+            var root = canvas.rootCanvas;
+            var camera = root.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.worldCamera;
+            var rt = (RectTransform)transform;
+            Vector2 safe;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, new Vector2(area.center.x, area.yMax), camera, out safe)) return 0f;
+            return Mathf.Max(0f, rt.rect.yMax - safe.y);
         }
 
         void ShowProfile()
