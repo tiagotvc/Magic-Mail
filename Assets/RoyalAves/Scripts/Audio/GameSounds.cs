@@ -16,6 +16,14 @@ namespace RoyalAves.Audio
         [Tooltip("Moedas ganhas ou compradas.")]
         public AudioClip coins;
 
+        [Header("Vitória")]
+        [Tooltip("Fanfarra quando a modal de fase concluída aparece.")]
+        public AudioClip victory;
+        [Tooltip("Som de cada estrela ganha, na ordem (1ª, 2ª, 3ª).")]
+        public AudioClip[] victoryStars = new AudioClip[0];
+        [Tooltip("Estouro dos fogos pequenos da modal de vitória.")]
+        public AudioClip fireworkPop;
+
         [Header("Tabuleiro")]
         [Tooltip("Troca de duas peças.")]
         public AudioClip pieceSwap;
@@ -53,6 +61,14 @@ namespace RoyalAves.Audio
         public static AudioClip Click => Pick(Asset != null ? Asset.click : null, "Audio/UiClick");
         public static AudioClip ModalOpen => Pick(Asset != null ? Asset.modalOpen : null, "Audio/UiModalOpen");
         public static AudioClip Coins => Pick(Asset != null ? Asset.coins : null, "Audio/UiCoins");
+        public static AudioClip Victory => Pick(Asset != null ? Asset.victory : null, "Audio/Victory/victory_fanfare");
+        /// Som da estrela de número "index" (0 a 2).
+        public static AudioClip VictoryStar(int index)
+        {
+            var chosen = Asset != null && Asset.victoryStars != null && index >= 0 && index < Asset.victoryStars.Length ? Asset.victoryStars[index] : null;
+            return Pick(chosen, "Audio/Victory/star_" + (Mathf.Clamp(index, 0, 2) + 1));
+        }
+        public static AudioClip FireworkPop => Pick(Asset != null ? Asset.fireworkPop : null, "Audio/Victory/firework_pop");
         public static AudioClip PieceSwap => Pick(Asset != null ? Asset.pieceSwap : null, "Audio/PieceSwap");
         // As peças deixaram de ser joias: a quebra volta ao som configurado em GameSounds.asset (matchBreak),
         // e não usa mais o Resources/Audio/JewelBreak (som de cristal).

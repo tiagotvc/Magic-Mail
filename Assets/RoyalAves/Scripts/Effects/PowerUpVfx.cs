@@ -159,6 +159,7 @@ namespace RoyalAves.Effects
         /// Light ball, 1: carga mágica em volta do globo. false = sem prefab (o jogo usa o efeito antigo).
         public static bool PlayLightBallCharge(Transform owner, Transform follow)
         {
+            if (ColorPotionBoard.Charge(owner)) return true;      // poção: ferve em vez da carga do globo
             var p = Player;
             return p != null && p.PlayLightBallCharge(owner, follow, CellSize);
         }
@@ -212,6 +213,7 @@ namespace RoyalAves.Effects
         /// Light ball, 2: conexão luminosa do globo até a peça.
         public static bool PlayLightBallBeam(Transform owner, Transform target, Color pieceColor)
         {
+            if (ColorPotionBoard.Shoot(owner, target, pieceColor)) return true;      // poção: estoura e solta um projétil por peça
             var p = Player;
             return p != null && p.PlayLightBallBeam(owner, target, pieceColor);
         }
@@ -219,6 +221,7 @@ namespace RoyalAves.Effects
         /// Light ball, 3: explosão coordenada do globo e das peças conectadas (substitui o efeito de match delas).
         public static bool DetonateLightBall(Transform owner)
         {
+            if (ColorPotionBoard.Detonate(owner)) return true;      // poção: o frasco já estourou no disparo
             var p = Player;
             if (p == null || !p.DetonateLightBall(owner)) return false;
             SuppressMatchFor(0.25f);

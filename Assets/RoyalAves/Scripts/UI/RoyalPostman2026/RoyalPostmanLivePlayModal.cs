@@ -21,6 +21,8 @@ namespace RoyalAves.UI.RoyalPostman2026
         public static void Install(GameObject menu)
         {
             if(menu==null||menu.GetComponent<RoyalPostmanLivePlayModal>()!=null)return;
+            // A modal pré-jogo nova (Resources/UI/PreGameModal) tem prioridade; esta só vale se o prefab novo não existir.
+            if(PreGameModal.Install(menu))return;
             var kit=RoyalPostmanRuntimeKit.Load();if(kit==null||kit.playModal==null)return;
             var adapter=menu.AddComponent<RoyalPostmanLivePlayModal>();adapter.kit=kit;adapter.Build();
             if(menu.activeInHierarchy)adapter.Opened();

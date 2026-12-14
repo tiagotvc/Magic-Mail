@@ -355,6 +355,7 @@ namespace RoyalAves.Effects
         public static void Attach(ItemMulticolor ball)
         {
             if (ball == null) return;
+            if (ColorPotionBoard.Apply(ball)) return;      // a peça multicor é a poção: sem a pedra e sem o globo
             LightGlobe.Attach(ball);      // globo de luz: quadros do giro rápido (com motion blur) ao ser usada
             var component = ball.GetComponent<ArcaneStone>();
             if (component == null) component = ball.gameObject.AddComponent<ArcaneStone>();
@@ -365,7 +366,7 @@ namespace RoyalAves.Effects
         public static bool On(Component item)
         {
             var stone = item != null ? item.GetComponent<ArcaneStone>() : null;
-            return stone != null && stone.applied;
+            return (stone != null && stone.applied) || ColorPotionBoard.On(item);      // a poção também não roda no plano
         }
 
         void Release()

@@ -15,6 +15,7 @@ namespace RoyalAves.Effects
         public static void Attach(ItemMulticolor ball)
         {
             if (ball == null) return;
+            if (ColorPotionBoard.On(ball)) return;      // a poção tem o brilho dela (líquido, faíscas)
             var component = ball.GetComponent<ColorBombIdleGlow>();
             if (component == null) component = ball.gameObject.AddComponent<ColorBombIdleGlow>();
             component.ball = ball;

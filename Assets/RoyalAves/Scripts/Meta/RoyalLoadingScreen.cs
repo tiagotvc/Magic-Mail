@@ -63,6 +63,7 @@ namespace RoyalAves.Meta
 
         Material fillMaterial;
         string shownMessage;
+        RoyalAves.Effects.PageWindGraphic wind;
 
         // ---- abertura -----------------------------------------------------------------------------------------------
 
@@ -161,6 +162,8 @@ namespace RoyalAves.Meta
         public void Evaluate(float time, Func<float, float> progressAt)
         {
             Write(time);
+            if (wind == null) wind = RoyalAves.Effects.PageWindGraphic.Ensure(transform);
+            wind.Draw(time);
             if (fill == null) return;
             var rect = fill.rectTransform.rect;
             var progress = Mathf.Clamp01(progressAt(time));
