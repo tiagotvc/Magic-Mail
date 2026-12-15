@@ -44,7 +44,7 @@ namespace SweetSugar.Scripts.System
                 if(item.currentType != ItemsTypes.PACKAGE)
                     yield return new WaitWhile(() => item.falling);
                 bool limitLegacyBonus = LevelManager.THIS.gameStatus == GameState.PreWinAnimations &&
-                    RoyalAves.Meta.LobbyController.Instance == null;
+                    !LevelManager.CampaignFlow;
                 if(limitLegacyBonus)
                 {
                     finishBonusCounter++;

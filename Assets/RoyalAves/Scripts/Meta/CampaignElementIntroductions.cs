@@ -76,7 +76,7 @@ namespace RoyalAves.Meta
 #endif
             if(ElementIntroCatalog.Instance!=null)
             {
-                var intro=ElementIntroCatalog.FindByLevel(level);if(intro==null)return;
+                var intro=ElementIntroCatalog.FindFor(manager.levelData);if(intro==null)return;
                 var picture=intro.iconOverride!=null?intro.iconOverride:Icon(intro.iconResource);
                 if(ElementIntroScreen.Show(intro,picture))return;
                 ElementIntroPrototype.Show(picture,intro.titlePt,(intro.instructionPt??"").Replace("<hl>","<color=#AE193F>").Replace("</hl>","</color>"));

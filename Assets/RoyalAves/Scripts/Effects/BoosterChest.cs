@@ -305,7 +305,7 @@ namespace RoyalAves.Effects
         static List<Item> Candidates(FieldBoard field, int count)
         {
             var pool = field.GetItems(true).Where(i => i != null && i.currentType == ItemsTypes.NONE && i.NextType == ItemsTypes.NONE &&
-                                                       i.square != null && !i.square.IsItemLocked && !i.falling && !i.destroying).ToList();
+                                                       i.square != null && !i.square.IsItemLocked && !Covered(i.square) && !i.falling && !i.destroying).ToList();
             for (var i = pool.Count - 1; i > 0; i--)
             {
                 var j = UnityEngine.Random.Range(0, i + 1);
@@ -313,6 +313,10 @@ namespace RoyalAves.Effects
             }
             return pool.Take(count).ToList();
         }
+
+        /// Casa com cobertura por cima da peça (folhagem, gelo, musgo): o power-up cairia escondido embaixo dela.
+        static bool Covered(SweetSugar.Scripts.Blocks.Square square) =>
+            square.subSquares.Any(s => s != null && (s.aboveItem || s.GetComponent<RoyalAves.Gameplay.MossLayer>() != null));
 
         IEnumerator Jump(float delay, ItemsTypes type, Item item, Vector3 from, float cell, float z, Action onLand)
         {

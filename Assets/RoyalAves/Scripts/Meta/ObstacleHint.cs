@@ -57,7 +57,7 @@ namespace RoyalAves.Meta
             if (manager == null || manager.levelData == null) return;
             if (startedFor == manager.levelData) return;
             if (current != null) { if (current.data == manager.levelData) return; Destroy(current.gameObject); current = null; }
-            var entry = ElementIntroCatalog.FindByLevel(manager.levelData.levelNum);
+            var entry = ElementIntroCatalog.FindFor(manager.levelData);
             if (entry == null || ElementIntroCatalog.ResolveHintKind(entry) == ElementIntroCatalog.HintKind.Off) return;
             if (!ElementIntroCatalog.TryGetBlockType(entry, out _)) return;
             var root = new GameObject("Dica de obstáculo novo");

@@ -91,107 +91,120 @@ MonoBehaviour:
     hintKind: 0
     hintPt: 
     hintEn: 
-  - id: escaninho
+  - id: vaso
     level: 11
-    iconResource: Blocks/MailCubby
-    iconOverride: {fileID: 0}
-    nameSpritePt: {fileID: 21300000, guid: df17eff6a05dcc44aa8d30186a927ee7, type: 3}
-    nameSpriteEn: {fileID: 21300000, guid: 2d35f4da8f98d9c46a060cf57405b4b9, type: 3}
-    titlePt: Escaninho!
-    titleEn: Mail cubby!
-    instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado do <hl>ESCANINHO</hl> para abrir as portas. Continue acertando para entregar todas as cartas!"
-    instructionEn: Make matches next to the <hl>CUBBY</hl> to open its doors. Keep hitting it to deliver all the letters!
+    iconResource: Blocks/26
+    iconOverride: {fileID: 21300000, guid: 8d24c610cda841046a6fb922eb64899f, type: 3}
+    nameSpritePt: {fileID: 0}
+    nameSpriteEn: {fileID: 0}
+    titlePt: Vaso!
+    titleEn: Vase!
+    instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado do <hl>VASO</hl> ou use especiais. O primeiro golpe racha, o segundo quebra!"
+    instructionEn: Make matches next to the <hl>VASE</hl> or use specials. The first hit cracks it, the second breaks it!
     hintKind: 0
     hintPt: 
     hintEn: 
-  - id: franqueadora
+  - id: colmeia
     level: 21
-    iconResource: Blocks/FrankingMachine
-    iconOverride: {fileID: 0}
-    nameSpritePt: {fileID: 21300000, guid: b948e376b5c0891499bd50940a649c8d, type: 3}
-    nameSpriteEn: {fileID: 21300000, guid: a9e5d98c44684bb4eb0af23347c608c3, type: 3}
-    titlePt: Franqueadora!
-    titleEn: Franking machine!
-    instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado da <hl>M\xC1QUINA</hl> ou use especiais para produzir as cartas da meta!"
-    instructionEn: Make matches next to the <hl>MACHINE</hl> or use specials to produce the goal letters!
+    iconResource: Blocks/27
+    iconOverride: {fileID: 21300000, guid: 7a23d84c79515c3488861b0a8117575c, type: 3}
+    nameSpritePt: {fileID: 0}
+    nameSpriteEn: {fileID: 0}
+    titlePt: Colmeia!
+    titleEn: Beehive!
+    instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado da <hl>COLMEIA</hl> ou use especiais. Cada golpe solta uma abelha para a meta!"
+    instructionEn: Make matches next to the <hl>BEEHIVE</hl> or use specials. Every hit sends a bee to the goal!
     hintKind: 0
     hintPt: 
     hintEn: 
-  - id: gelo
+  - id: folhagem
     level: 31
-    iconResource: Blocks/IceBlock
-    iconOverride: {fileID: 0}
-    nameSpritePt: {fileID: 21300000, guid: a774e89edf9e0884bb2ac37dbf795263, type: 3}
-    nameSpriteEn: {fileID: 21300000, guid: 22bcef1044b396c4c96bef0a99528dca, type: 3}
-    titlePt: Gelo!
-    titleEn: Ice!
-    instructionPt: "Fa\xE7a uma combina\xE7\xE3o com a pe\xE7a <hl>CONGELADA</hl> ou acerte-a com um especial para quebrar o gelo!"
-    instructionEn: Match the <hl>FROZEN</hl> piece or hit it with a special to break the ice!
+    iconResource: Blocks/22
+    iconOverride: {fileID: 21300000, guid: d8b135edec536d34eb740585a81524f0, type: 3}
+    nameSpritePt: {fileID: 0}
+    nameSpriteEn: {fileID: 0}
+    titlePt: Folhagem!
+    titleEn: Foliage!
+    instructionPt: "A <hl>FOLHAGEM</hl> esconde a pe\xE7a. Combine nela ou ao lado, ou use um especial para limpar a casa!"
+    instructionEn: The <hl>FOLIAGE</hl> hides the piece. Match on it or next to it, or use a special to clear it!
     hintKind: 0
     hintPt: 
     hintEn: 
-  - id: gelo-duplo
-    level: 36
-    iconResource: Blocks/IceBlock
-    iconOverride: {fileID: 0}
-    nameSpritePt: {fileID: 21300000, guid: a7c20b1c94e43f944bb20c4d7d4201b1, type: 3}
-    nameSpriteEn: {fileID: 21300000, guid: 9da8748714e1293418419f6835a37ad1, type: 3}
-    titlePt: Gelo duplo!
-    titleEn: Double ice!
-    instructionPt: "Este gelo tem <hl>DUAS CAMADAS</hl>. Acerte duas vezes para liberar a pe\xE7a!"
-    instructionEn: This ice has <hl>TWO LAYERS</hl>. Hit it twice to free the piece!
+  - id: caixote-colorido
+    level: 41
+    iconResource: Blocks/33
+    iconOverride: {fileID: 21300000, guid: 64fd32bad9c559e48bce2ebc62ea22f1, type: 3}
+    nameSpritePt: {fileID: 0}
+    nameSpriteEn: {fileID: 0}
+    titlePt: Caixote colorido!
+    titleEn: Color crate!
+    instructionPt: "S\xF3 quebra com uma combina\xE7\xE3o da <hl>MESMA COR</hl> ao lado dele, ou com um especial!"
+    instructionEn: It only breaks with a match of the <hl>SAME COLOR</hl> next to it, or with a special!
+    hintKind: 3
+    hintPt: 
+    hintEn: 
+  - id: arbusto
+    level: 51
+    iconResource: Blocks/24
+    iconOverride: {fileID: 21300000, guid: e64cddd3a4a6c3b469bf7a81e6b5010c, type: 3}
+    nameSpritePt: {fileID: 0}
+    nameSpriteEn: {fileID: 0}
+    titlePt: Arbusto!
+    titleEn: Bush!
+    instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado do <hl>ARBUSTO</hl> para pod\xE1-lo. No \xFAltimo golpe ele vira grama!"
+    instructionEn: Make matches next to the <hl>BUSH</hl> to trim it. On the last hit it turns into grass!
     hintKind: 0
     hintPt: 
     hintEn: 
-  - id: ovos-magicos
-    level: 46
-    iconResource: Items/FLYING_LETTER
-    iconOverride: {fileID: 0}
-    nameSpritePt: {fileID: 21300000, guid: d7be464dcb583554cb53da93e33a7887, type: 3}
-    nameSpriteEn: {fileID: 21300000, guid: 8bf5452a98bab9d41ad3c9f7068a3c63, type: 3}
-    titlePt: "Ovos m\xE1gicos!"
-    titleEn: Magic eggs!
-    instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado dos <hl>OVOS</hl> ou use especiais para quebr\xE1-los!"
-    instructionEn: Make matches next to the <hl>EGGS</hl> or use specials to crack them!
-    hintKind: 0
-    hintPt: 
-    hintEn: 
-  - id: pocoes
+  - id: runa
     level: 61
-    iconResource: Blocks/RoutePotions
-    iconOverride: {fileID: 0}
-    nameSpritePt: {fileID: 21300000, guid: 086945017d5f3c74fb03684204543e46, type: 3}
-    nameSpriteEn: {fileID: 21300000, guid: d78b6132a3aa9c749b8835f1664d6d09, type: 3}
-    titlePt: "Po\xE7\xF5es!"
-    titleEn: Potions!
-    instructionPt: Combine ao lado de cada frasco usando a <hl>COR DELE</hl>, ou acerte-o com um especial. Esvazie os quatro frascos!
-    instructionEn: Match next to each flask using <hl>ITS COLOR</hl>, or hit it with a special. Empty all four flasks!
+    iconResource: Blocks/38
+    iconOverride: {fileID: 21300000, guid: 1a13fb72eea919548bf1a803aaa46413, type: 3}
+    nameSpritePt: {fileID: 0}
+    nameSpriteEn: {fileID: 0}
+    titlePt: Runa!
+    titleEn: Rune!
+    instructionPt: "Combina\xE7\xF5es comuns n\xE3o quebram a <hl>RUNA</hl>. Use especiais ou power-ups!"
+    instructionEn: Regular matches can't break the <hl>RUNE</hl>. Use specials or power-ups!
+    hintKind: 3
+    hintPt: 
+    hintEn: 
+  - id: slime
+    level: 71
+    iconResource: Blocks/23
+    iconOverride: {fileID: 21300000, guid: 84e71e56ea8945941bfb2e0298c64d70, type: 3}
+    nameSpritePt: {fileID: 0}
+    nameSpriteEn: {fileID: 0}
+    titlePt: Slime!
+    titleEn: Slime!
+    instructionPt: "O <hl>SLIME</hl> prende a pe\xE7a. Combine ao lado ou use um especial para solt\xE1-la!"
+    instructionEn: The <hl>SLIME</hl> traps the piece. Match next to it or use a special to free it!
     hintKind: 0
     hintPt: 
     hintEn: 
-  - id: bolsa-do-carteiro
-    level: 76
-    iconResource: Blocks/BagOpenings
-    iconOverride: {fileID: 0}
-    nameSpritePt: {fileID: 21300000, guid: 56169ace1f57cd14286ecb97ea56c69c, type: 3}
-    nameSpriteEn: {fileID: 21300000, guid: 06833f3f29faa1a46b198d295dc18f63, type: 3}
-    titlePt: Bolsa do carteiro!
-    titleEn: Postman's bag!
-    instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado da <hl>BOLSA</hl> ou use especiais. Ela fica no lugar e entrega os pergaminhos da meta!"
-    instructionEn: Make matches next to the <hl>BAG</hl> or use specials. It stays in place and delivers the goal scrolls!
-    hintKind: 0
+  - id: armario-de-pocoes
+    level: 81
+    iconResource: Blocks/28
+    iconOverride: {fileID: 21300000, guid: 65077c667ffa1dc44adb39e40b07d690, type: 3}
+    nameSpritePt: {fileID: 0}
+    nameSpriteEn: {fileID: 0}
+    titlePt: "Arm\xE1rio de po\xE7\xF5es!"
+    titleEn: Potion cabinet!
+    instructionPt: "Combine ao lado com a <hl>COR DA PO\xC7\xC3O</hl> para estour\xE1-la, ou use especiais. Esvazie o arm\xE1rio!"
+    instructionEn: Match next to it with the <hl>POTION'S COLOR</hl> to pop it, or use specials. Empty the cabinet!
+    hintKind: 3
     hintPt: 
     hintEn: 
-  - id: pedra-runica
+  - id: bambu
     level: 91
-    iconResource: Blocks/EnchantedStone
-    iconOverride: {fileID: 0}
-    nameSpritePt: {fileID: 21300000, guid: a162859459f54fe4195a06b642b7bbaf, type: 3}
-    nameSpriteEn: {fileID: 7243934505335380126, guid: 29194f93f48739145bd47dd01ae5ad58, type: 3}
-    titlePt: "Pedra r\xFAnica!"
-    titleEn: Runic stone!
-    instructionPt: "As <hl>PEDRAS R\xDANICAS</hl> resistem \xE0s combina\xE7\xF5es comuns. Use especiais ou combine power-ups para quebr\xE1-las!"
-    instructionEn: <hl>RUNIC STONES</hl> resist normal matches. Use specials or combine power-ups to break them!
+    iconResource: Blocks/25
+    iconOverride: {fileID: 21300000, guid: 40748e77e5d47b54383487f32ac1a865, type: 3}
+    nameSpritePt: {fileID: 0}
+    nameSpriteEn: {fileID: 0}
+    titlePt: Bambu!
+    titleEn: Bamboo!
+    instructionPt: "Fa\xE7a combina\xE7\xF5es ao lado do <hl>BAMBU</hl> ou use especiais. A m\xE1quina corta um peda\xE7o a cada golpe!"
+    instructionEn: Make matches next to the <hl>BAMBOO</hl> or use specials. The machine cuts a piece with every hit!
     hintKind: 0
     hintPt: 
     hintEn: 

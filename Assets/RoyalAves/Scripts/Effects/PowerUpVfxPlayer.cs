@@ -1057,11 +1057,11 @@ namespace RoyalAves.Effects
 
         static Sprite Procedural(int n, Func<float, float, float> alpha)
         {
+            // Aquecimento (PowerUpVfxPlayerPrewarm.cs): só anota o desenho pedido, ou usa os pixels já calculados fora da thread principal.
+            if (capturingProcedural) { capturedAlpha = alpha; capturedSize = n; return null; }
+            if (!preparedPixels.TryGetValue(alpha, out var pixels) || pixels.Length != n * n) pixels = ProceduralPixels(n, alpha);
+            preparedPixels.Remove(alpha);
             var texture = new Texture2D(n, n, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var pixels = new Color[n * n];
-            for (var y = 0; y < n; y++)
-                for (var x = 0; x < n; x++)
-                    pixels[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01(alpha((x + 0.5f) / n * 2f - 1f, (y + 0.5f) / n * 2f - 1f)));
             texture.SetPixels(pixels);
             texture.Apply();
             var sprite = Sprite.Create(texture, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n, 0, SpriteMeshType.FullRect);

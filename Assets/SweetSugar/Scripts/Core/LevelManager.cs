@@ -949,12 +949,15 @@ namespace SweetSugar.Scripts.Core
         public int destLoopIterations;
         //Animations after win
         private bool resolvingWin, winResolved;
+        // Correio Mágico: fase da campanha = lobby antigo OU tela inicial nova (HomeScreen, que substituiu o RoyalAvesLobby).
+        // Conferir só o lobby deixava o fim de fase no bônus antigo do Sweet Sugar (estrelas voando e Tap to Skip).
+        public static bool CampaignFlow => LobbyController.Instance != null || RoyalAves.Meta.HomeScreen.Exists;
         private IEnumerator PreWinAnimationsCor()
         {
             if(resolvingWin || winResolved)yield break;
             resolvingWin=true;
             var winningData=levelData;
-            var campaignWin=LobbyController.Instance!=null;
+            var campaignWin=CampaignFlow;
             var skipView=campaignWin?CampaignBonusSkip.Begin(this):null;
             // Só visual: moedas do bônus sobem do tabuleiro até o lugar dos objetivos. Um erro aqui nunca trava o fim da fase.
             if(campaignWin){try{LevelEndCoins.Begin(this);}catch(Exception e){Debug.LogException(e);}}
@@ -1258,7 +1261,7 @@ namespace SweetSugar.Scripts.Core
 
         void MouseDown(Vector2 pos)
         {
-            if (gameStatus == GameState.PreWinAnimations && LobbyController.Instance == null)
+            if (gameStatus == GameState.PreWinAnimations && !CampaignFlow)
             {
                 skipWin = true;
             }

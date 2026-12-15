@@ -100,5 +100,31 @@ namespace RoyalAves.Meta
             var catalog = Instance;
             return catalog == null ? null : catalog.entries.Find(e => e != null && e.level == level && level > 0);
         }
+
+        /// A entrada da fase, só se a fase tiver mesmo o elemento. A campanha foi refeita e alguns números do catálogo
+        /// ficaram velhos (ex.: gelo na 31, que hoje é de folhagem): sem esta checagem a tela apresentava algo que não está lá.
+        public static Entry FindFor(SweetSugar.Scripts.Level.LevelData data)
+        {
+            if (data == null) return null;
+            var entry = FindByLevel(data.levelNum);
+            if (entry == null || !TryGetBlockType(entry, out var type)) return entry;     // power-ups e afins: não dependem do tabuleiro
+            return Contains(data, type) ? entry : null;
+        }
+
+        static bool Contains(SweetSugar.Scripts.Level.LevelData data, SweetSugar.Scripts.Blocks.SquareTypes type)
+        {
+            if (data.fields == null) return false;
+            foreach (var field in data.fields)
+            {
+                if (field?.levelSquares == null) continue;
+                foreach (var square in field.levelSquares)
+                {
+                    if (square == null) continue;
+                    if (square.block == type || square.obstacle == type) return true;
+                    if (square.blocks != null) foreach (var layer in square.blocks) if (layer.squareType == type) return true;
+                }
+            }
+            return false;
+        }
     }
 }

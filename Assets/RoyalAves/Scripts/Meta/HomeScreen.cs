@@ -290,8 +290,14 @@ namespace RoyalAves.Meta
             return button;
         }
 
+        /// Há uma tela inicial nova na cena: a fase em jogo veio da campanha (usado pelo fim de fase no LevelManager).
+        public static bool Exists => instance != null;
+        static HomeScreen instance;
+        void OnDestroy() { if (instance == this) instance = null; }
+
         void Awake()
         {
+            instance = this;
             AutoWire();
             var avatar = content != null ? content.transform.Find("TopHud/Avatar")?.GetComponent<Image>() : null;
             avatarProfile = content != null ? content.GetComponentInChildren<AvatarProfileScreen>(true) : null;
