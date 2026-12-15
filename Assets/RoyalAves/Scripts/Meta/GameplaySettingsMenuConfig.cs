@@ -48,6 +48,11 @@ namespace RoyalAves.Meta
         public Vector2 iconOffset;
         public Color iconTint = Color.white;
 
+        [Header("Engrenagem com o menu aberto")]
+        [Tooltip("Miolo da engrenagem enquanto o menu está aberto: é o mesmo botão da barra, só trocando o miolo dourado " +
+                 "por este. Vazio = o mesmo miolo dourado da barra.")]
+        public Sprite openGearCenter;
+
         [Header("Risco de \"desligado\" (sprite por cima do ícone)")]
         [Tooltip("Vazio = usa um risco diagonal gerado em código (placeholder).")]
         public Sprite slash;

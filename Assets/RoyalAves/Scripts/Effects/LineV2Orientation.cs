@@ -42,6 +42,12 @@ namespace RoyalAves.Effects
             {
                 var frame = CrimsonLine.Frame(lying, elapsed);
                 if (view.sprite != frame) view.sprite = frame;
+                // A arte já vem deitada ou em pé. O prefab VERTICAL_STRIPED do motor guarda o desenho girado 90° (a arte
+                // antiga era uma só), e o Item.ResetAnimTransform devolve esse giro depois de match/queda: a peça
+                // vertical aparecia deitada, mas estourava na vertical. Aqui o quarto de volta sai sempre.
+                var z = transform.localEulerAngles.z;
+                if (Mathf.Abs(Mathf.DeltaAngle(z, 90f)) < 1f || Mathf.Abs(Mathf.DeltaAngle(z, -90f)) < 1f)
+                    transform.localRotation = Quaternion.identity;
                 return;
             }
 

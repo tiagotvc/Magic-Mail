@@ -37,6 +37,8 @@ namespace RoyalAves.Audio
         public AudioClip talismanVolley;
         [Tooltip("Bomba: clique da tampa antes de explodir.")]
         public AudioClip bombClick;
+        [Tooltip("Baú dos modificadores: vento da entrada e da saída.")]
+        public AudioClip chestWhoosh;
 
         static GameSounds instance;
         static bool looked;
@@ -76,5 +78,6 @@ namespace RoyalAves.Audio
         public static AudioClip TalismanCast => Pick(Asset != null ? Asset.talismanCast : null, "Audio/ColorBombCast");
         public static AudioClip TalismanVolley => Pick(Asset != null ? Asset.talismanVolley : null, "Audio/ColorBombVolley");
         public static AudioClip BombClick => Pick(Asset != null ? Asset.bombClick : null, "Audio/BombClick");
+        public static AudioClip ChestWhoosh => Pick(Asset != null ? Asset.chestWhoosh : null, "Audio/ChestWhoosh");
     }
 }

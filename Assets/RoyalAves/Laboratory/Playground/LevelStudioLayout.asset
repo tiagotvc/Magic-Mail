@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f991d225ba6f764ab4ae7875390a190, type: 3}
   m_Name: LevelStudioLayout
   m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Gameplay.PlaygroundLayout
-  baseLevel: 89
-  moves: 28
+  baseLevel: 95
+  moves: 27
   noEnd: 0
   useLevelTargets: 1
   levelData:
-    difficulty: 2
+    difficulty: 1
     SpawnerExits: 0
-    levelNum: 89
+    levelNum: 95
     fields:
     - maxRows: 8
       maxCols: 9
@@ -484,11 +484,6 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 4
-          anotherSquare: 0
-          originalPos: {x: 4, y: 1}
-          rotate: 0
-          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -815,7 +810,7 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 4
+        - squareType: 38
           anotherSquare: 0
           originalPos: {x: 4, y: 2}
           rotate: 0
@@ -1306,6 +1301,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 25
+          anotherSquare: 0
+          originalPos: {x: 0, y: 4}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1340,12 +1340,7 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 30
-          anotherSquare: 0
-          originalPos: {x: 1, y: 4}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 22
+        - squareType: 25
           anotherSquare: 0
           originalPos: {x: 1, y: 4}
           rotate: 0
@@ -1384,12 +1379,7 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 30
-          anotherSquare: 0
-          originalPos: {x: 2, y: 4}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 22
+        - squareType: 25
           anotherSquare: 0
           originalPos: {x: 2, y: 4}
           rotate: 0
@@ -1428,6 +1418,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 25
+          anotherSquare: 0
+          originalPos: {x: 3, y: 4}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1462,7 +1457,7 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 4
+        - squareType: 25
           anotherSquare: 0
           originalPos: {x: 4, y: 4}
           rotate: 0
@@ -1501,6 +1496,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 25
+          anotherSquare: 0
+          originalPos: {x: 5, y: 4}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1535,12 +1535,7 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 32
-          anotherSquare: 0
-          originalPos: {x: 6, y: 4}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 22
+        - squareType: 25
           anotherSquare: 0
           originalPos: {x: 6, y: 4}
           rotate: 0
@@ -1579,12 +1574,7 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 32
-          anotherSquare: 0
-          originalPos: {x: 7, y: 4}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 22
+        - squareType: 25
           anotherSquare: 0
           originalPos: {x: 7, y: 4}
           rotate: 0
@@ -1623,6 +1613,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 25
+          anotherSquare: 0
+          originalPos: {x: 8, y: 4}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1691,16 +1686,6 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 30
-          anotherSquare: 0
-          originalPos: {x: 1, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 22
-          anotherSquare: 0
-          originalPos: {x: 1, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1735,16 +1720,6 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 30
-          anotherSquare: 0
-          originalPos: {x: 2, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 22
-          anotherSquare: 0
-          originalPos: {x: 2, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1813,11 +1788,6 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 4
-          anotherSquare: 0
-          originalPos: {x: 4, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1886,16 +1856,6 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 32
-          anotherSquare: 0
-          originalPos: {x: 6, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 22
-          anotherSquare: 0
-          originalPos: {x: 6, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1930,16 +1890,6 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 32
-          anotherSquare: 0
-          originalPos: {x: 7, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 22
-          anotherSquare: 0
-          originalPos: {x: 7, y: 5}
-          rotate: 0
-          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2042,6 +1992,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 1, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2110,6 +2065,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 3, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2178,6 +2138,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 5, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2246,6 +2211,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 26
+          anotherSquare: 0
+          originalPos: {x: 7, y: 6}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2921,59 +2891,41 @@ MonoBehaviour:
         startWithoutItem: 0
         separatorIndexes: 00000000y
       bombTimer: 15
-      layers: 3
+      layers: 2
       switchSublevelNoMatch: 0
       frankingMachines: []
     target:
-      name: SolidBlock
+      name: Vases
       localization:
         description:
-          text: Destroy solid blocks
-          index: 63
+          text: Quebre os vasos
+          index: -1
         failed:
-          text: You didn't destroy all blocks
-          index: 64
+          text: "Ainda h\xE1 vasos"
+          index: -1
       collectAction: 0
-      setCount: 1
+      setCount: 0
       CanSwithSublevel: 0
       defaultSprites:
         array:
         - sprites:
             array:
-            - icon: {fileID: 21300000, guid: ac000c640549df6468427ebf48d5ab95, type: 3}
+            - icon: {fileID: 21300000, guid: 8d24c610cda841046a6fb922eb64899f, type: 3}
               uiSprite: 1
-            - icon: {fileID: 21300000, guid: b7ccc980852c24f4b82e78430d001347, type: 3}
-              uiSprite: 0
-            - icon: {fileID: 21300000, guid: b253d20056c1b794a8ff21ea1db947ca, type: 3}
-              uiSprite: 0
-            - icon: {fileID: 21300000, guid: 65780b0c563202944aee72a76bcec413, type: 3}
-              uiSprite: 0
       prefabs:
-      - {fileID: 1793582136509744, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
+      - {fileID: 1589773559063460591, guid: 727c00a8a7466584282ecbe19b9e1595, type: 3}
     limitType: 0
-    limit: 28
-    colorLimit: 5
+    limit: 27
+    colorLimit: 4
     pieceColors: 
-    star1: 1300
-    star2: 2600
-    star3: 3900
+    star1: 1800
+    star2: 3600
+    star3: 5400
     enableMarmalade: 0
     selectedTutorial: 0
     currentSublevelIndex: 0
     subTargetsContainers:
-    - targetPrefab: {fileID: 1667342636537358, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
-      count: 0
-      preCount: 0
-      extraObject: {fileID: 0}
-    - targetPrefab: {fileID: 1880170683520274, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
-      count: 0
-      preCount: 0
-      extraObject: {fileID: 0}
-    - targetPrefab: {fileID: 1500800877303290, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
-      count: 0
-      preCount: 0
-      extraObject: {fileID: 0}
-    - targetPrefab: {fileID: 1500800877303294, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
+    - targetPrefab: {fileID: 1589773559063460591, guid: 727c00a8a7466584282ecbe19b9e1595, type: 3}
       count: 0
       preCount: 0
       extraObject: {fileID: 0}

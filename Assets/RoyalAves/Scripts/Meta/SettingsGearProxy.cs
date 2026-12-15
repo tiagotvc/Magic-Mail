@@ -162,8 +162,10 @@ namespace RoyalAves.Meta
 
             // A engrenagem vermelha fica em cima da engrenagem da barra e fecha o menu.
             gearSpot = Node("Engrenagem", overlay);
-            var gearSprite = art != null ? art.gameMenuGearOpen : null;
-            var gear = Picture(gearSpot, gearSprite);
+            // Aberta, a engrenagem é o MESMO botão da barra (borda, miolo e ícone), só com o miolo vermelho do asset.
+            // Sem as peças da barra, volta para a arte antiga de engrenagem aberta.
+            var gear = CopyBarGear(gearSpot, config != null ? config.openGearCenter : null);
+            if (gear == null) gear = Picture(gearSpot, art != null ? art.gameMenuGearOpen : null);
             AddButton(gearSpot.gameObject, gear, () => { Click(); CloseMenu(); });
             BuildConfirm();
             overlay.gameObject.SetActive(false);
@@ -223,6 +225,12 @@ namespace RoyalAves.Meta
             gearSpot.anchorMin = gearSpot.anchorMax = gearSpot.pivot = new Vector2(0.5f, 0.5f);
             gearSpot.sizeDelta = Vector2.one * size;
             gearSpot.anchoredPosition = gearCenter;
+            if (gearHolder != null && gearSource != null)
+            {
+                gearHolder.sizeDelta = gearSource.rect.size;
+                var fit = size / Mathf.Max(1f, gearSource.rect.width);
+                gearHolder.localScale = new Vector3(fit, fit, 1f);
+            }
 
             foreach (var round in buttons)
             {
@@ -478,6 +486,56 @@ namespace RoyalAves.Meta
             var rect = (RectTransform)go.transform;
             rect.SetParent(parent, false);
             return rect;
+        }
+
+        // Copia as imagens do botão da barra (esta engrenagem) para dentro de "into", na mesma montagem. O miolo dourado
+        // (center_golden) vira "center" quando ele vem. Devolve a imagem de fora (a borda), ou null se não há o que copiar.
+        Image CopyBarGear(RectTransform into, Sprite center)
+        {
+            var from = (RectTransform)transform;
+            var source = GetComponent<Image>();
+            if (source == null || source.sprite == null) return null;
+            // As medidas dos filhos são da barra: um suporte do tamanho dela, escalado para caber no lugar da engrenagem.
+            var holder = Node("Botão", into);
+            holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0.5f, 0.5f);
+            holder.sizeDelta = from.rect.size;
+            holder.anchoredPosition = Vector2.zero;
+            var outer = CopyImage(source, holder, center);
+            CopyChildren(from, holder, center);
+            // o toque fica no lugar inteiro da engrenagem, como antes
+            var hit = into.gameObject.AddComponent<Image>();
+            hit.color = new Color(1f, 1f, 1f, 0f);
+            gearHolder = holder; gearSource = from;
+            return outer != null ? hit : null;
+        }
+
+        RectTransform gearHolder, gearSource;
+
+        static void CopyChildren(RectTransform from, RectTransform to, Sprite center)
+        {
+            foreach (RectTransform child in from)
+            {
+                if (child == null || !child.gameObject.activeSelf) continue;
+                var copy = Node(child.name, to);
+                copy.anchorMin = child.anchorMin; copy.anchorMax = child.anchorMax; copy.pivot = child.pivot;
+                copy.offsetMin = child.offsetMin; copy.offsetMax = child.offsetMax;
+                copy.anchoredPosition = child.anchoredPosition; copy.sizeDelta = child.sizeDelta;
+                copy.localScale = child.localScale; copy.localRotation = child.localRotation;
+                var image = child.GetComponent<Image>();
+                if (image != null && image.enabled) CopyImage(image, copy, center);
+                CopyChildren(child, copy, center);
+            }
+        }
+
+        static Image CopyImage(Image source, RectTransform rect, Sprite center)
+        {
+            var image = rect.gameObject.AddComponent<Image>();
+            var golden = center != null && source.sprite != null && source.sprite.name.StartsWith("center_golden");
+            image.sprite = golden ? center : source.sprite;
+            image.color = source.color; image.type = source.type; image.preserveAspect = source.preserveAspect;
+            image.material = source.material;
+            image.raycastTarget = false;
+            return image;
         }
 
         static Image Picture(RectTransform rect, Sprite sprite)

@@ -991,6 +991,8 @@ namespace SweetSugar.Scripts.Core
                 skipWin = false;
                 Destroy(tapToSkip);
             }
+            // Correio Mágico: sem o toque para pular, o aviso ficava na tela por cima da modal de vitória.
+            if (tapToSkip != null) Destroy(tapToSkip);
             if(levelData!=winningData || gameStatus!=GameState.PreWinAnimations)yield break;
             skipView?.Complete();
             winResolved=true;

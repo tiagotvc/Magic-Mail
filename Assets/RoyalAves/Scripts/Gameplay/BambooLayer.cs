@@ -199,6 +199,7 @@ namespace RoyalAves.Gameplay
                 if (k == 0) continue;
                 var band = Part("Anel", ring, bamboo, marker, 0, new Vector2(RingDrawWidth, RingHeight), Vector3.zero);
                 band.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+                band.sharedMaterial = RingMaterial(band.sharedMaterial);
                 rings.Add(band);
             }
             Lay(0f);
@@ -283,6 +284,18 @@ namespace RoyalAves.Gameplay
                 holder.localScale = new Vector3(size.x * side / Mathf.Max(0.0001f, bounds.x), size.y * side / Mathf.Max(0.0001f, bounds.y), 1f);
             }
             return drawn;
+        }
+
+        // Os anéis precisam de um material só deles. Com o mesmo material dos gomos, o Unity junta anel e gomo intercalados
+        // no mesmo lote e o gomo seguinte sai desenhado com a textura do anel esticada (tubo dourado oco no lugar do gomo
+        // verde). Visto no jogo em 15/12/2026; com material próprio o lote quebra e cada um usa a sua textura.
+        static Material ringMaterial;
+        static Material RingMaterial(Material like)
+        {
+            if (like == null) return null;
+            if (ringMaterial == null || ringMaterial.shader != like.shader)
+                ringMaterial = new Material(like) { name = like.name + " (anel do bambu)", hideFlags = HideFlags.HideAndDontSave };
+            return ringMaterial;
         }
 
         static Sprite MaskSprite()

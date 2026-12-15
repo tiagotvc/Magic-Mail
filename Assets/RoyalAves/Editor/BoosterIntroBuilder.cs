@@ -15,7 +15,8 @@ namespace RoyalAves.EditorTools
     {
         const string Art = "Assets/Royal Postman Art/Screens/Gameplay/Power ups/";
         const string Masks = "Assets/Royal Postman Art/VFX/ImpactMasks/";
-        const string BoosterArt = "Assets/RoyalAves/Art/Boosters/";
+        /// Figuras da faixa de uso: as mesmas da barra de reforços do jogo (ícones da loja), para o de cima bater com o de baixo.
+        const string ShopIcons = "Assets/Royal Postman Art/Screens/Shop/Pngs/";
         public const string PrefabPath = "Assets/Royal Postman Art/Resources/UI/BoosterIntroScreen.prefab";
         public const string CatalogPath = "Assets/Royal Postman Art/Resources/BoosterIntros/BoosterIntroCatalog.asset";
         const string AdditivePath = "Assets/Royal Postman Art/VFX/Materials/ImpactAdditive.mat";
@@ -275,7 +276,7 @@ namespace RoyalAves.EditorTools
             catalog.entries.Add(new BoosterIntroCatalog.Entry
             {
                 type = BoostType.Arrow,
-                icon = LoadFull(Art + "Arrow.png"),
+                icon = LoadFull(ShopIcons + "power_axe.png"),
                 nameSpritePt = LoadFull(Art + "Flexa Postal.png"),
                 nameSpriteEn = LoadFull(Art + "Flexa Postal EN.png"),
                 titlePt = "Flexa Postal", titleEn = "Postal Arrow",
@@ -285,7 +286,7 @@ namespace RoyalAves.EditorTools
             catalog.entries.Add(new BoosterIntroCatalog.Entry
             {
                 type = BoostType.Hammer,
-                icon = LoadFull(BoosterArt + "hammer.png"),
+                icon = LoadFull(ShopIcons + "power_hammer.png"),
                 titlePt = "Martelo Postal", titleEn = "Postal Hammer",
                 instructionPt = "Toque em qualquer item para quebrá-lo!",
                 instructionEn = "Tap any item to smash it!",
@@ -293,7 +294,7 @@ namespace RoyalAves.EditorTools
             catalog.entries.Add(new BoosterIntroCatalog.Entry
             {
                 type = BoostType.Cannon,
-                icon = LoadFull(BoosterArt + "cannon.png"),
+                icon = LoadFull(ShopIcons + "power_staff.png"),
                 titlePt = "Canhão Postal", titleEn = "Postal Cannon",
                 instructionPt = "Toque em qualquer item para eliminar a coluna inteira!",
                 instructionEn = "Tap any item to remove the entire column!",

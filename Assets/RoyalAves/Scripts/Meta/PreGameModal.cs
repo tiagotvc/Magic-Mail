@@ -17,8 +17,12 @@ namespace RoyalAves.Meta
 {
     public sealed class PreGameModal : MonoBehaviour
     {
-        /// Tamanho do ícone dentro do botão, em pixels da arte da janela (a poção tem margem em volta na arte).
-        public static float RocketIconSize = 150f, BombIconSize = 150f, PotionIconSize = 190f;
+        /// Tamanho do ícone dentro do botão, em pixels da arte da janela. A light ball preenche a arte quase toda,
+        /// então fica menor que os outros para caber no círculo.
+        public static float RocketIconSize = 165f, BombIconSize = 190f, PotionIconSize = 155f;
+        /// Sombra dos ícones dos modificadores: deslocamento (pixels da arte da janela) e cor.
+        public static Vector2 IconShadowOffset = new Vector2(5f, -9f);
+        public static Color IconShadowColor = new Color(0.30f, 0.12f, 0f, 0.45f);
         /// Objetivos: tamanho do ícone e distância máxima entre eles.
         public static float GoalIconSize = 150f, GoalStep = 190f;
 
@@ -96,6 +100,9 @@ namespace RoyalAves.Meta
                     slot.icon.enabled = slot.icon.sprite != null;
                     var size = backend.type == BoostType.Marmalade ? RocketIconSize : backend.type == BoostType.Packages ? BombIconSize : PotionIconSize;
                     slot.icon.rectTransform.sizeDelta = new Vector2(size, size);
+                    var shadow = slot.icon.GetComponent<Shadow>();
+                    if (shadow == null) shadow = slot.icon.gameObject.AddComponent<Shadow>();
+                    shadow.effectDistance = IconShadowOffset; shadow.effectColor = IconShadowColor; shadow.useGraphicAlpha = true;
                 }
                 // Com o modificador ilimitado o toque só liga e desliga (sem estoque, compra nem trava).
                 slot.button.onClick.AddListener(() =>
