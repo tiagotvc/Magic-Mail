@@ -708,56 +708,15 @@ namespace RoyalAves.EditorTools
             EditorGUILayout.EndVertical();
         }
 
-        // ---- arte dos power-ups: o line cleaner do jogo é desenhado por código, o sprite do prefab é o antigo
-
-        static Texture2D lineArt, lineArtLying;
-
-        static Texture2D LineArt()
-        {
-            if (lineArt == null) lineArt = Resources.Load<Texture2D>("Boosters/LineClassic/line-cleaner-classic");
-            if (lineArt == null) lineArt = Resources.Load<Texture2D>("Boosters/LineV4/line-cleaner-rest");
-            return lineArt;
-        }
-
-        /// A arte do line cleaner é em pé (limpa a coluna); deitada é a mesma imagem girada 90°.
-        static Texture2D LineArtLying()
-        {
-            if (lineArtLying != null) return lineArtLying;
-            var source = LineArt();
-            if (source == null) return null;
-            var buffer = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
-            Graphics.Blit(source, buffer);
-            var previous = RenderTexture.active;
-            RenderTexture.active = buffer;
-            var copy = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
-            copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
-            RenderTexture.active = previous;
-            RenderTexture.ReleaseTemporary(buffer);
-            var from = copy.GetPixels32();
-            int w = source.width, h = source.height;
-            var to = new Color32[w * h];
-            for (var y = 0; y < h; y++)
-                for (var x = 0; x < w; x++)
-                    to[x * h + (h - 1 - y)] = from[y * w + x];
-            DestroyImmediate(copy);
-            lineArtLying = new Texture2D(h, w, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
-            lineArtLying.SetPixels32(to);
-            lineArtLying.Apply();
-            return lineArtLying;
-        }
-
+        // O Playground e o Level Studio compartilham os dois ícones direcionais.
         static Texture PowerUpIcon(ItemsTypes type, int level)
         {
-            if (type == ItemsTypes.VERTICAL_STRIPED && LineArt() != null) return LineArt();
-            if (type == ItemsTypes.HORIZONTAL_STRIPED && LineArtLying() != null) return LineArtLying();
             var sprite = PlaygroundWindow.ItemSprite(type, 0, level);
             return sprite != null ? sprite.texture : null;
         }
 
         static void DrawItem(Rect rect, ItemsTypes type, int pieceColor, int level)
         {
-            var line = type == ItemsTypes.VERTICAL_STRIPED ? LineArt() : type == ItemsTypes.HORIZONTAL_STRIPED ? LineArtLying() : null;
-            if (line != null) { GUI.DrawTexture(rect, line, ScaleMode.ScaleToFit); return; }
             var sprite = PlaygroundWindow.ItemSprite(type, pieceColor, level);
             if (type == ItemsTypes.NONE && sprite != null) DrawShadow(rect, sprite);
             PlaygroundWindow.DrawSprite(rect, sprite);

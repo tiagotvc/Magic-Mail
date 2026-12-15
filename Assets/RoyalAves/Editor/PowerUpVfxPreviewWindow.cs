@@ -43,6 +43,7 @@ namespace RoyalAves.EditorTools
         {
             var texture = sprite != null ? sprite.texture : null;
             if (texture == null) return spriteMaterial;
+            if (TntBox.IsRest(sprite) && BombPress.RubyMaterial != null) return BombPress.RubyMaterial;
             if (materialByTexture.TryGetValue(texture, out var material) && material != null) return material;
             material = new Material(spriteMaterial) { hideFlags = HideFlags.HideAndDontSave, mainTexture = texture };
             materialByTexture[texture] = material;
@@ -150,6 +151,8 @@ namespace RoyalAves.EditorTools
             iconLightBall = IconOf("MULTICOLOR");
             // poção de cores: a arte nova do color bomb (o líquido vivo é ligado em StepFuses)
             if (ColorPotion.HasArt) iconLightBall = ColorPotion.RestSprite;
+            // orbe cósmico: a arte atual do color bomb (chegada e giro pelos quadros do LightGlobe, raios Tesla em StepFuses)
+            if (CosmicOrb.Active) iconLightBall = CosmicOrb.Rest(1.9f);
             ColorPotion.PreviewSound = PlayPreviewSound;      // os sons da poção tocam aqui na janela também
             FireworkRocket.PreviewSound = PlayPreviewSound;
             BoosterSounds.PreviewSound = PlayPreviewSound;
@@ -158,6 +161,7 @@ namespace RoyalAves.EditorTools
             // como o LineV2Visual faz no jogo); o X cleaner é outra peça, com ícone e disparo próprios
             iconX = IconOf("CROSS_X");
             iconRocketH = iconRocketV = LineV2Entry.TryGetArt(out var lineFrames, out _) && lineFrames.Length > 0 ? lineFrames[0] : iconX;
+            if (CrimsonLine.IsArt(iconRocketV)) iconRocketH = CrimsonLine.Icon(true);
             iconSeeker = IconOf("MARMALADE");
             // fogo de artifício: a arte nova do seeker (o pavio aceso é ligado em StepFuses)
             if (FireworkRocket.HasArt) iconSeeker = FireworkRocket.RestSprite;
@@ -265,12 +269,19 @@ namespace RoyalAves.EditorTools
         /// Troca o desenho de uma casa (por exemplo, pelo ícone do power-up que vai disparar); ResetBoard devolve a peça.
         Sprite iconX;
 
-        bool IsLineIcon(Sprite sprite) => sprite != null && sprite == iconRocketH && sprite != iconX;
+        bool IsLineIcon(Sprite sprite) => sprite != null && (sprite == iconRocketH || sprite == iconRocketV) && sprite != iconX;
 
         /// Deita (horizontal) ou deixa em pé (vertical) o desenho do line cleaner.
         void TurnLine(SpriteRenderer sr, bool horizontal)
         {
-            if (sr != null && IsLineIcon(sr.sprite)) sr.transform.localRotation = Quaternion.Euler(0f, 0f, horizontal ? 90f : 0f);
+            if (sr == null || !IsLineIcon(sr.sprite)) return;
+            if (CrimsonLine.IsArt(sr.sprite))
+            {
+                sr.sprite = CrimsonLine.Icon(horizontal);
+                sr.sharedMaterial = MaterialFor(sr.sprite);
+                sr.transform.localRotation = Quaternion.identity;
+            }
+            else sr.transform.localRotation = Quaternion.Euler(0f, 0f, horizontal ? 90f : 0f);
         }
 
         // A cápsula do line cleaner ocupa a imagem inteira (as outras artes têm margem em volta), então com a mesma
@@ -288,7 +299,7 @@ namespace RoyalAves.EditorTools
         {
             if (sprite == null) return 1f;
             if (pieceScale > 0f && size == PieceSize && realPieces != null && System.Array.IndexOf(realPieces, sprite) >= 0) return pieceScale;
-            if (IsLineIcon(sprite)) size *= LineIconScale;
+            if (IsLineIcon(sprite) && !CrimsonLine.IsArt(sprite)) size *= LineIconScale;
             if (ColorPotion.IsRest(sprite)) size *= PotionIconScale;
             if (FireworkRocket.IsRest(sprite)) size *= FireworkIconScale;
             return size / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y);
@@ -1263,10 +1274,6 @@ namespace RoyalAves.EditorTools
             StepSpins(); StepArrivals(); StepMerges(); StepLineV2s(); StepTops(); StepBeetles(); StepShines(); StepFuses(); StepShadows();
         }
 
-        // Fogo do pavio da caixa TNT: o mesmo componente do jogo em todo desenho da bomba que estiver na janela.
-        readonly List<TntFuseFlame> fuses = new List<TntFuseFlame>();
-        // Relógio da bomba (ponteiro, miolo e mostrador vermelho): o mesmo componente do jogo.
-        readonly List<BombClock> clocks = new List<BombClock>();
         // Poção de cores (líquido vivo e reflexos): o mesmo componente do jogo.
         readonly List<ColorPotion> potions = new List<ColorPotion>();
         // Fogo de artifício (pavio aceso, voo e estouro): o mesmo componente do jogo.
@@ -1275,10 +1282,6 @@ namespace RoyalAves.EditorTools
         void StepFuses()
         {
             if (root == null) return;
-            foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
-                if (sr.enabled && TntBox.IsRest(sr.sprite) && sr.GetComponent<TntFuseFlame>() == null) fuses.Add(TntFuseFlame.Preview(sr, MaterialFor));
-            foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
-                if (sr.enabled && TntBox.IsRest(sr.sprite) && sr.GetComponent<BombClock>() == null) clocks.Add(BombClock.Preview(sr, MaterialFor));
             foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
                 if (sr.enabled && ColorPotion.IsRest(sr.sprite))
                 {
@@ -1311,7 +1314,7 @@ namespace RoyalAves.EditorTools
             }
             // energia da estrela (color bomb): o mesmo componente do jogo em todo desenho dela que estiver na janela
             foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
-                if (sr.name != StarEnergy.OverlayName && LightGlobe.Uses(sr))
+                if (sr.name != StarEnergy.OverlayName && LightGlobe.Uses(sr) && !CosmicOrb.Uses(sr))
                 {
                     // cópias de brilho/borrão penduradas no próprio desenho da estrela não ganham energia
                     var parent = sr.transform.parent != null ? sr.transform.parent.GetComponent<SpriteRenderer>() : null;
@@ -1320,16 +1323,14 @@ namespace RoyalAves.EditorTools
                     if (energy == null) energy = StarEnergy.Ensure(sr);
                     if (energy != null) energy.ManualStep(dt);
                 }
-            for (var i = fuses.Count - 1; i >= 0; i--)
-            {
-                if (fuses[i] == null) { fuses.RemoveAt(i); continue; }
-                fuses[i].ManualStep(dt);
-            }
-            for (var i = clocks.Count - 1; i >= 0; i--)
-            {
-                if (clocks[i] == null) { clocks.RemoveAt(i); continue; }
-                clocks[i].ManualStep(dt);
-            }
+            // raios Tesla do orbe cósmico: o mesmo componente do jogo (num quadro do giro = girando, mais forte)
+            foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
+                if (sr.enabled && CosmicOrb.Uses(sr))
+                {
+                    var parent = sr.transform.parent != null ? sr.transform.parent.GetComponent<SpriteRenderer>() : null;
+                    if (parent != null && CosmicOrb.Uses(parent)) continue;      // cópias de borrão penduradas no desenho
+                    CosmicOrbLightning.Attach(sr).ManualStep(clock, LightGlobe.IsFrame(sr.sprite));
+                }
             ColorPotion.ManualTime(dt);
             for (var i = potions.Count - 1; i >= 0; i--)
             {
@@ -1464,7 +1465,7 @@ namespace RoyalAves.EditorTools
                 idleSpins.Add(new MockIdleSpin { sr = sr, nextAt = clock + player.presence.seekerSeconds + 1f });
             }
             if (kind == PowerUpKind.Bomb) player.PlayBombIdle(sr.transform, 1f, false);
-            if (kind == PowerUpKind.Ball && !ColorPotion.IsRest(sr.sprite)) player.PlayLightBallIdle(sr.transform, 1f, false);      // o brilho permanente fica depois da chegada
+            if (kind == PowerUpKind.Ball && !ColorPotion.IsRest(sr.sprite) && !CosmicOrb.Uses(sr)) player.PlayLightBallIdle(sr.transform, 1f, false);      // o brilho permanente fica depois da chegada
             StepArrivals();
         }
 
@@ -1539,8 +1540,7 @@ namespace RoyalAves.EditorTools
 
         void FireArrival(PowerUpKind kind) { Fire(() => Arrive(kind, ComboA)); }
 
-        // Line cleaner novo (cápsula listrada): a chegada de sempre mais a animação própria (LineV2Entry): a cápsula inteira
-        // gira, as tampas param e o cilindro segue girando até desacelerar.
+        // Mostra um ciclo completo da cápsula usando o relógio da janela.
         sealed class MockLineV2 { public LineV2Entry entry; public float start; }
         readonly List<MockLineV2> lineV2s = new List<MockLineV2>();
 
@@ -1548,7 +1548,7 @@ namespace RoyalAves.EditorTools
         {
             if (!LineV2Entry.TryGetArt(out var frames, out _))
             {
-                Debug.LogWarning("[Correio Mágico] Arte do line cleaner não encontrada em Resources/Boosters/LineV3.");
+                Debug.LogWarning("[Correio Mágico] Arte do line cleaner não encontrada em Resources/Boosters/LineCrimson.");
                 return;
             }
             var sr = ComboIcon(frames[0], cell, false);
@@ -1724,12 +1724,11 @@ namespace RoyalAves.EditorTools
                     const float clickAt = 0.55f;                 // igual ao jogo (ItemDestroyAnimation.DoubleClickAt)
                     other.enabled = false;
                     player.PlayDoubleBombCharge(main.transform, main.transform, s.doubleChargeSeconds, 1f);
-                    BombClock.Sweep(main.transform, s.doubleChargeSeconds);      // o ponteiro dá a volta e o mostrador fica vermelho
                     Tween(main, middle, s.doubleChargeScale, 0f, s.doubleChargeSeconds * clickAt);
-                    // o clique de granada: a tampa afunda e salta fora girando, quadro a quadro
-                    var press = BombPress.Begin(main, MaterialFor);
-                    var pressStart = clock + s.doubleChargeSeconds * clickAt;
-                    var pressSeconds = s.doubleChargeSeconds * (1f - clickAt);
+                    // O botão já está abaixado no clique, como na partida.
+                    var press = BombPress.Begin(main);
+                    var pressStart = clock;
+                    var pressSeconds = s.doubleChargeSeconds * clickAt;
                     for (var frame = 1; frame <= 12; frame++)
                     {
                         var amount = frame / 12f;

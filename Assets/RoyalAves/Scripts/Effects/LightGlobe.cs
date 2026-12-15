@@ -18,7 +18,9 @@ namespace RoyalAves.Effects
 {
     public static class LightGlobe
     {
-        const string Folder = "Boosters/LightGlobe/";
+        const string StarFolder = "Boosters/LightGlobe/";
+        /// Pasta das folhas em uso: a do orbe cósmico quando ele está ligado (CosmicOrb), senão a da estrela.
+        static string Folder => CosmicOrb.Active ? CosmicOrb.Folder : StarFolder;
         const string RestName = "orb";
         const int Cell = 384, Columns = 5, TwistCount = 25, SpinCount = 24;
         // A arte parada tem 512 px a 128 px por unidade; os quadros são o mesmo enquadramento em 384 px.
@@ -29,10 +31,11 @@ namespace RoyalAves.Effects
 
         static Sprite[] twist, spin;
         static bool loaded;
+        static string loadedFolder;
 
-        static Sprite[] Sheet(string name, int count, float pixelsPerUnit)
+        static Sprite[] Sheet(string folder, string name, int count, float pixelsPerUnit)
         {
-            var texture = Resources.Load<Texture2D>(Folder + name);
+            var texture = Resources.Load<Texture2D>(folder + name);
             if (texture == null || texture.width < Cell * Columns || texture.height < Cell * ((count + Columns - 1) / Columns)) return null;
             texture.wrapMode = TextureWrapMode.Clamp;
             var set = new Sprite[count];
@@ -48,12 +51,13 @@ namespace RoyalAves.Effects
 
         static void Load(Sprite rest)
         {
-            if (loaded && (twist == null || twist[0] != null)) return;
-            loaded = true;
+            var folder = Folder;
+            if (loaded && loadedFolder == folder && (twist == null || twist[0] != null)) return;
+            loaded = true; loadedFolder = folder;
             // mesmo tamanho da arte parada no tabuleiro, qualquer que seja a escala com que ela foi importada
             var restScale = IsRest(rest) ? rest.pixelsPerUnit / rest.rect.width : RestPixelsPerUnit / RestPixels;
-            twist = Sheet("twist", TwistCount, Cell * restScale);
-            spin = Sheet("spin", SpinCount, Cell * restScale);
+            twist = Sheet(folder, "twist", TwistCount, Cell * restScale);
+            spin = Sheet(folder, "spin", SpinCount, Cell * restScale);
             if (twist == null || spin == null) twist = spin = null;
         }
 
@@ -99,7 +103,7 @@ namespace RoyalAves.Effects
             var view = ball.GetSpriteRenderer();
             var frames = SpinFrames(view != null ? view.sprite : null);
             if (frames != null) ball.SpinFrames = frames;
-            StarEnergy.Ensure(view);      // energia correndo no miolo colorido da estrela
+            if (!CosmicOrb.Uses(view)) StarEnergy.Ensure(view);      // energia correndo no miolo colorido da estrela (o orbe tem os raios dele)
         }
     }
 }

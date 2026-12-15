@@ -120,12 +120,12 @@ MonoBehaviour:
   lightBallSpin:
     turnsPerSecond: 2.5
     spinUpSeconds: 0.22
-    blurCopies: 0
-    blurSpread: 1.3
-    blurMinTurns: 0.09
-    blurAlpha: 0.7
+    blurCopies: 5
+    blurSpread: 1.6
+    blurMinTurns: 0.12
+    blurAlpha: 0.6
     innerLight: 0.75
-    innerColor: {r: 1, g: 0.8, b: 0.55, a: 1}
+    innerColor: {r: 0.78, g: 0.55, b: 1, a: 1}
     innerRiseSeconds: 0.3
     innerPulse: 0.35
     innerPulseHz: 7
@@ -352,6 +352,9 @@ MonoBehaviour:
     magic: 0.65
     magicOrbs: 1
     magicOrbGlow: 1.6
+    fireStyle: 1
+    fireJets: 10
+    fireBolts: 6
     magicOuter: {r: 0.72, g: 0.16, b: 1, a: 1}
     magicMid: {r: 1, g: 0.3, b: 0.72, a: 1}
     magicHot: {r: 1, g: 0.93, b: 0.62, a: 1}
@@ -424,9 +427,9 @@ MonoBehaviour:
     activationKick: 0.15
     chargeStrength: 0.1
     rimGlow: 1
-    rayStaff: 1
+    rayStaff: 0
     rayStaffWidth: 0.24
-    rayLaser: 1
+    rayLaser: 0
     rayLaserWidth: 0.2
     burstStrength: 0.45
     cellGlowAlpha: 0.7
@@ -441,29 +444,26 @@ MonoBehaviour:
     swirlSpeed: 1.6
     sparkleCount: 8
     castStyle: 3
-    rayWindup: 0.35
-    raySeconds: 0.3
+    rayWindup: 0.2
+    raySeconds: 0.24
     rayStagger: 0
-    rayTravel: 0.06
-    rayThickness: 1
-    rayGlowWidth: 1.3
-    rayJag: 0.22
-    rayAlpha: 0.8
-    rayCoreWhite: 0.6
+    rayTravel: 0.05
+    rayThickness: 0.5
+    rayGlowWidth: 1
+    rayJag: 1
+    rayAlpha: 0.9
+    rayCoreWhite: 0.9
     rayDust: 6
     rayDustSize: 0.085
     rayDustSpeed: 2.6
     rayDustSpread: 0.2
-    rayStrikeBoost: 0.3
-    rayWhiteout: 0.3
+    rayStrikeBoost: 0.5
+    rayWhiteout: 0.1
     rayColors:
-    - {r: 1, g: 0.78, b: 0.2, a: 1}
-    - {r: 1, g: 0.25, b: 0.8, a: 1}
-    - {r: 0.2, g: 0.85, b: 1, a: 1}
-    - {r: 0.6, g: 0.3, b: 1, a: 1}
-    - {r: 0.35, g: 1, b: 0.45, a: 1}
-    - {r: 1, g: 0.45, b: 0.2, a: 1}
-    - {r: 1, g: 0.4, b: 0.6, a: 1}
+    - {r: 0.72, g: 0.38, b: 1, a: 1}
+    - {r: 0.55, g: 0.22, b: 1, a: 1}
+    - {r: 0.85, g: 0.55, b: 1, a: 1}
+    - {r: 0.62, g: 0.3, b: 1, a: 1}
     volleyWindup: 0.14
     volleySeconds: 0.32
     volleyFan: 1.5

@@ -130,6 +130,7 @@ namespace RoyalAves.Meta
         static Sprite IconFor(BoostType type, BoostShopCatalog.Entry entry, BoostProduct product)
         {
             if (type == BoostType.Marmalade && FireworkRocket.HasArt) return FireworkRocket.RestSprite;
+            if (type == BoostType.MulticolorCandy && CosmicOrb.Active) return CosmicOrb.Icon;
             if (type == BoostType.MulticolorCandy && ColorPotion.HasArt) return ColorPotion.RestSprite;
             if (type == BoostType.Stripes && LineV2Entry.TryGetArt(out var frames, out _) && frames != null && frames.Length > 0) return frames[0];
             if (entry != null && entry.icon != null) return entry.icon;
@@ -149,7 +150,7 @@ namespace RoyalAves.Meta
                 case BoostType.Stripes: return pt ? "Limpa-linha" : "Line Cleaner";
                 case BoostType.Arrow: return pt ? "Arco Expresso" : "Express Bow";
                 case BoostType.Hammer: return pt ? "Martelo" : "Hammer";
-                case BoostType.Cap: return pt ? "Boné do Mensageiro" : "Messenger Cap";
+                case BoostType.Cap: return pt ? "Ferradura Magnética" : "Magnetic Horseshoe";
                 case BoostType.Cannon: return pt ? "Canhão" : "Cannon";
                 case BoostType.ExtraTime: return pt ? "Tempo Extra" : "Extra Time";
                 default: return product.GetName();

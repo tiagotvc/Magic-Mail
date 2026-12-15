@@ -1,5 +1,5 @@
-// Fogo de artifício (o seeker novo): o foguete vermelho e dourado com o pavio de corda.
-// Parado: o pavio fica aceso, soltando faíscas.
+// Fogo de artifício (o seeker novo): o foguete roxo e dourado com turbina (antes, o vermelho com pavio de corda).
+// Parado: turbina apagada (FuseLit = false); com FuseLit, a brasa e as faíscas do foguete antigo saem da boca da turbina.
 // Uso (Launch): acende, sobe em linha reta como um rojão, com cauda de fogo e de magia, some por cima do tabuleiro,
 // volta pelo lado na altura do alvo e estoura nele como fogo de artifício; avisa (onHit) na chegada.
 // A arte fica em Royal Postman Art/Resources/Boosters/Firework (rest). As luzes usam o shader RoyalAves/PotionGlow.
@@ -15,16 +15,21 @@ namespace RoyalAves.Effects
         const string Folder = "Boosters/Firework/";
 
         /// Para onde o bico aponta na arte parada (graus a partir do eixo x, anti-horário).
-        public static float AxisAngle = 54f;
-        /// Pontos da arte, em fração do lado dela a partir do centro: bico, fundo do corpo (de onde sai o fogo) e ponta do pavio.
-        public static Vector2 Nose = new Vector2(0.345f, 0.44f), Tail = new Vector2(-0.19f, -0.30f), Fuse = new Vector2(-0.335f, -0.43f);
+        /// Foguete roxo e dourado (render do Meshy "Starlight Rocket", inclinado 22° para a esquerda, com a chama da turbina
+        /// já na arte): bico em cima à esquerda, turbina embaixo à direita.
+        public static float AxisAngle = 112f;
+        /// Pontos da arte, em fração do lado dela a partir do centro: bico, boca da turbina (de onde sai o fogo) e ponta da
+        /// chama (de onde saem as faíscas paradas; era a ponta do pavio no foguete antigo).
+        public static Vector2 Nose = new Vector2(-0.248f, 0.478f), Tail = new Vector2(0.102f, -0.39f), Fuse = new Vector2(0.102f, -0.39f);
+        /// Parado, a turbina fica apagada (sem brasa nem faíscas): o fogo só aparece no uso.
+        public static bool FuseLit = false;
         public static float Speed = 1f;
         /// Tempos do voo: acender, subir, sumido lá em cima, voltar pelo lado.
         public static float IgniteSeconds = 0.18f, RiseSeconds = 0.44f, AwaySeconds = 0.14f, ReturnSeconds = 0.42f;
         /// Quanto ele passa da borda do tabuleiro ao sair e ao voltar, e de quão acima do alvo ele entra (em casas).
         public static float ExitMargin = 3f, EntryRise = 1.0f;
         /// Pavio parado: uma faísca a cada tantos segundos, e o tamanho delas (em vezes a arte).
-        public static float FuseSparkEvery = 0.04f, FuseSparkSize = 0.20f, FuseGlow = 0.36f;
+        public static float FuseSparkEvery = 0.04f, FuseSparkSize = 0.20f, FuseGlow = 0.22f;
         /// Cauda: tamanho do fogo (em casas), pontos da fita mágica e intervalo das faíscas soltas.
         public static float FlameLength = 1.7f, FlameWidth = 0.56f, TailEvery = 0.009f;
         public static int RibbonDots = 40;
@@ -355,6 +360,11 @@ namespace RoyalAves.Effects
 
         void StepIdle(float dt)
         {
+            if (!FuseLit)
+            {
+                if (ember != null) { ember.enabled = false; emberStar.enabled = false; }
+                return;
+            }
             var side = Side();
             var tip = Point(Fuse);
             var flicker = 0.75f + 0.25f * Mathf.Sin(clock * 37f) * Mathf.Sin(clock * 23f + 1.3f);

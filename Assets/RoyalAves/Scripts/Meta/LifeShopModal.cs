@@ -23,6 +23,11 @@ namespace RoyalAves.Meta
         Vector2 buyRest;
         Sprite heart;
 
+        // Aberta pelo "Jogar" sem vidas: depois de recarregar, a janela da fase volta (o motor a fecha ao abrir esta).
+        bool backToPlay;
+        static float reopenUntil;
+        const float ReopenSeconds = 120f; // cobre o tempo de um vídeo premiado, que só entrega depois de fechar
+
         // Vigia: assim que a LiveShop do motor existe na cena, a modal nova assume o desenho dela.
         sealed class Watcher : MonoBehaviour
         {
@@ -31,9 +36,34 @@ namespace RoyalAves.Meta
             {
                 var menus = SweetSugar.Scripts.System.MenuReference.THIS;
                 var menu = menus != null ? menus.LiveShop : null;
-                if (menu == null || menu == seen) return;
-                if (Install(menu)) seen = menu;
+                if (menu == null) return;
+                if (menu != seen && Install(menu)) seen = menu;
+                ReopenPlay(menus, menu);
             }
+
+            static void ReopenPlay(SweetSugar.Scripts.System.MenuReference menus, GameObject lifeShop)
+            {
+                if (reopenUntil <= 0f) return;
+                if (Time.unscaledTime > reopenUntil) { reopenUntil = 0f; return; }
+                if (InitScript.lifes <= 0 || lifeShop.activeSelf) return;
+                reopenUntil = 0f;
+                if (LevelManager.THIS == null || LevelManager.GetGameStatus() != GameState.Map) return;
+                if (menus.MenuPlay != null && menus.MenuPlay.activeSelf) return;
+                InitScript.OpenMenuPlay(PlayerPrefs.GetInt("OpenLevel", 1));
+            }
+        }
+
+        void OnEnable()
+        {
+            var menus = SweetSugar.Scripts.System.MenuReference.THIS;
+            backToPlay = InitScript.lifes <= 0 && menus != null && menus.MenuPlay != null && menus.MenuPlay.activeInHierarchy;
+            reopenUntil = 0f;
+        }
+
+        void OnDisable()
+        {
+            if (backToPlay) reopenUntil = Time.unscaledTime + ReopenSeconds;
+            backToPlay = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -77,10 +107,11 @@ namespace RoyalAves.Meta
 
             if (view.buy != null) view.buy.onClick.AddListener(() => { if (oldBuy != null) oldBuy.onClick.Invoke(); });
             if (view.watch != null) view.watch.onClick.AddListener(() => { if (oldVideo != null) oldVideo.onClick.Invoke(); });
-            UnityEngine.Events.UnityAction closeIt = () => { if (oldClose != null) oldClose.onClick.Invoke(); else gameObject.SetActive(false); };
+            // fechar no X ou fora da janela é desistir: a janela da fase não volta
+            UnityEngine.Events.UnityAction closeIt = () => { backToPlay = false; if (oldClose != null) oldClose.onClick.Invoke(); else gameObject.SetActive(false); };
             if (view.dim != null) view.dim.onClick.AddListener(closeIt);
             if (view.close != null) view.close.onClick.AddListener(closeIt);
-            if (view.count != null) view.count.gameObject.SetActive(false);
+            if (view.count != null) view.count.gameObject.SetActive(true);
             if (view.buy != null) buyRest = ((RectTransform)view.buy.transform).anchoredPosition;
             Sync();
         }
@@ -106,7 +137,7 @@ namespace RoyalAves.Meta
             var minutes = Mathf.FloorToInt((left - hours * 3600f) / 60f);
             var seconds = Mathf.FloorToInt(left - hours * 3600f - minutes * 60f);
             var clock = hours > 0 ? $"{hours:00}:{minutes:00}:{seconds:00}" : $"{minutes:00}:{seconds:00}";
-            return pt ? $"Faltam {clock} para a próxima vida" : $"{clock} until the next life";
+            return pt ? $"Próxima vida em {clock}" : $"Next life in {clock}";
         }
 
         void Sync()
@@ -120,7 +151,11 @@ namespace RoyalAves.Meta
                 view.icon.rectTransform.sizeDelta = new Vector2(IconSize, IconSize);
             }
             // quanto falta para a próxima vida, pelo relógio do jogo (o mesmo do contador do topo)
-            if (view.description != null) view.description.text = NextLifeText(pt);
+            var full = InitScript.Instance != null ? InitScript.Instance.CapOfLife : 5;
+            if (view.count != null) view.count.text = "x" + full; // a compra e o vídeo enchem todas
+            if (view.description != null)
+                view.description.text = InitScript.lifes >= full ? NextLifeText(pt)
+                    : (pt ? $"Recupere todas as {full} vidas" : $"Refill all {full} lives") + "\n" + NextLifeText(pt);
             if (view.price != null && oldPrice != null) view.price.text = oldPrice.text;
             if (view.buy != null && oldBuy != null) view.buy.interactable = oldBuy.interactable;
 

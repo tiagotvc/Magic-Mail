@@ -46,9 +46,14 @@ namespace RoyalAves.Meta
         {
             if(string.IsNullOrEmpty(resource))return null;
             // Power-ups: o prefab ainda guarda a arte antiga; no jogo a peça é desenhada com a arte nova (a mesma do preview).
-            if(resource=="Items/HORIZONTAL_STRIPED"||resource=="Items/VERTICAL_STRIPED"){if(RoyalAves.Effects.LineV2Entry.TryGetArt(out var line,out _)&&line.Length>0&&line[0]!=null)return line[0];}
+            if(resource=="Items/HORIZONTAL_STRIPED"||resource=="Items/VERTICAL_STRIPED")
+            {
+                var icon=RoyalAves.Effects.CrimsonLine.Icon(resource=="Items/HORIZONTAL_STRIPED");
+                if(icon!=null)return icon;
+                if(RoyalAves.Effects.LineV2Entry.TryGetArt(out var line,out _)&&line.Length>0&&line[0]!=null)return line[0];
+            }
             else if(resource=="Items/MARMALADE"){if(RoyalAves.Effects.FireworkRocket.HasArt)return RoyalAves.Effects.FireworkRocket.RestSprite;}
-            else if(resource=="Items/MULTICOLOR"){if(RoyalAves.Effects.ColorPotion.HasArt)return RoyalAves.Effects.ColorPotion.RestSprite;}
+            else if(resource=="Items/MULTICOLOR"){if(RoyalAves.Effects.CosmicOrb.Active)return RoyalAves.Effects.CosmicOrb.Icon;if(RoyalAves.Effects.ColorPotion.HasArt)return RoyalAves.Effects.ColorPotion.RestSprite;}
             var prefab=Resources.Load<GameObject>(resource);
             if(prefab==null)return null;
             var cubby=prefab.GetComponent<MailCubbyCell>();

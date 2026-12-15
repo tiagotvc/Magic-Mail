@@ -102,8 +102,9 @@ namespace RoyalAves.Effects
         // carga azul e a subida, e cada um dos três voos do grupo vira um foguete pequeno voltando pelo lado.
         /// false = volta para o foguete antigo (folha de quadros).
         public static bool FireworkMode = true;
-        /// Largura do quadro da arte do fogo de artifício, em unidades do desenho da peça (a arte antiga tem 3,38).
-        public static float FireworkSize = 3.34f;
+        /// Largura do quadro da arte do fogo de artifício, em unidades do desenho da peça. A arte preenche o quadro quase
+        /// todo, então é a mesma largura da poção (cerca de uma casa).
+        public static float FireworkSize = 2.4f;
         /// Giro + giro: tamanho dos foguetes pequenos em relação ao normal, e o tamanho do fogo e do estouro deles.
         public static float FireworkSmallScale = 0.62f, FireworkSmallCell = 0.72f;
         /// true = o seeker do jogo é o fogo de artifício (a arte existe e o jogo está rodando).

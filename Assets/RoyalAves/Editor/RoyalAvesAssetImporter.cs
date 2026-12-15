@@ -377,14 +377,16 @@ namespace RoyalAves.EditorTools
                 var settings = new TextureImporterSettings();
                 importer.ReadTextureSettings(settings);
                 settings.spriteAlignment = (int)SpriteAlignment.Custom;
-                settings.spritePivot = RoyalAvesDinamiteBuilder.SpritePivot;
+                // A cápsula precisa das UVs do quadro inteiro para o vidro e o botão.
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                settings.spritePivot = new Vector2(.5f, .493f);
                 importer.SetTextureSettings(settings);
             }
             importer.alphaIsTransparency = true;
             importer.mipmapEnabled = false;
             importer.maxTextureSize = 2048;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
-            if (assetPath.StartsWith("Assets/RoyalAves/Art/Pieces/"))
+            if (assetPath == RoyalAvesDinamiteBuilder.IdlePath || assetPath.StartsWith("Assets/RoyalAves/Art/Pieces/"))
             {
                 // Preserve smooth color and alpha gradients, including on mobile builds.
                 importer.textureCompression = TextureImporterCompression.Uncompressed;

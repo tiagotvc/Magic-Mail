@@ -328,6 +328,10 @@ namespace RoyalAves.Effects
             LoadMaterials();
             var sprite = target.sprite;
             if (hidden || sprite == null || sprite.texture == null || !target.enabled || !target.gameObject.activeInHierarchy || sheenMaterial == null) { Hide(); return; }
+            // O contorno da cápsula é fixo. Use o PNG isolado para o brilho não ler células vizinhas.
+            bool crimson = kind == JewelShineKind.Line && CrimsonLine.IsArt(sprite);
+            bool across = crimson && CrimsonLine.IsHorizontal(sprite);
+            if (crimson) sprite = CrimsonLine.Icon(across);
             // quadro de uma folha de animação: o glow leria os quadros vizinhos (quadrado claro em volta da peça)
             // Exceção: o foguete (seeker) é sempre quadro de folha; nele fica só o feixe de luz, que respeita o quadro.
             var sheet = sprite.rect.width < sprite.texture.width - 0.5f || sprite.rect.height < sprite.texture.height - 0.5f;
@@ -407,7 +411,12 @@ namespace RoyalAves.Effects
             for (var i = 0; i < tipCount; i++)
             {
                 Vector2 at;
-                if (kind == JewelShineKind.Line) at = new Vector2(0f, (i == 0 ? 1f : -1f) * extents.y * s.lineTipReach);
+                if (kind == JewelShineKind.Line)
+                {
+                    var reach = (i == 0 ? 1f : -1f) * extents.y * s.lineTipReach;
+                    if (crimson) reach *= CrimsonLine.VisibleLength;
+                    at = (across ? Vector2.right : Vector2.up) * reach;
+                }
                 else at = new Vector2((i % 2 == 0 ? 1f : -1f) * extents.x, (i < 2 ? 1f : -1f) * extents.y) * s.crossTipReach;
                 var u = Mathf.Repeat(time / s.tipEvery + i / (float)tipCount, 1f) / 0.38f;       // pisca em 38% do tempo, uma ponta de cada vez
                 var flash = u < 1f ? Mathf.Pow(Mathf.Sin(Mathf.PI * u), 1.5f) : 0f;

@@ -1,12 +1,12 @@
 // A engrenagem de ajustes da barra de power-ups durante a fase, e o menu que ela abre: a tela escurece, a engrenagem fica
-// vermelha e os botões redondos de música, som e vibração SAEM DA ENGRENAGEM para a esquerda, cada um com uma pulsação ao
-// chegar. Tocar de novo na engrenagem (ou no fundo escuro) faz os botões voltarem para a engrenagem, da esquerda para a
-// direita, e a fase volta ao normal. Cada botão liga e desliga a sua opção; quando está desligado aparece um risco por cima
-// do ícone (sprite).
+// vermelha e os botões redondos de música, sons e dicas (os mesmos da tela de configurações) SAEM DA ENGRENAGEM, para cima
+// ou para a esquerda conforme o asset, cada um com uma pulsação ao chegar. Tocar de novo na engrenagem (ou no fundo escuro)
+// faz os botões voltarem, e a fase volta ao normal. Cada botão liga e desliga a sua opção; quando está desligado aparece um
+// risco por cima (sprite).
 //
-// Tudo que dá para configurar fica no asset Resources/Settings/GameplaySettingsMenu (GameplaySettingsMenuConfig): quadro do
-// botão, ícones, sprite do risco (tem um placeholder), tamanhos, cores e tempos. Sem o asset, usa as imagens padrão do menu
-// (Resources/RoyalAvesFeatures).
+// Tudo que dá para configurar fica no asset Resources/Settings/GameplaySettingsMenu (GameplaySettingsMenuConfig): borda e
+// miolo do botão, ícones, sprite do risco (tem um placeholder), tamanhos, cores e tempos. Sem o asset, usa as imagens padrão
+// do menu (Resources/RoyalAvesFeatures).
 //
 // A engrenagem original do Sweet Sugar (CanvasGlobal/SettingsButton) fica onde está: MenuReference.HideAll a mantém pelo
 // nome e o LobbyController a mostra no mapa. Aqui ela só fica fora de vista enquanto o HUD do jogo está na tela.
@@ -26,7 +26,6 @@ namespace RoyalAves.Meta
     [RequireComponent(typeof(Button))]
     public class SettingsGearProxy : MonoBehaviour
     {
-        const string VibrationKey = "Vibration";
         static readonly Color Navy = new Color32(0x17, 0x2E, 0x67, 0xFF);
         static readonly Color Cream = new Color32(0xFF, 0xF4, 0xC9, 0xFF);
         static readonly Color PostalTop = new Color32(0xFB, 0xFC, 0xE8, 0xFF);
@@ -39,7 +38,8 @@ namespace RoyalAves.Meta
             public string key;
             public RectTransform rect;
             public CanvasGroup group;
-            public Image frame, icon, slash;
+            public Image frame, center, icon, slash;
+            public Vector2 iconSize;
             public System.Action onClick;
             public bool isToggle;
             public Sprite iconSprite;
@@ -148,10 +148,11 @@ namespace RoyalAves.Meta
             var musicFirst = config == null || config.musicSoundVibrationOrder;
             var music = MakeRound("Musica", "Music", MusicSprite(), () => Toggle("Music", MusicBase.Instance != null ? MusicBase.Instance.audioMixer : null, "MusicVolume"));
             var sound = MakeRound("Som", "Sound", SoundSprite(), () => Toggle("Sound", SoundBase.Instance != null ? SoundBase.Instance.audioMixer : null, "SoundVolume"));
-            var vibration = MakeRound("Vibracao", VibrationKey, VibrationSprite(), () => Toggle(VibrationKey, null, null));
-            // Ordem da esquerda para a direita; a engrenagem fica à direita do último.
-            if (musicFirst) { buttons.Add(music); buttons.Add(sound); buttons.Add(vibration); }
-            else { buttons.Add(vibration); buttons.Add(sound); buttons.Add(music); }
+            var hint = MakeRound("Dicas", SettingsScreen.HintKey, config != null ? config.hintIcon : null, () => Toggle(SettingsScreen.HintKey, null, null));
+            if (config != null) { music.iconSize = config.musicIconSize; sound.iconSize = config.soundIconSize; hint.iconSize = config.hintIconSize; }
+            // Do mais longe da engrenagem para o mais perto (na coluna, de cima para baixo).
+            if (musicFirst) { buttons.Add(music); buttons.Add(sound); buttons.Add(hint); }
+            else { buttons.Add(hint); buttons.Add(sound); buttons.Add(music); }
             if (config != null && config.showExitButton && (config.exitIcon != null || (art != null && art.gameMenuExit != null)))
             {
                 var exit = MakeRound("Sair", null, config.exitIcon != null ? config.exitIcon : art.gameMenuExit, AskToLeave);
@@ -171,7 +172,6 @@ namespace RoyalAves.Meta
 
         Sprite MusicSprite() => config != null && config.musicIcon != null ? config.musicIcon : art != null ? art.gameMenuMusicOn : null;
         Sprite SoundSprite() => config != null && config.soundIcon != null ? config.soundIcon : art != null ? art.gameMenuSoundOn : null;
-        Sprite VibrationSprite() => config != null && config.vibrationIcon != null ? config.vibrationIcon : art != null ? art.gameMenuVibrationOn : null;
 
         Round MakeRound(string name, string key, Sprite iconSprite, System.Action onClick)
         {
@@ -184,6 +184,11 @@ namespace RoyalAves.Meta
             round.frame.preserveAspect = false;
             round.frame.color = config != null ? config.buttonTint : Color.white;
             if (frameSprite == null) round.frame.color = new Color(0.45f, 0.2f, 0.8f, 1f);   // sem arte: roxo liso
+
+            var centerRect = Node("Miolo", round.rect);
+            round.center = Picture(centerRect, config != null ? config.buttonCenter : null);
+            round.center.raycastTarget = false;
+            round.center.enabled = round.center.sprite != null;
 
             var iconRect = Node("Icone", round.rect);
             round.icon = Picture(iconRect, iconSprite);
@@ -224,10 +229,12 @@ namespace RoyalAves.Meta
                 round.rect.anchorMin = round.rect.anchorMax = round.rect.pivot = new Vector2(0.5f, 0.5f);
                 round.rect.sizeDelta = Vector2.one * buttonSize;
                 round.rect.anchoredPosition = gearCenter;
-                Stretch(round.frame.rectTransform);
+                // (o quadro é a imagem do próprio botão: não pode ser esticado, senão cobre a tela inteira)
                 var scale = config != null ? config.iconScale : 0.62f;
                 round.icon.rectTransform.anchorMin = round.icon.rectTransform.anchorMax = Vector2.one * 0.5f;
-                round.icon.rectTransform.sizeDelta = Vector2.one * buttonSize * scale;
+                round.center.rectTransform.anchorMin = round.center.rectTransform.anchorMax = Vector2.one * 0.5f;
+                round.center.rectTransform.sizeDelta = Vector2.one * buttonSize * (config != null ? config.centerScale : 1f);
+                round.icon.rectTransform.sizeDelta = (round.iconSize == Vector2.zero ? Vector2.one * scale : round.iconSize) * buttonSize;
                 round.icon.rectTransform.anchoredPosition = (config != null ? config.iconOffset : Vector2.zero) * buttonSize;
                 round.icon.color = config != null ? config.iconTint : Color.white;
                 var slashSize = config != null ? config.slashSize : new Vector2(0.78f, 0.78f);

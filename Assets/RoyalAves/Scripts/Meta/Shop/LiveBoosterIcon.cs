@@ -14,6 +14,9 @@ namespace RoyalAves.Meta
         public enum Booster { FireworkRocket, ColorPotion, LineCleaner }
 
         [SerializeField] private Booster booster;
+        [Tooltip("Fração do quadro que a bola do orbe cósmico ocupa (a bola encheria o quadro inteiro; a poção era mais estreita). " +
+                 "Encolhe só a arte, dentro do sprite: o transform e os filhos (o ∞) ficam como autorados.")]
+        [SerializeField, Range(0.3f, 1f)] private float orbFill = 0.74f;
 
         void OnEnable()
         {
@@ -24,7 +27,7 @@ namespace RoyalAves.Meta
         Sprite Art()
         {
             if (booster == Booster.FireworkRocket) return FireworkRocket.HasArt ? FireworkRocket.RestSprite : null;
-            if (booster == Booster.ColorPotion) return ColorPotion.HasArt ? ColorPotion.RestSprite : null;
+            if (booster == Booster.ColorPotion) return CosmicOrb.Active ? CosmicOrb.IconFilled(orbFill) : ColorPotion.HasArt ? ColorPotion.RestSprite : null;      // color bomb: o orbe cósmico, ou a poção antiga
             return LineV2Entry.TryGetArt(out var frames, out _) ? frames[0] : null;
         }
     }
