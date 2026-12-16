@@ -959,6 +959,7 @@ namespace SweetSugar.Scripts.Core
             var winningData=levelData;
             var campaignWin=CampaignFlow;
             var skipView=campaignWin?CampaignBonusSkip.Begin(this):null;
+            campaignSkip=skipView;
             // Só visual: moedas do bônus sobem do tabuleiro até o lugar dos objetivos. Um erro aqui nunca trava o fim da fase.
             if(campaignWin){try{LevelEndCoins.Begin(this);}catch(Exception e){Debug.LogException(e);}}
             try
@@ -1264,6 +1265,11 @@ namespace SweetSugar.Scripts.Core
             if (gameStatus == GameState.PreWinAnimations && !CampaignFlow)
             {
                 skipWin = true;
+            }
+            // Correio Mágico: na campanha, tocar em qualquer lugar acelera o bônus (texto "Tap to Skip").
+            else if (gameStatus == GameState.PreWinAnimations && campaignSkip != null)
+            {
+                campaignSkip.RequestSkip();
             }
             if (gameStatus != GameState.Playing && gameStatus != GameState.Tutorial)
                 return;
@@ -1597,6 +1603,7 @@ namespace SweetSugar.Scripts.Core
         private int winRewardAmount;
         public bool skipWin;
         private GameObject tapToSkip;
+        private CampaignBonusSkip campaignSkip;
         private bool noTip;
         public bool checkTarget;
         private InputHandler inputHandler;

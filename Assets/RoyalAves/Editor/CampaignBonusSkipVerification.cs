@@ -43,19 +43,6 @@ namespace RoyalAves.EditorTools
             var routine=(IEnumerator)typeof(LevelManager).GetMethod("CampaignWinBonus",Flags).Invoke(manager,null);
             yield return routine;bonusDone=true;
         }
-        static void Click(CampaignBonusSkip target)
-        {
-            Canvas.ForceUpdateCanvases();
-            var button=target.SkipButton;
-            var corners=new Vector3[4];((RectTransform)button.transform).GetWorldCorners(corners);
-            var center=(Vector2)((corners[0]+corners[2])*.5f);
-            var pointer=new PointerEventData(EventSystem.current){position=center,button=PointerEventData.InputButton.Left};
-            var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);
-            Require(hits.Count>0 && hits[0].gameObject==button.gameObject,"Skip is not reachable by the UI raycaster.");
-            Require((corners[2].y-corners[0].y)>=43.9f,"Skip target is smaller than 44px.");
-            Require(Screen.safeArea.Contains(corners[0]) && Screen.safeArea.Contains(corners[2]),"Skip is outside the safe area.");
-            ExecuteEvents.Execute(button.gameObject,pointer,ExecuteEvents.pointerClickHandler);
-        }
         static void CheckProgressUnchanged()
         {
             Require(InitScript.Gems==gems && PlayerPrefs.GetInt("ReachedLevel")==reached &&
@@ -99,21 +86,19 @@ namespace RoyalAves.EditorTools
                     manager.levelData.limit=4;
                     hold=new GameObject("BonusSkipVerificationHold");hold.AddComponent<GameBlocker>();
                     view=CampaignBonusSkip.Begin(manager);bonusDone=false;manager.StartCoroutine(Bonus(manager));
-                    Require(!view.ButtonVisible,"Skip appeared before its delay.");
+                    Require(!view.ButtonVisible,"Tap to Skip appeared before its delay.");
                     view.RequestSkip();Require(!view.Requested && Time.timeScale==scale,"Skip accepted an early request.");
                     began=EditorApplication.timeSinceStartup;stage=1;
                 }
                 else if(stage==1 && EditorApplication.timeSinceStartup-began>CampaignBonusSkip.RevealDelay+.15)
                 {
-                    Require(view.ButtonVisible,"Skip did not appear during a long bonus.");
-                    Require(view.SkipButton.GetComponent<Image>().sprite==LobbyFeaturesConfig.Instance.bonusSkipButton,
-                        $"Shared button art was not reused: actual={view.SkipButton.GetComponent<Image>().sprite}, configured={LobbyFeaturesConfig.Instance.bonusSkipButton}.");
+                    Require(view.ButtonVisible,"Tap to Skip did not appear during a long bonus.");
                     ScreenCapture.CaptureScreenshot("Logs/bonus-skip-button.png");
                     began=EditorApplication.timeSinceStartup;stage=6;
                 }
                 else if(stage==6 && EditorApplication.timeSinceStartup-began>.15)
                 {
-                    Click(view);view.RequestSkip();
+                    view.RequestSkip();view.RequestSkip();
                     Require(view.Requested && !view.ButtonVisible && Time.timeScale==CampaignBonusSkip.FinishSpeed,"Skip did not start exactly one fast finish.");
                     UnityEngine.Object.Destroy(hold);hold=null;
                     began=EditorApplication.timeSinceStartup;stage=2;
@@ -144,7 +129,7 @@ namespace RoyalAves.EditorTools
                 {
                     Require(Time.timeScale==scale && SoundBase.Instance.GetComponent<AudioSource>().mute==mute,"Interruption leaked speed/audio settings.");
                     CheckProgressUnchanged();
-                    Finish("PASS: delayed visible button, real GraphicRaycaster/pointer-event route, shared art, 44px/safe-area target, double request guard, actual campaign bonus consumed four moves and calculated points, cleanup before reveal, normal completion/interruption restored time/audio. Progress, currency and persisted score unchanged in this bonus-only fixture. No full victory/reward/Continue flow or physical input claim.");
+                    Finish("PASS: delayed Tap to Skip text, double request guard, actual campaign bonus consumed four moves and calculated points, cleanup before reveal, normal completion/interruption restored time/audio. Progress, currency and persisted score unchanged in this bonus-only fixture. No full victory/reward/Continue flow or physical input claim.");
                 }
                 if(stage>0 && EditorApplication.timeSinceStartup-began>35)throw new TimeoutException("Bonus skip stage "+stage);
             }
