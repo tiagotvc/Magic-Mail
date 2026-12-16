@@ -255,8 +255,9 @@ namespace RoyalAves.EditorTools
             glow.glowColor = new Color(1f, 0.8f, 0.35f, 1f); glow.rayColor = new Color(1f, 0.88f, 0.55f, 1f);
             glow.glowAlpha = 0.75f; glow.rayAlpha = 0.3f; glow.rayCount = 12; glow.sparkleCount = 8;
             Piles(body, 1.15f, -20f);
-            var balloon = Raw("Balloon", rt, Art + "balloon.png", 200, 195, 0, 118);
-            ValueRow(balloon, 0, 3, 40, 46, new Color32(110, 62, 20, 255), false);
+            // a parte creme é só ~72% da largura da arte: o balão precisa ser largo para "3,200 (moeda)" caber sem cortar
+            var balloon = Raw("Balloon", rt, Art + "balloon.png", 270, 263, 0, 126);
+            ValueRow(balloon, 0, 4, 34, 36, new Color32(110, 62, 20, 255), false);
             Save(root, MiniPath);
         }
 
