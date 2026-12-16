@@ -155,6 +155,10 @@ namespace RoyalAves.Effects
         public static float CoreAlpha = 1f, GlowAlpha = 0.9f;
         /// Girando: quanto os arcos ficam mais rápidos e mais fortes.
         public static float SpinBoost = 2f;
+        /// Parada: pausa (s, mínimo e máximo) entre um raio e o próximo na mesma vaga. Girando não há pausa.
+        public static Vector2 Rest = new Vector2(2.0f, 5.0f);
+        /// Parada: no máximo quantos raios ao mesmo tempo (os modificadores só soltam um raio de vez em quando).
+        public static int IdleMax = 1;
 
         const int Segments = 16, MaxArcs = 6;
         const string ShaderName = "RoyalAves/CosmicArc", ShaderResource = "Shaders/CosmicArc";
@@ -182,17 +186,32 @@ namespace RoyalAves.Effects
             public float strength = 1f, jitter = 0.05f, coreWidth = 0.020f, glowWidth = 0.095f;
             /// Tubo de vidro (line cleaner) em vez de esfera: os arcos vão de uma tampa à outra, cruzando em diagonal pela
             /// frente do vidro, sempre com arcos vivos (contínuos). Medidas em fração do lado da arte.
-            public bool tube, line;
+            public bool tube, line, rocket, bomb;
+            /// Tubo com luz somada (como o orbe) em vez de por alfa: o dourado aparece por cima do dourado da arte.
+            public bool additive;
             public float tubeHalfLength = 0.105f, tubeHalfWidth = 0.245f;
+            /// Tubo inclinado (foguete, bomba): direção do eixo em graus (NaN = vertical/horizontal pelo "across"), centro
+            /// do tubo em fração do lado a partir do pivô, e quanto a largura afina na ponta u = +1 (1 = cilindro).
+            public float axisAngle = float.NaN, narrowEnd = 1f;
+            public Vector2 centre;
             public System.Func<SpriteRenderer, bool> uses, across;
+            /// A peça está sendo usada (raios mais fortes e rápidos, como o orbe girando).
+            public System.Func<CosmicOrbLightning, bool> active;
         }
 
         /// Raios do line cleaner: os mesmos arcos, em azul mágico, contínuos dentro do vidro do núcleo.
         public static Color LineCore = new Color(0.80f, 0.96f, 1f), LineGlow = new Color(0.18f, 0.52f, 1f);
         public static float LineStrength = 1.3f;
+        /// Raios do foguete: dourados, correndo pelo corpo do bico até a base.
+        public static Color RocketCore = new Color(1f, 0.95f, 0.70f), RocketGlow = new Color(1f, 0.72f, 0.15f);
+        public static float RocketStrength = 0.9f;
+        /// Raios da bomba rubi: avermelhados, dentro do vidro da cápsula.
+        public static Color BombCore = new Color(1f, 0.85f, 0.80f), BombGlow = new Color(1f, 0.18f, 0.12f);
+        public static float BombStrength = 1.0f;
 
         SpriteRenderer view;
         ItemMulticolor ball;
+        Item item;
         Transform root;
         Style style;
         readonly Arc[] arcs = new Arc[MaxArcs];
@@ -206,6 +225,44 @@ namespace RoyalAves.Effects
             if (arcs == null) arcs = view.gameObject.AddComponent<CosmicOrbLightning>();
             arcs.view = view;
             arcs.ball = view.GetComponentInParent<ItemMulticolor>();
+            arcs.item = view.GetComponentInParent<Item>();
+            return arcs;
+        }
+
+        // Usada: a peça entrou na destruição (a bomba carregando, o foguete voando com carga).
+        static bool InUse(CosmicOrbLightning arcs) => arcs.item != null && arcs.item.destroying;
+
+        /// Os raios dourados do foguete (FireworkRocket): arcos que correm pelo corpo no comprimento, inclinados como a
+        /// arte (bico em cima à esquerda), afinando para o bico. Ligam sozinhos quando a arte parada está no desenho.
+        public static CosmicOrbLightning AttachRocket(SpriteRenderer view)
+        {
+            var arcs = Attach(view);
+            if (arcs == null) return null;
+            arcs.style = new Style
+            {
+                rocket = true, tube = true, additive = true, arcs = 2, spinArcs = 4, life = new Vector2(0.30f, 0.6f),
+                jitter = 0.03f, coreWidth = 0.020f, glowWidth = 0.110f,
+                axisAngle = FireworkRocket.AxisAngle, centre = new Vector2(-0.075f, 0.07f),
+                tubeHalfLength = 0.27f, tubeHalfWidth = 0.20f, narrowEnd = 0.5f,
+                uses = v => FireworkRocket.IsRest(v.sprite), active = InUse,
+            };
+            return arcs;
+        }
+
+        /// Os raios avermelhados da bomba rubi (TntBox): arcos de uma borda à outra do vidro da cápsula, no eixo
+        /// inclinado da arte. Ligam sozinhos quando a arte da bomba está no desenho.
+        public static CosmicOrbLightning AttachBomb(SpriteRenderer view)
+        {
+            var arcs = Attach(view);
+            if (arcs == null) return null;
+            arcs.style = new Style
+            {
+                bomb = true, tube = true, additive = true, arcs = 2, spinArcs = 4, life = new Vector2(0.30f, 0.6f),
+                jitter = 0.03f, coreWidth = 0.020f, glowWidth = 0.100f,
+                axisAngle = 69f, centre = new Vector2(0.01f, -0.06f),
+                tubeHalfLength = 0.12f, tubeHalfWidth = 0.28f,
+                uses = v => TntBox.IsRest(v.sprite), active = InUse,
+            };
             return arcs;
         }
 
@@ -331,9 +388,15 @@ namespace RoyalAves.Effects
             Displace(w, mid, hi, amp * 0.55f);
         }
 
-        void LateUpdate() { if (!manual) Step(Time.time, ball != null && ball.IsSpinning); }
+        void LateUpdate()
+        {
+            if (manual) return;
+            var spinning = ball != null ? ball.IsSpinning : style != null && style.active != null && style.active(this);
+            Step(Time.time, spinning);
+        }
 
         bool manual;
+        float idleUntil = -1f;      // parada: próximo raio só depois desta hora
 
         /// Um passo fora do jogo (janela de preview ou render de teste, que não rodam LateUpdate).
         public void ManualStep(float now, bool spinning) { manual = true; Step(now, spinning); }
@@ -343,6 +406,16 @@ namespace RoyalAves.Effects
             if (view == null) return;
             var st = style;
             if (st != null && st.line) { st.core = LineCore; st.glow = LineGlow; st.strength = LineStrength; }
+            if (st != null && st.rocket) { st.core = RocketCore; st.glow = RocketGlow; st.strength = RocketStrength; }
+            if (st != null && st.bomb) { st.core = BombCore; st.glow = BombGlow; st.strength = BombStrength; }
+            // light ball parada com outro desenho (a estrela do prefab, devolvida pelo Animator ou pelo reuso da peça): volta ao orbe
+            if (st == null && ball != null && CosmicOrb.Active && !spinning && !ball.destroying && ball.Phase == ItemMulticolor.SequencePhase.Idle
+                && view.sprite != null && !CosmicOrb.IsRest(view.sprite) && !LightGlobe.IsFrame(view.sprite))
+            {
+                var old = view.sprite;
+                var rest = CosmicOrb.Rest(Mathf.Max(old.bounds.size.x, old.bounds.size.y));
+                if (rest != null) view.sprite = rest;
+            }
             var strength = Strength * (st != null ? st.strength : 1f);
             var on = strength > 0.001f && view.enabled && view.sprite != null && (st != null ? st.uses(view) : CosmicOrb.Uses(view));
             if (!on) { Hide(); return; }
@@ -350,7 +423,7 @@ namespace RoyalAves.Effects
             if (glowMaterial == null) return;
 
             var boost = spinning ? Mathf.Max(1f, SpinBoost) : 1f;
-            var want = Mathf.Clamp(spinning ? (st != null ? st.spinArcs : SpinArcs) : (st != null ? st.arcs : Arcs), 0, MaxArcs);
+            var want = Mathf.Clamp(spinning ? (st != null ? st.spinArcs : SpinArcs) : Mathf.Min(IdleMax, st != null ? st.arcs : Arcs), 0, MaxArcs);
             var side = Mathf.Max(0.01f, Mathf.Max(view.sprite.bounds.size.x, view.sprite.bounds.size.y));
             var radius = CosmicOrb.Radius * side;
             var jitter = st != null ? st.jitter : Jitter;
@@ -361,15 +434,16 @@ namespace RoyalAves.Effects
             var tube = st != null && st.tube;
             var across = tube && st.across != null && st.across(view);
 
+            if (idleUntil < 0f) idleUntil = now + Random.Range(0.3f, Rest.y);      // cada peça começa num tempo diferente
             var alive = 0;
             for (var i = 0; i < arcs.Length; i++)
             {
                 var arc = arcs[i] ?? (arcs[i] = new Arc());
-                if (arc.alive && now - arc.born > arc.life) arc.alive = false;
+                if (arc.alive && now - arc.born > arc.life) { arc.alive = false; if (!spinning) idleUntil = Mathf.Max(idleUntil, now + Random.Range(Rest.x, Rest.y)); }
                 if (arc.alive) alive++;
             }
             for (var i = 0; i < arcs.Length && alive < want; i++)
-                if (!arcs[i].alive) { Spawn(arcs[i], now, boost); alive++; }
+                if (!arcs[i].alive && (spinning || now >= idleUntil)) { Spawn(arcs[i], now, boost); alive++; }
 
             for (var i = 0; i < arcs.Length; i++)
             {
@@ -381,8 +455,8 @@ namespace RoyalAves.Effects
                 }
                 if (arc.glow == null)
                 {
-                    arc.glow = Line("Arco " + (i + 1) + " (luz)", tube ? glowAlphaMaterial : glowMaterial, 1);
-                    arc.core = Line("Arco " + (i + 1) + " (miolo)", tube ? coreAlphaMaterial : coreMaterial, 2);
+                    arc.glow = Line("Arco " + (i + 1) + " (luz)", tube && !st.additive ? glowAlphaMaterial : glowMaterial, 1);
+                    arc.core = Line("Arco " + (i + 1) + " (miolo)", tube && !st.additive ? coreAlphaMaterial : coreMaterial, 2);
                 }
                 if (now - arc.rolled >= Flicker / boost) { Roll(arc); arc.rolled = now; }
 
@@ -396,13 +470,21 @@ namespace RoyalAves.Effects
                     // na frente do cilindro); o tremor é atravessado ao eixo
                     var axis = across ? Vector3.right : Vector3.up;
                     var wide = across ? Vector3.up : Vector3.right;
+                    if (!float.IsNaN(st.axisAngle))
+                    {
+                        var rad = st.axisAngle * Mathf.Deg2Rad;
+                        axis = new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0f);
+                        wide = new Vector3(axis.y, -axis.x, 0f);
+                    }
+                    var centre = new Vector3(st.centre.x * side, st.centre.y * side, 0f);
                     for (var j = 0; j <= Segments; j++)
                     {
                         var t = j / (float)Segments;
                         var a = Mathf.Lerp(arc.p0.x, arc.p1.x, t);
                         var u = Mathf.Lerp(arc.p0.y, arc.p1.y, t);
                         var lift = Mathf.Sin(t * Mathf.PI);
-                        points[j] = axis * (u * st.tubeHalfLength * side) + wide * (Mathf.Sin(a) * st.tubeHalfWidth * side + jitter * side * arc.wobble[j] * (0.35f + 0.65f * lift));
+                        var halfWidth = st.tubeHalfWidth * Mathf.Lerp(1f, st.narrowEnd, Mathf.Clamp01(u));
+                        points[j] = centre + axis * (u * st.tubeHalfLength * side) + wide * (Mathf.Sin(a) * halfWidth * side + jitter * side * arc.wobble[j] * (0.35f + 0.65f * lift));
                     }
                 }
                 else

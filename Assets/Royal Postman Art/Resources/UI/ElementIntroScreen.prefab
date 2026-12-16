@@ -193,7 +193,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 116}
+  m_AnchoredPosition: {x: 0, y: 106.58795}
   m_SizeDelta: {x: 520, y: 520}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4841748841030481140
@@ -395,6 +395,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1885968098675660066}
   - component: {fileID: 1001633305254744821}
+  - component: {fileID: 7137516266975216060}
   m_Layer: 0
   m_Name: "Brilho m\xE1gico"
   m_TagString: Untagged
@@ -483,6 +484,42 @@ MonoBehaviour:
   speed: 1
   autoPlay: 1
   intensity: 1
+--- !u!114 &7137516266975216060
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2191022177801322008}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74a34f26c317bb944bf5840de27193f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Effects.UIArcaneAura
+  subject: {fileID: 4698659914183838377}
+  auraColor: {r: 0.22, g: 0.52, b: 1, a: 1}
+  runeColor: {r: 0.55, g: 0.88, b: 1, a: 1}
+  moteColors:
+  - {r: 0.55, g: 0.88, b: 1, a: 1}
+  - {r: 0.3, g: 0.55, b: 1, a: 1}
+  - {r: 0.88, g: 0.97, b: 1, a: 1}
+  auraAlpha: 0.95
+  auraSize: 0.95
+  runeAlpha: 0.8
+  runeSize: 0.66
+  runeSpin: 10
+  moteCount: 9
+  trail: 6
+  orbit: {x: 0.4, y: 0.11}
+  orbitTilt: -12
+  orbitSpeed: 0.22
+  moteSize: 0.06
+  dustCount: 18
+  dustLife: 2.6
+  dustSize: 0.022
+  burstSparks: 18
+  burstSeconds: 0.9
+  autoPlay: 0
 --- !u!1 &2735955903173329667
 GameObject:
   m_ObjectHideFlags: 0
@@ -623,6 +660,11 @@ MonoBehaviour:
   icon: {fileID: 8604036990582942857}
   instruction: {fileID: 6611111189974758043}
   instructionText: {fileID: 8972784130113754052}
+  subtitle: {fileID: 8689797961453127104}
+  itemSubtitlePt: {fileID: 21300000, guid: 203ff2e3e00e2dd46b708cc268dfbb0d, type: 3}
+  itemSubtitleEn: {fileID: 21300000, guid: ba8bb5ae5a9b35949b575a25b0711dd4, type: 3}
+  modifierSubtitlePt: {fileID: 21300000, guid: 1412e1dfe8fba1940bde6e1cc28c2fbe, type: 3}
+  modifierSubtitleEn: {fileID: 21300000, guid: aad2bd7c5e3e7e344b370d747111a5f8, type: 3}
   glow: []
   fadeIn: 0.18
   autoCloseSeconds: 0

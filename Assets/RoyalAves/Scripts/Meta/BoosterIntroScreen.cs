@@ -1,5 +1,5 @@
 // Tela intermediária de uso de power-up (estilo Royal Match). Quando o jogador escolhe martelo, flecha ou canhão, o jogo
-// escurece tudo MENOS o tabuleiro; em cima aparecem a figura do power-up com brilho dourado atrás, o nome e o texto de
+// escurece tudo MENOS o tabuleiro; em cima aparecem a figura do power-up com aura de fogo azul místico atrás, o nome e o texto de
 // como usar; embaixo só o botão selecionado continua visível, com partículas atrás. Some quando o power-up é usado ou
 // cancelado. Não bloqueia o toque no tabuleiro (as faixas escuras não recebem toque), então usar o power-up funciona
 // como antes; tocar no botão em destaque cancela a seleção.
@@ -73,6 +73,17 @@ namespace RoyalAves.Meta
         [SerializeField] Vector2 iconRimRadius = new Vector2(0.018f, 0.04f);
         [Range(0f, 1f)] [SerializeField] float iconRimAlpha = 1f;
 
+        [Header("Aura de fogo místico azul atrás da figura (a mesma do Machado Rompedor)")]
+        [Tooltip("Ligado: troca o brilho dourado atrás da figura pelo fogo azul e deixa o contorno azul.")]
+        [SerializeField] bool mysticFire = true;
+        [Tooltip("Tamanho do fogo em múltiplos do ícone.")]
+        [SerializeField] float fireSize = 1.7f;
+        [SerializeField] float firePower = 1.15f;
+        [Tooltip("Quanto o fogo sobe em relação ao centro do ícone (fração do tamanho do fogo).")]
+        [SerializeField] float fireRise = 0.08f;
+        [Range(0f, 1f)] [SerializeField] float fireAlpha = 1f;
+        [SerializeField] Color fireRimColor = new Color(0.45f, 0.78f, 1f, 1f);
+
         [Header("Contorno luminoso do botão (desligado: só o brilho atrás)")]
         [SerializeField] bool useOutline = false;
         [SerializeField] Color outlineColor = new Color(1f, 0.86f, 0.22f, 1f);
@@ -97,6 +108,11 @@ namespace RoyalAves.Meta
         Material dimInstance;
         Image rimInner, rimOuter;
         Material rimInnerMaterial, rimOuterMaterial;
+        Image fire;
+        Material fireMaterial;
+        static readonly int FireT = Shader.PropertyToID("_T"), FirePowerId = Shader.PropertyToID("_Power"),
+            FireDeepId = Shader.PropertyToID("_Deep"), FireMidId = Shader.PropertyToID("_Mid"), FireHotId = Shader.PropertyToID("_Hot"),
+            RendererColor = Shader.PropertyToID("_RendererColor");
         Texture2D holeTexture;
         Vector2 snapshotCenter;
         Vector2Int lastScreen;
@@ -269,6 +285,7 @@ namespace RoyalAves.Meta
             if (dimInstance != null) Destroy(dimInstance);
             if (rimInnerMaterial != null) Destroy(rimInnerMaterial);
             if (rimOuterMaterial != null) Destroy(rimOuterMaterial);
+            if (fireMaterial != null) Destroy(fireMaterial);
             ReleaseBoardCamera();
         }
 
@@ -321,6 +338,7 @@ namespace RoyalAves.Meta
                 icon.rectTransform.anchoredPosition = iconBasePosition + e.iconOffset;
             }
             RefreshRim();
+            RefreshFire();
             var hasName = e.nameSpritePt != null || e.nameSpriteEn != null;
             if (nameLocalized != null)
             {
@@ -361,6 +379,54 @@ namespace RoyalAves.Meta
                 image.preserveAspect = true;
                 image.gameObject.SetActive(show);
             }
+        }
+
+        /// Fogo azul místico (shader RoyalAves/StormAura, cores da aura do Machado Rompedor) logo atrás da figura,
+        /// no lugar do brilho dourado do headerGlow.
+        void RefreshFire()
+        {
+            if (icon == null) return;
+            if (headerGlow != null) headerGlow.gameObject.SetActive(!mysticFire);
+            var show = mysticFire && icon.sprite != null;
+            if (fire == null && show)
+            {
+                var shader = Shader.Find("RoyalAves/StormAura");
+                if (shader == null) shader = Resources.Load<Shader>("Shaders/StormAura");
+                if (shader == null || !shader.isSupported) return;
+                fireMaterial = new Material(shader) { name = "Aura azul (tela de uso)", hideFlags = HideFlags.HideAndDontSave };
+                fireMaterial.SetColor(RendererColor, Color.white);      // na UI ninguém preenche _RendererColor
+                fireMaterial.SetColor(FireDeepId, PowerUpVfxPlayer.StormAuraDeep);
+                fireMaterial.SetColor(FireMidId, PowerUpVfxPlayer.StormAuraMid);
+                fireMaterial.SetColor(FireHotId, PowerUpVfxPlayer.StormAuraHot);
+                var go = new GameObject("Aura de fogo azul", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)) { hideFlags = HideFlags.DontSave };
+                var rect = (RectTransform)go.transform;
+                rect.SetParent(icon.rectTransform.parent, false);
+                rect.SetSiblingIndex(icon.rectTransform.GetSiblingIndex());           // logo atrás do ícone
+                fire = go.GetComponent<Image>();
+                fire.raycastTarget = false;
+                fire.material = fireMaterial;
+            }
+            if (fire != null) fire.gameObject.SetActive(show);
+            PlaceFire(0f);
+        }
+
+        void PlaceFire(float t)
+        {
+            if (fire == null || !fire.gameObject.activeSelf || icon == null) return;
+            var rect = icon.rectTransform;
+            var fr = fire.rectTransform;
+            fr.anchorMin = rect.anchorMin; fr.anchorMax = rect.anchorMax; fr.pivot = new Vector2(0.5f, 0.5f);
+            var size = rect.rect.size;
+            var beat = 0.5f + 0.5f * Mathf.Sin(t * 5.2f);
+            var wide = Mathf.Max(size.x, size.y) * fireSize * (1f + 0.06f * beat);
+            var centre = rect.anchoredPosition + Vector2.Scale(new Vector2(0.5f, 0.5f) - rect.pivot, Vector2.Scale(size, rect.localScale));
+            fr.anchoredPosition = centre + Vector2.up * (wide * fireRise * rect.localScale.y);
+            fr.sizeDelta = new Vector2(wide, wide);
+            fr.localScale = rect.localScale;
+            fr.localRotation = Quaternion.identity;
+            fireMaterial.SetFloat(FireT, t);
+            fireMaterial.SetFloat(FirePowerId, firePower * (0.85f + 0.3f * beat));
+            fire.color = new Color(1f, 1f, 1f, fireAlpha * (t <= 0f ? 1f : Mathf.Clamp01(t / 0.3f)));
         }
 
         Image MakeRim(string label, Material material)
@@ -454,11 +520,13 @@ namespace RoyalAves.Meta
                 var k = iconPopSeconds > 0f ? EaseOutBack(t / iconPopSeconds) : 1f;
                 icon.rectTransform.localScale = iconBaseScale * Mathf.Max(0.05f, entry.iconScale) * Mathf.Max(0.01f, k);
             }
+            PlaceFire(Mathf.Max(0.0001f, t));
             if (rimInner != null && rimInner.gameObject.activeSelf)
             {
                 var pulse = 0.9f + 0.1f * Mathf.Sin(t * 5f);
-                rimInner.color = new Color(iconRimColor.r, iconRimColor.g, iconRimColor.b, iconRimAlpha * pulse);
-                rimOuter.color = new Color(iconRimColor.r, iconRimColor.g, iconRimColor.b, iconRimAlpha * 0.55f * pulse);
+                var rc = mysticFire ? fireRimColor : iconRimColor;
+                rimInner.color = new Color(rc.r, rc.g, rc.b, iconRimAlpha * pulse);
+                rimOuter.color = new Color(rc.r, rc.g, rc.b, iconRimAlpha * 0.55f * pulse);
             }
             for (var i = 0; i < outlines.Count; i++)
             {

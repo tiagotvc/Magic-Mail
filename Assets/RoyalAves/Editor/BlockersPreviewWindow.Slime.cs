@@ -11,7 +11,7 @@ namespace RoyalAves.EditorTools
     public sealed partial class BlockersPreviewWindow
     {
         const int SlimeGoal = 8, SlimeWaves = 4;
-        static readonly string[] UpperKinds = { "Folhagem", "Slime" };
+        static readonly string[] UpperKinds = { "Folhagem", "Slime", "Cera" };
         static readonly string[] SlimeShape = { "........", ".SSSSSS.", ".SSSSSS.", ".SSSSSS.", ".SSSSSS.", ".SSS.SS.", "..SS..S.", "........" };
 
         sealed class Popping { public SlimeBurst model; public int col, row; }

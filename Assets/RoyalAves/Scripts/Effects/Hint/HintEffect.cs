@@ -121,7 +121,7 @@ namespace RoyalAves.Effects
         [Header("Tempo e ordem de desenho")]
         [Min(0)] public float fadeIn = 0.25f;
         [Min(0)] public float fadeOut = 0.35f;
-        public string sortingLayer = "Item mask";
+        public string sortingLayer = "Effects";      // acima da folhagem
         public int sortingOrder = 60;
 
         // ------------------------------------------------------------------------------------------ estado

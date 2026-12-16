@@ -628,6 +628,7 @@ namespace RoyalAves.Effects
                 var art = FireworkRocket.BoardSprite(FireworkSize);
                 if (art != null && main.sprite != art) beetle.SetMain(art);
                 FireworkRocket.Attach(main);      // pavio aceso enquanto está parado
+                CosmicOrbLightning.AttachRocket(main);      // raios dourados de energia correndo pelo corpo
                 return beetle;
             }
             if (HasBat) { if (!IsBat(main.sprite)) beetle.SetMain(bat[0]); return beetle; }

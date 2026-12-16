@@ -81,7 +81,7 @@ namespace RoyalAves.Effects
         [Header("Material e desenho")]
         [Tooltip("Aditivo (luz). Os fragmentos usam o material normal de sprite.")]
         public Material additive;
-        public string sortingLayer = "Item mask";
+        public string sortingLayer = "Effects";      // acima da folhagem
         [Tooltip("Ordem base dentro da camada; os efeitos ficam acima das peças.")]
         public int sortingBase = 70;
 

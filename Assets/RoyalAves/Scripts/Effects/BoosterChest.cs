@@ -81,7 +81,8 @@ namespace RoyalAves.Effects
 
         // contadores guardados: linha, dinamite, bola de luz, foguete (a ordem dos campos do motor)
         readonly int[] counts = new int[4];
-        bool waiting, running, holding, free;      // free = boosters ilimitados valendo quando a fase abriu
+        bool waiting, running, holding;
+        readonly bool[] free = new bool[4];       // ilimitado valendo (por tipo) quando a fase abriu
         float readySince = -1f;
         LevelData waitingLevel;
         GameObject root, wind;
@@ -98,7 +99,8 @@ namespace RoyalAves.Effects
             counts[0] = level.BoostStriped; counts[1] = level.BoostPackage; counts[2] = level.BoostColorfullBomb; counts[3] = level.BoostMarmalade;
             if (counts.Sum() <= 0) return;
             level.BoostStriped = 0; level.BoostPackage = 0; level.BoostColorfullBomb = 0; level.BoostMarmalade = 0;
-            free = InfiniteBoosters.Remaining > TimeSpan.Zero;
+            free[0] = InfiniteBoosters.RemainingFor(BoostType.Stripes) > TimeSpan.Zero; free[1] = InfiniteBoosters.RemainingFor(BoostType.Packages) > TimeSpan.Zero;
+            free[2] = InfiniteBoosters.RemainingFor(BoostType.MulticolorCandy) > TimeSpan.Zero; free[3] = InfiniteBoosters.RemainingFor(BoostType.Marmalade) > TimeSpan.Zero;
             waiting = true; readySince = -1f; waitingLevel = level.levelData;
         }
 
@@ -292,14 +294,14 @@ namespace RoyalAves.Effects
             return list;
         }
 
-        // O motor desconta um do estoque por tipo (não por peça); com os ilimitados da loja não desconta nada.
+        // O motor desconta um do estoque por tipo (não por peça); o tipo que está ilimitado (loja ou recompensa) não desconta.
         void Spend()
         {
-            if (free || InitScript.Instance == null) return;
-            if (counts[0] > 0) InitScript.Instance.SpendBoost(BoostType.Stripes);
-            if (counts[1] > 0) InitScript.Instance.SpendBoost(BoostType.Packages);
-            if (counts[2] > 0) InitScript.Instance.SpendBoost(BoostType.MulticolorCandy);
-            if (counts[3] > 0) InitScript.Instance.SpendBoost(BoostType.Marmalade);
+            if (InitScript.Instance == null) return;
+            if (counts[0] > 0 && !free[0]) InitScript.Instance.SpendBoost(BoostType.Stripes);
+            if (counts[1] > 0 && !free[1]) InitScript.Instance.SpendBoost(BoostType.Packages);
+            if (counts[2] > 0 && !free[2]) InitScript.Instance.SpendBoost(BoostType.MulticolorCandy);
+            if (counts[3] > 0 && !free[3]) InitScript.Instance.SpendBoost(BoostType.Marmalade);
         }
 
         static List<Item> Candidates(FieldBoard field, int count)

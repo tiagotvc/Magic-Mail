@@ -11,7 +11,8 @@ namespace RoyalAves.Effects
     // um match comum.
     public static class PowerUpEffectOrder
     {
-        public const string SortingLayer = "Item mask";
+        // "Effects" fica acima de "Foliage" (a folhagem cobre as peças, mas não os efeitos de power-up)
+        public const string SortingLayer = "Effects";
         public const int Value = 100;
 
         // Põe todo renderer do efeito (sprites, partículas, linhas) nessa camada/ordem, preservando a ordem

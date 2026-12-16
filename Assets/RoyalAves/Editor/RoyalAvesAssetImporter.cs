@@ -260,6 +260,9 @@ namespace RoyalAves.EditorTools
             // This kit owns native Sprite assets with explicit pixel rectangles. Resizing its textures
             // here invalidates those rectangles and clips the right/bottom of the painted UI.
             if (RoyalPostmanTextureImportPolicy.Owns(assetPath)) return;
+            // mapas de material da cera (kit de shader): não são sprites; o tipo (normal/linear/repeat) fica no .meta
+            if (assetPath.StartsWith("Assets/RoyalAves/Art/Obstacles/UpperLayer/Wax/wax-") && (assetPath.Contains("-height") || assetPath.Contains("-normal") ||
+                assetPath.EndsWith("wax-albedo.png") || assetPath.EndsWith("wax-occlusion.png") || assetPath.EndsWith("wax-smoothness.png"))) return;
             // Snow modal pieces use explicit sprite rectangles to remove transparent export margins.
             // Their builder owns these settings, including the four separate snow corners.
             if (assetPath.StartsWith("Assets/RoyalAves/Art/modal/")) return;

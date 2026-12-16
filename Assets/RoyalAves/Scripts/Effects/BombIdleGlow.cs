@@ -17,6 +17,7 @@ namespace RoyalAves.Effects
             var component = bomb.GetComponent<BombIdleGlow>();
             if (component == null) component = bomb.gameObject.AddComponent<BombIdleGlow>();
             component.bomb = bomb;
+            CosmicOrbLightning.AttachBomb(bomb.GetSpriteRenderer());      // raios avermelhados de energia no vidro da cápsula
         }
 
         void LateUpdate()

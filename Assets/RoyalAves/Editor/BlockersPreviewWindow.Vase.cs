@@ -11,7 +11,7 @@ namespace RoyalAves.EditorTools
     public sealed partial class BlockersPreviewWindow
     {
         const int VaseGoal = 3;
-        static readonly string[] LayeredKinds = { "Arbusto", "Vaso", "Caixote", "Poções", "Caixote cor" };
+        static readonly string[] LayeredKinds = { "Arbusto", "Vaso", "Caixote", "Poções", "Caixote cor", "Unicórnio", "Sarcófago" };
         static readonly string[] VaseShape = { "........", "........", "..V..V..", "...VV...", "...VV...", "..V..V..", "........", "V......V" };
 
         sealed class Shard { public int piece; public Vector2 at, speed; public float spin, angle, age; }

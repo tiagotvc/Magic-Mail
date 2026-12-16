@@ -211,6 +211,14 @@ namespace RoyalAves.Effects
         {
             if (item == null) return;
             if (ColorPotionBoard.On(item)) return;      // a poção não leva o feixe de luz da joia
+            // o orbe cósmico não leva o brilho do talismã (halo e estrelinhas em volta): fica só com os raios dele
+            if (kind == JewelShineKind.Talisman && CosmicOrb.Active)
+            {
+                var view = item.GetSpriteRenderer();
+                var old = view != null ? view.GetComponent<PowerUpJewelShine>() : null;
+                if (old != null) { if (Application.isPlaying) Destroy(old); else DestroyImmediate(old); }      // peça reaproveitada do pool
+                return;
+            }
             var shine = AttachTo(item.GetSpriteRenderer(), kind);
             if (shine != null) shine.busy = () => item == null || item.destroying;
         }

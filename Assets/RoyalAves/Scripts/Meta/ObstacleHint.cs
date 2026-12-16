@@ -20,7 +20,7 @@ namespace RoyalAves.Meta
 {
     public sealed class ObstacleHint : MonoBehaviour
     {
-        const string SortingLayer = "Item mask";
+        const string SortingLayer = "Effects";      // acima da folhagem
         const int DimOrder = 80;
         static ObstacleHint current;
         // fase em que a dica já foi iniciada: ela aparece uma vez só, no começo (os eventos de início podem disparar de novo no meio da fase)

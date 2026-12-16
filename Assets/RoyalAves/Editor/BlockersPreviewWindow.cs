@@ -32,7 +32,7 @@ namespace RoyalAves.EditorTools
         // Tipos: 0 bambu, 1 folhagem, 2 grama, 3 vaso, 4 abelha, 5 caixote, 6 poção, 7 caixote colorido, 8 slime, 9 runa.
         sealed class Flyer { public Vector2 from, to, bend; public float age, life, spin; public int kind; public Sprite art; }
         readonly List<Flyer> flyers = new List<Flyer>();
-        readonly int[] goalLeft = new int[10]; readonly float[] goalPulse = { 10f, 10f, 10f, 10f, 10f, 10f, 10f, 10f, 10f, 10f };
+        readonly int[] goalLeft = new int[18]; readonly float[] goalPulse = Enumerable.Repeat(10f, 18).ToArray();      // 10 e 11 areia (Sand.cs, Scroll.cs), 12 espírito (Urn.cs), 13 areia do unicórnio (Unicorn.cs), 14 sarcófago (Sarcophagus.cs), 15 ampulheta (Hourglass.cs), 16 pedra rúnica (RuneStone.cs), 17 cera (Wax.cs)
         Sprite bambooGoal, grassGoal; Rect lastBoard, goalBox; float lastCell = 1f;
         // Corte da grama: o mesmo efeito do jogo (GrassDefoliateEffect): um risco claro atravessa a casa e, atrás dele,
         // lâminas recortadas da própria arte da grama saltam, giram e caem.
@@ -83,9 +83,19 @@ namespace RoyalAves.EditorTools
             ResetPortal();
             ResetSlime();
             ResetRune();
+            ResetScroll();
+            ResetLowerSand();
+            ResetUrn();
+            ResetUnicorn();
+            ResetSarcophagus();
+            ResetPlate();
+            ResetBelt();
+            ResetHourglass();
+            ResetRuneStone();
+            ResetWax();
         }
 
-        void OnDisable() { EditorApplication.update -= Tick; ReleaseSlime(); ReleaseRune(); }
+        void OnDisable() { EditorApplication.update -= Tick; ReleaseSlime(); ReleaseRune(); ReleaseWax(); }
 
         void LoadArt()
         {
@@ -112,6 +122,15 @@ namespace RoyalAves.EditorTools
             LoadColorCrateArt();
             LoadPortalArt();
             LoadSlimeArt();
+            LoadScrollArt();
+            LoadUrnArt();
+            LoadUnicornArt();
+            LoadSarcophagusArt();
+            LoadPlateArt();
+            LoadBeltArt();
+            LoadHourglassArt();
+            LoadRuneStoneArt();
+            LoadWaxArt();
             if (shine == null) shine = BambooLayer.ShineTexture();
             if (chipArt == null) chipArt = BambooLayer.ChipTexture();
             if (dustArt == null) dustArt = BambooLayer.DustTexture();
@@ -189,7 +208,7 @@ namespace RoyalAves.EditorTools
         void Tick()
         {
             var now = EditorApplication.timeSinceStartup;
-            var dt = Mathf.Min(0.05f, (float)(now - lastTime)); lastTime = now;
+            var dt = frozen ? 0f : Mathf.Min(0.05f, (float)(now - lastTime)); lastTime = now;
             clock += dt;
             var busy = sinceHit < BushLayer.HitSeconds + 0.1f || leaves.Count > 0 || (sinceGone >= 0f && sinceGone < 2f);
             sinceHit += dt;
@@ -233,9 +252,12 @@ namespace RoyalAves.EditorTools
             TickCrate(dt);
             TickPotion(dt);
             TickSlime(dt);
-            if (Types[type] == "Only Boosters") { TickRune(dt); Repaint(); }
-            if (Types[type] == "Special") { TickPortal(dt); Repaint(); }
-            if (Types[type] == "Column") { TickBamboo(dt); Repaint(); }
+            TickWax(dt);
+            if (Types[type] == "Layered" && layeredKind == 5) TickUnicorn(dt);
+            if (Types[type] == "Only Boosters") { if (boosterKind == 1) TickRuneStone(dt); else TickRune(dt); Repaint(); }
+            if (Types[type] == "Special") { if (specialKind == 3) TickHourglass(dt); else if (specialKind == 2) { TickPlate(dt); TickBelt(dt); } else if (specialKind == 1) TickPlate(dt); else TickPortal(dt); Repaint(); }
+            if (Types[type] == "Column") { if (columnKind == 1) TickScroll(dt); else TickBamboo(dt); Repaint(); }
+            if (Types[type] == "Generator" && generatorKind == 1) TickUrn(dt);
             else if (Types[type] == "Generator" || (Types[type] == "Layered" && layeredKind >= 1)) Repaint();
             else if (Types[type] == "Upper Layer" || Types[type] == "Lower Layer") Repaint();
             else if (busy) Repaint();
@@ -273,6 +295,7 @@ namespace RoyalAves.EditorTools
 
         void OnGUI()
         {
+            if (frozen && Event.current.type == EventType.MouseDown) frozen = false;      // clique do usuário: solta a pausa das fotos
             type = GUILayout.Toolbar(type, Types, GUILayout.Height(24f));
             var area = new Rect(0f, 30f, Mathf.Max(100f, position.width - Panel), position.height - 30f);
             var side = new Rect(area.xMax + 8f, 38f, Panel - 16f, position.height - 46f);
@@ -280,28 +303,67 @@ namespace RoyalAves.EditorTools
             switch (Types[type])
             {
                 case "Layered":
-                    if (layeredKind == 4) DrawColorCrate(area); else if (layeredKind == 3) DrawPotion(area); else if (layeredKind == 2) DrawCrate(area); else if (layeredKind == 1) DrawVase(area); else DrawBush(area);
+                    if (layeredKind == 6) DrawSarcophagus(area); else if (layeredKind == 5) DrawUnicorn(area); else if (layeredKind == 4) DrawColorCrate(area); else if (layeredKind == 3) DrawPotion(area); else if (layeredKind == 2) DrawCrate(area); else if (layeredKind == 1) DrawVase(area); else DrawBush(area);
                     GUILayout.BeginArea(side);
                     layeredKind = GUILayout.SelectionGrid(layeredKind, LayeredKinds, 3);
                     EditorGUILayout.Space();
-                    if (layeredKind == 4) ColorCratePanel(); else if (layeredKind == 3) PotionPanel(); else if (layeredKind == 2) CratePanel(); else if (layeredKind == 1) VasePanel(); else BushPanel();
+                    if (layeredKind == 6) SarcophagusPanel(); else if (layeredKind == 5) UnicornPanel(); else if (layeredKind == 4) ColorCratePanel(); else if (layeredKind == 3) PotionPanel(); else if (layeredKind == 2) CratePanel(); else if (layeredKind == 1) VasePanel(); else BushPanel();
                     GUILayout.EndArea();
                     break;
-                case "Generator": DrawHive(area); GUILayout.BeginArea(side); hiveScroll = GUILayout.BeginScrollView(hiveScroll); HivePanel(); GUILayout.EndScrollView(); GUILayout.EndArea(); break;
-                case "Column": DrawBamboo(area); GUILayout.BeginArea(side); BambooPanel(); GUILayout.EndArea(); break;
-                case "Lower Layer": DrawGrass(area); GUILayout.BeginArea(side); LowerPanel(); GUILayout.EndArea(); break;
-                case "Upper Layer":
-                    if (upperKind == 1) DrawSlimeBoard(area); else DrawFoliage(area);
+                case "Generator":
+                    if (generatorKind == 1) DrawUrn(area); else DrawHive(area);
                     GUILayout.BeginArea(side);
-                    upperKind = GUILayout.SelectionGrid(upperKind, UpperKinds, 2);
+                    generatorKind = GUILayout.SelectionGrid(generatorKind, GeneratorKinds, 2);
                     EditorGUILayout.Space();
-                    if (upperKind == 1) { slimeScroll = GUILayout.BeginScrollView(slimeScroll); SlimePanel(); GUILayout.EndScrollView(); } else UpperPanel();
+                    hiveScroll = GUILayout.BeginScrollView(hiveScroll);
+                    if (generatorKind == 1) UrnPanel(); else HivePanel();
+                    GUILayout.EndScrollView(); GUILayout.EndArea();
+                    break;
+                case "Column":
+                    if (columnKind == 1) DrawScroll(area); else DrawBamboo(area);
+                    GUILayout.BeginArea(side);
+                    columnKind = GUILayout.SelectionGrid(columnKind, ColumnKinds, 2);
+                    EditorGUILayout.Space();
+                    if (columnKind == 1) { scrollPanelScroll = GUILayout.BeginScrollView(scrollPanelScroll); ScrollPanel(); GUILayout.EndScrollView(); } else BambooPanel();
                     GUILayout.EndArea();
                     break;
-                case "Only Boosters": DrawRune(area); GUILayout.BeginArea(side); RunePanel(); GUILayout.EndArea(); break;
-                case "Special": DrawPortal(area); GUILayout.BeginArea(side); PortalPanel(); GUILayout.EndArea(); break;
+                case "Lower Layer":
+                    if (lowerKind == 1) DrawLowerSand(area); else DrawGrass(area);
+                    GUILayout.BeginArea(side);
+                    lowerKind = GUILayout.SelectionGrid(lowerKind, LowerKinds, 2);
+                    EditorGUILayout.Space();
+                    if (lowerKind == 1) SandLowerPanel(); else LowerPanel();
+                    GUILayout.EndArea();
+                    break;
+                case "Upper Layer":
+                    if (upperKind == 2) DrawWaxBoard(area); else if (upperKind == 1) DrawSlimeBoard(area); else DrawFoliage(area);
+                    GUILayout.BeginArea(side);
+                    upperKind = GUILayout.SelectionGrid(upperKind, UpperKinds, 3);
+                    EditorGUILayout.Space();
+                    if (upperKind == 2) { waxScroll = GUILayout.BeginScrollView(waxScroll); WaxPanel(); GUILayout.EndScrollView(); } else if (upperKind == 1) { slimeScroll = GUILayout.BeginScrollView(slimeScroll); SlimePanel(); GUILayout.EndScrollView(); } else UpperPanel();
+                    GUILayout.EndArea();
+                    break;
+                case "Only Boosters":
+                    if (boosterKind == 1) DrawRuneStoneBoard(area); else DrawRune(area);
+                    GUILayout.BeginArea(side);
+                    boosterKind = GUILayout.SelectionGrid(boosterKind, BoosterKinds, 2);
+                    EditorGUILayout.Space();
+                    if (boosterKind == 1) { rsScroll = GUILayout.BeginScrollView(rsScroll); RuneStonePanel(); GUILayout.EndScrollView(); } else RunePanel();
+                    GUILayout.EndArea();
+                    break;
+                case "Special":
+                    if (specialKind == 3) DrawHourglassBoard(area); else if (specialKind == 2) DrawBelts(area); else if (specialKind == 1) DrawPlates(area); else DrawPortal(area);
+                    GUILayout.BeginArea(side);
+                    var kindBefore = specialKind;
+                    specialKind = GUILayout.SelectionGrid(specialKind, SpecialKinds, 2);
+                    if (kindBefore != specialKind) { ResetPlate(); ResetBelt(); ResetHourglass(); }
+                    EditorGUILayout.Space();
+                    if (specialKind == 3) { hgScroll = GUILayout.BeginScrollView(hgScroll); HourglassPanel(); GUILayout.EndScrollView(); } else if (specialKind == 2) BeltPanel(); else if (specialKind == 1) PlatePanel(); else PortalPanel();
+                    GUILayout.EndArea();
+                    break;
                 default: Note(area, "Ainda não há bloqueador deste tipo."); break;
             }
+            CaptureIfAsked();
         }
 
         static void Note(Rect area, string text)
@@ -635,7 +697,7 @@ namespace RoyalAves.EditorTools
         void DrawIcon(int kind, Vector2 centre, float size, float angle, float alpha, Sprite own = null)
         {
             if (kind == HiveGoal) { DrawBee(centre, size, false, angle, alpha, false); return; }      // a abelha inteira, de asas paradas
-            var sprite = own != null ? own : kind == RuneGoal ? RoyalAves.Effects.RuneArt.Whole : kind == SlimeGoal ? slimeGoalArt : kind == ColorCrateGoal ? colorCrateGoalArt : kind == PotionGoal ? potionGoalArt : kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : kind == CrateGoal ? (crateArt != null ? crateArt[0] : null) : grassGoal;
+            var sprite = own != null ? own : kind == WaxGoal ? waxIcon : kind == RuneStoneGoal ? rsIcon : kind == HourglassGoal ? hgIcon : kind == SarcGoal ? sarcLid : kind == SandGoal && sheetArt != null ? sheetArt : kind == SandGoal || kind == SandLowerGoal || kind == UnicornGoal ? sandArt : kind == SpiritGoal ? spiritArt : kind == RuneGoal ? RoyalAves.Effects.RuneArt.Whole : kind == SlimeGoal ? slimeGoalArt : kind == ColorCrateGoal ? colorCrateGoalArt : kind == PotionGoal ? potionGoalArt : kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : kind == CrateGoal ? (crateArt != null ? crateArt[0] : null) : grassGoal;
             var texture = sprite != null ? sprite.texture : kind == 2 ? grass : null;
             if (texture == null) return;
             float h = size, w = size * texture.width / Mathf.Max(1f, texture.height);

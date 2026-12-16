@@ -12,7 +12,10 @@ namespace RoyalAves.EditorTools
         static AudioSource[] voices;
         static int next;
 
-        public static void Play(AudioClip clip, float volume)
+        public static void Play(AudioClip clip, float volume) => Play(clip, volume, 1f);
+
+        /// "pitch": 1 = normal (um pouquinho diferente a cada toque evita o som repetido igual).
+        public static void Play(AudioClip clip, float volume, float pitch)
         {
             if (clip == null) return;
             if (root == null || voices == null || voices[0] == null)
@@ -31,7 +34,7 @@ namespace RoyalAves.EditorTools
             var free = voices[next % Voices];
             for (var i = 0; i < Voices; i++) { var voice = voices[(next + i) % Voices]; if (!voice.isPlaying) { free = voice; break; } }
             next = (System.Array.IndexOf(voices, free) + 1) % Voices;
-            free.Stop(); free.clip = clip; free.volume = Mathf.Clamp01(volume); free.Play();
+            free.Stop(); free.clip = clip; free.volume = Mathf.Clamp01(volume); free.pitch = pitch; free.Play();
         }
     }
 }

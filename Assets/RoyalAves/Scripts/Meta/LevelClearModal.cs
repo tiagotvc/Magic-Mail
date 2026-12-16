@@ -109,7 +109,8 @@ namespace RoyalAves.Meta
 
         void Begin()
         {
-            clock = 0f; doubled = false; adPending = false; coinPopAt = -1f;
+            clock = 0f; doubled = false; adPending = false; coinPopAt = -1f; landed = 0;
+            foreach (var f in flyers) if (f != null) f.gameObject.SetActive(false);
             for (var i = 0; i < starAt.Length; i++) starAt[i] = -1f;
             var game = LevelManager.THIS;
             stars = game != null ? Mathf.Clamp(game.stars, 1, 3) : 3;
@@ -209,8 +210,9 @@ namespace RoyalAves.Meta
             }
 
             if (view.starsAmount != null) view.starsAmount.text = "x" + stars;
-            var total = doubled ? coins * 2 : coins;
-            if (view.coinsAmount != null) view.coinsAmount.text = CoinFormat.Short(total);
+            // moedas: sempre o valor normal da fase; depois do anúncio do x2, o bônus aparece ao lado em roxo
+            if (view.coinsAmount != null) view.coinsAmount.text = CoinFormat.Short(coins);
+            SyncBonus();
             if (view.coinsItem != null)
             {
                 view.coinsItem.gameObject.SetActive(coins > 0);
@@ -227,6 +229,107 @@ namespace RoyalAves.Meta
             }
         }
 
+
+        /// Cor do bônus do anúncio (roxo dos modificadores).
+        public static Color BonusColor = new Color(0.72f, 0.30f, 1f);
+        TMP_Text bonus;
+
+        // "+N" roxo do lado do total, só depois que o anúncio do x2 foi assistido (com o mesmo pulo das moedas)
+        void SyncBonus()
+        {
+            var show = doubled && !failed && coins > 0 && view.coinsAmount != null;
+            if (!show) { if (bonus != null) bonus.gameObject.SetActive(false); return; }
+            if (bonus == null)
+            {
+                var copy = Instantiate(view.coinsAmount.gameObject, view.coinsAmount.transform.parent, false);
+                copy.name = "Bônus do anúncio";
+                bonus = copy.GetComponent<TMP_Text>();
+                var rt = bonus.rectTransform;
+                rt.pivot = new Vector2(0f, rt.pivot.y);
+                bonus.alignment = TextAlignmentOptions.MidlineLeft;
+                bonus.enableAutoSizing = false;
+                bonus.fontSize = view.coinsAmount.fontSize;
+            }
+            bonus.gameObject.SetActive(true);
+            bonus.text = "+" + CoinFormat.Short(coins);
+            bonus.color = BonusColor;
+            FlyBonus();      // conta o total antes de medir onde o "+N" fica
+            // logo depois do fim do número normal
+            view.coinsAmount.ForceMeshUpdate();
+            var amount = view.coinsAmount.rectTransform;
+            var end = amount.localPosition.x + view.coinsAmount.textBounds.max.x;
+            var rtb = bonus.rectTransform;
+            rtb.localPosition = new Vector3(end + view.coinsAmount.fontSize * 0.35f, amount.localPosition.y, amount.localPosition.z);
+            rtb.localScale = Vector3.one * (coinPopAt < 0f ? 1f : Pop((clock - coinPopAt) / StarPopSeconds));
+        }
+
+        // ---- moedas do bônus voando até o total (depois do anúncio)
+        /// Quantas moedinhas voam, quando a primeira sai (s depois do anúncio), o intervalo entre elas e quanto cada voo dura.
+        public static int BonusFlyers = 8;
+        public static float FlyStart = 0.45f, FlyGap = 0.08f, FlyTime = 0.55f, FlySize = 0.55f;
+        readonly System.Collections.Generic.List<Image> flyers = new System.Collections.Generic.List<Image>();
+        Image coinIcon;
+        Vector3 coinIconScale = Vector3.one;
+        int landed;
+
+        void FlyBonus()
+        {
+            if (bonus == null || coinPopAt < 0f) return;
+            if (coinIcon == null && view.coinsItem != null)
+            {
+                coinIcon = view.coinsItem.GetComponentsInChildren<Image>(true).FirstOrDefault(i => i.sprite != null && i.gameObject != view.coinsAmount.gameObject);
+                if (coinIcon != null) coinIconScale = coinIcon.rectTransform.localScale;
+            }
+            if (coinIcon == null) return;
+            var t = clock - coinPopAt;
+            var count = Mathf.Max(1, BonusFlyers);
+            while (flyers.Count < count)
+            {
+                var go = new GameObject("Moeda do bônus", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                go.transform.SetParent(view.transform, false);      // por cima de tudo da janela
+                var img = go.GetComponent<Image>();
+                img.sprite = coinIcon.sprite; img.preserveAspect = true; img.raycastTarget = false;
+                img.rectTransform.sizeDelta = coinIcon.rectTransform.rect.size * FlySize;
+                flyers.Add(img);
+            }
+            var from = bonus.transform.TransformPoint(bonus.textBounds.center);
+            var to = coinIcon.transform.position;
+            var arrived = 0; var lastArrival = -10f;
+            for (var i = 0; i < flyers.Count; i++)
+            {
+                var start = FlyStart + i * FlyGap;
+                var u = (t - start) / FlyTime;
+                var img = flyers[i];
+                if (u >= 1f) { arrived++; lastArrival = Mathf.Max(lastArrival, start + FlyTime); }
+                var flying = u > 0f && u < 1f;
+                if (img.gameObject.activeSelf != flying) img.gameObject.SetActive(flying);
+                if (!flying) continue;
+                // sobe em arco a partir do "+N" e mergulha na moeda do total
+                var e = u * u * (3f - 2f * u);
+                var span = (to - from).magnitude;
+                var side = ((i % 2 == 0) ? 1f : -1f) * (0.15f + 0.1f * (i % 3)) * span;
+                var lift = view.transform.up * span * (0.9f + 0.15f * (i % 4)) + view.transform.right * side;
+                var mid = (from + to) * 0.5f + lift;
+                var p = Vector3.Lerp(Vector3.Lerp(from, mid, e), Vector3.Lerp(mid, to, e), e);
+                img.transform.position = p;
+                img.transform.localScale = Vector3.one * Mathf.Lerp(1.15f, 0.8f, e) * Mathf.Clamp01(u * 6f);
+                img.transform.localRotation = Quaternion.Euler(0f, 0f, (1f - e) * 40f * ((i % 2 == 0) ? 1f : -1f));
+            }
+            // o total conta até o valor dobrado conforme as moedas chegam; a moeda do total pula a cada chegada
+            var shown = coins + Mathf.RoundToInt(coins * (arrived / (float)flyers.Count));
+            if (view.coinsAmount != null) view.coinsAmount.text = CoinFormat.Short(shown);
+            var bump = lastArrival > 0f ? Mathf.Exp(-(t - lastArrival) * 12f) : 0f;
+            coinIcon.rectTransform.localScale = coinIconScale * (1f + 0.22f * bump);
+            if (arrived > landed)
+            {
+                landed = arrived;
+                if (arrived == flyers.Count)
+                {
+                    var sound = GameSounds.Coins;
+                    if (sound != null && SoundBase.Instance != null) SoundBase.Instance.PlayOneShot(sound);
+                }
+            }
+        }
         // cresce passando um pouco do tamanho e assenta
         static float Pop(float k)
         {

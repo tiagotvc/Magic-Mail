@@ -99,7 +99,8 @@ namespace RoyalAves.Effects
         {
             if (ball == null) return;
             var own = ball.SpinFrames;
-            if (own != null && own.Length > 0 && own[0] != null && !IsFrame(own[0])) return;      // quadros ligados no prefab: não mexe
+            // quadros ligados no prefab (a estrela antiga): só ficam se o orbe estiver desligado
+            if (!CosmicOrb.Active && own != null && own.Length > 0 && own[0] != null && !IsFrame(own[0])) return;
             var view = ball.GetSpriteRenderer();
             var frames = SpinFrames(view != null ? view.sprite : null);
             if (frames != null) ball.SpinFrames = frames;

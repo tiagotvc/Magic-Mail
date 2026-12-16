@@ -52,6 +52,12 @@ namespace RoyalAves.Meta
         [SerializeField] TMP_Text instruction;
         [SerializeField] LocalizedTextTMP instructionText;
 
+        [Header("Subtítulo")]
+        [Tooltip("Imagem do subtítulo (Novo item desbloqueado). Nos power-ups troca para Novo modificador desbloqueado.")]
+        [SerializeField] LocalizedImage subtitle;
+        [SerializeField] Sprite itemSubtitlePt, itemSubtitleEn;
+        [SerializeField] Sprite modifierSubtitlePt, modifierSubtitleEn;
+
         [Header("Brilho dourado atrás do item")]
         [SerializeField] GlowLayer[] glow = new GlowLayer[0];
 
@@ -74,6 +80,8 @@ namespace RoyalAves.Meta
         bool paused, closing;
         float age;
         Vector3 iconScale = Vector3.one;
+        RoyalAves.Effects.UIArcaneAura arcane;
+        RoyalAves.Effects.UIPowerUpShowcase showcase;
 
         static RectTransform Target(GlowLayer layer) => layer.rect != null ? layer.rect : layer.image != null ? layer.image.rectTransform : null;
 
@@ -111,6 +119,27 @@ namespace RoyalAves.Meta
             if (nameFallback != null) nameFallback.gameObject.SetActive(!hasName);
             if (!hasName && nameFallbackText != null) nameFallbackText.SetTexts(entry.titlePt, entry.titleEn);
             if (instructionText != null) instructionText.SetTexts(entry.instructionPt, entry.instructionEn);
+
+            // Power-ups: aura azul arcana + fogo roxo + raios na cor de cada um, e o ícone animado.
+            // Obstáculos: só o brilho dourado.
+            var kind = RoyalAves.Effects.UIPowerUpShowcase.KindFor(entry.iconResource);
+            if (arcane == null) arcane = GetComponentInChildren<RoyalAves.Effects.UIArcaneAura>(true);
+            if (arcane != null) arcane.enabled = kind != null;
+            var glowFx = GetComponentInChildren<RoyalAves.Effects.UIMagicGlow>(true);
+            showcase = RoyalAves.Effects.UIPowerUpShowcase.Apply(icon, kind, glowFx != null ? glowFx.additive : null);
+
+            // Power-ups são "modificadores": subtítulo próprio. Sem a arte, fica o subtítulo de item.
+            if (subtitle != null)
+            {
+                var modifier = kind != null && (modifierSubtitlePt != null || modifierSubtitleEn != null);
+                var pt = modifier ? modifierSubtitlePt ?? modifierSubtitleEn : itemSubtitlePt;
+                var en = modifier ? modifierSubtitleEn ?? modifierSubtitlePt : itemSubtitleEn;
+                if (pt != null) subtitle.SetSprite(GameLanguage.Portuguese, pt);
+                if (en != null) subtitle.SetSprite(GameLanguage.English, en);
+                var image = subtitle.GetComponent<Image>();
+                if (image != null) image.preserveAspect = true;      // cada subtítulo tem uma proporção
+                subtitle.Refresh();
+            }
         }
 
         void Begin()
@@ -210,6 +239,9 @@ namespace RoyalAves.Meta
         /// Pose da animação no instante t (segundos desde que a tela abriu). Público para o preview do editor.
         public void Animate(float t)
         {
+            // Aura azul (runas, órbita, estouro): segue o tempo da tela, no jogo e no preview da janela de introduções.
+            if (arcane == null) arcane = GetComponentInChildren<RoyalAves.Effects.UIArcaneAura>(true);
+            if (arcane != null && arcane.enabled && !arcane.autoPlay) arcane.Evaluate(t);
             if (icon != null && iconPopSeconds > 0f)
             {
                 var u = Mathf.Clamp01(t / iconPopSeconds);
@@ -217,6 +249,7 @@ namespace RoyalAves.Meta
                 const float c1 = 1.70158f, c3 = c1 + 1f;
                 var pop = 1f + c3 * Mathf.Pow(u - 1f, 3f) + c1 * Mathf.Pow(u - 1f, 2f);
                 icon.rectTransform.localScale = iconScale * Mathf.LerpUnclamped(0.5f, 1f, pop);
+                if (showcase != null) showcase.Evaluate(t);
             }
             foreach (var layer in glow)
             {

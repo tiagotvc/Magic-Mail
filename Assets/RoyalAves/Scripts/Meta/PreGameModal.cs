@@ -107,7 +107,7 @@ namespace RoyalAves.Meta
                 // Com o modificador ilimitado o toque só liga e desliga (sem estoque, compra nem trava).
                 slot.button.onClick.AddListener(() =>
                 {
-                    if (InfiniteBoosters.Remaining <= System.TimeSpan.Zero) { backend.ActivateBoost(); return; }
+                    if (InfiniteBoosters.RemainingFor(backend.type) <= System.TimeSpan.Zero) { backend.ActivateBoost(); return; }
                     InfiniteBoosters.Toggle(backend.type);
                     if (SoundBase.Instance != null) SoundBase.Instance.PlayOneShot(SoundBase.Instance.click);
                 });
@@ -182,11 +182,12 @@ namespace RoyalAves.Meta
             if (view.boostersLabel != null) view.boostersLabel.text = pt ? "Escolha os modificadores" : "Choose your boosters";
             if (view.playLabel != null) view.playLabel.text = pt ? "Jogar" : "Play";
 
-            var left = InfiniteBoosters.Remaining;
+            // cada modificador tem o seu tempo (loja = os três; recompensa diária = só o ganho)
             for (var i = 0; i < backends.Length && i < view.slots.Length; i++)
             {
                 var backend = backends[i]; var slot = view.slots[i];
                 if (backend == null || slot == null) continue;
+                var left = InfiniteBoosters.RemainingFor(backend.type);
                 var infinite = left > System.TimeSpan.Zero;
                 var lockMark = backend.transform.Find("Lock");
                 // o ilimitado entra na fase mesmo que o modificador ainda esteja travado, então aparece liberado

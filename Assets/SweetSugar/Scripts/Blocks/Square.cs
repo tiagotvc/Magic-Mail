@@ -116,6 +116,12 @@ namespace SweetSugar.Scripts.Blocks
                             }
                         }
                     }
+                    // Royal Aves: bloqueio que não deixa peça entrar (caixote) fica sempre NA FRENTE da peça da casa
+                    else if (!GetSubSquare().aboveItem && !GetSubSquare().canMoveIn)
+                    {
+                        var lowest = subSquares.Where(s => s != null && !s.canMoveIn && s.mainRenderer != null).Select(s => s.mainRenderer.sortingOrder).DefaultIfEmpty(GetSpriteRenderer().sortingOrder).Min();
+                        if (item.GetSpriteRenderer().sortingOrder >= lowest) item.GetComponent<IItemInterface>().SetOrder(lowest - 1);
+                    }
                     else if (!GetSubSquare().aboveItem && item.GetSpriteRenderer().sortingOrder <= GetSpriteRenderer().sortingOrder)
                     {
                         item.GetComponent<IItemInterface>().SetOrder( GetSpriteRenderer().sortingOrder +1);

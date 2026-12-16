@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 593efd4e63589b9408577992cdbc3b30, type: 3}
+  m_Name: RoyalShopCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Meta.ShopCatalog
+  products:
+  - id: offer_super_1
+    coins: 2000
+    fallbackPrice: 12,99 BRL
+    powerUps:
+    - type: 7
+      count: 1
+    - type: 0
+      count: 1
+    - type: 4
+      count: 1
+    - type: 6
+      count: 1
+    infiniteBoosterMinutes: 60
+  - id: coins_1000
+    coins: 1000
+    fallbackPrice: 3,99 BRL
+    powerUps: []
+    infiniteBoosterMinutes: 0
+  - id: coins_2000
+    coins: 2000
+    fallbackPrice: 5,99 BRL
+    powerUps: []
+    infiniteBoosterMinutes: 0
+  - id: coins_4000
+    coins: 4000
+    fallbackPrice: 8,99 BRL
+    powerUps: []
+    infiniteBoosterMinutes: 0
+  - id: coins_8000
+    coins: 8000
+    fallbackPrice: 15,99 BRL
+    powerUps: []
+    infiniteBoosterMinutes: 0
+  - id: coins_12000
+    coins: 12000
+    fallbackPrice: 21,99 BRL
+    powerUps: []
+    infiniteBoosterMinutes: 0
+  - id: coins_24000
+    coins: 24000
+    fallbackPrice: 35,99 BRL
+    powerUps: []
+    infiniteBoosterMinutes: 0
+  - id: coins_35000
+    coins: 35000
+    fallbackPrice: 49,99 BRL
+    powerUps: []
+    infiniteBoosterMinutes: 0
+  - id: coins_50000
+    coins: 50000
+    fallbackPrice: 66,99 BRL
+    powerUps: []
+    infiniteBoosterMinutes: 0
+  - id: coins_65000
+    coins: 65000
+    fallbackPrice: 84,99 BRL
+    powerUps: []
+    infiniteBoosterMinutes: 0

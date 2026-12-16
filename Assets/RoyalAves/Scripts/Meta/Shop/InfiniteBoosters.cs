@@ -1,4 +1,4 @@
-// Boosters ilimitados por tempo (vendidos na loja): enquanto durar, o jogador escolhe na pré-fase quais entram (foguete de
+// Boosters ilimitados por tempo (vendidos na loja, para os quatro, ou ganhos um a um na recompensa diária): enquanto durar, o jogador escolhe na pré-fase quais entram (foguete de
 // fogos, dinamites, poção de cor) sem gastar o estoque. O limpa-linhas não tem botão na pré-fase e entra sempre.
 // Usa os mesmos campos que a tela de pré-fase do motor preenche.
 using System;
@@ -22,29 +22,59 @@ namespace RoyalAves.Meta
         public static bool IsChosen(BoostType type) => chosen.Contains(type);
         public static void Toggle(BoostType type) { if (!chosen.Remove(type)) chosen.Add(type); }
 
-        public static TimeSpan Remaining
+        /// Tempo do ilimitado da loja (vale para os quatro modificadores).
+        public static TimeSpan Remaining => Left(Key);
+
+        /// Tempo ilimitado de UM modificador: o maior entre o da loja e o próprio (ganho na recompensa diária, por exemplo).
+        public static TimeSpan RemainingFor(BoostType type)
+        {
+            var own = Left(TypeKey(type));
+            var shop = Remaining;
+            return own > shop ? own : shop;
+        }
+
+        /// Algum dos quatro modificadores está ilimitado agora?
+        public static bool AnyActive
         {
             get
             {
-                long.TryParse(PlayerPrefs.GetString(Key, "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var ticks);
-                var left = ticks - DateTime.UtcNow.Ticks;
-                return left > 0 ? TimeSpan.FromTicks(left) : TimeSpan.Zero;
+                foreach (var type in Types) if (RemainingFor(type) > TimeSpan.Zero) return true;
+                return false;
             }
         }
 
-        /// Soma minutos ao tempo que ainda resta.
-        public static void Add(int minutes)
+        static string TypeKey(BoostType type) => "royal-infinite-" + type + "-until";
+
+        static TimeSpan Left(string key)
+        {
+            long.TryParse(PlayerPrefs.GetString(key, "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var ticks);
+            var left = ticks - DateTime.UtcNow.Ticks;
+            return left > 0 ? TimeSpan.FromTicks(left) : TimeSpan.Zero;
+        }
+
+        static void Extend(string key, int minutes)
         {
             if (minutes <= 0) return;
-            var until = DateTime.UtcNow + Remaining + TimeSpan.FromMinutes(minutes);
-            PlayerPrefs.SetString(Key, until.Ticks.ToString(CultureInfo.InvariantCulture));
+            var until = DateTime.UtcNow + Left(key) + TimeSpan.FromMinutes(minutes);
+            PlayerPrefs.SetString(key, until.Ticks.ToString(CultureInfo.InvariantCulture));
             PlayerPrefs.Save();
+        }
+
+        /// Soma minutos ao tempo que ainda resta (os quatro modificadores, como a loja vende).
+        public static void Add(int minutes) => Extend(Key, minutes);
+
+        /// Soma minutos ao ilimitado de UM modificador. Ele já fica escolhido para entrar na próxima fase.
+        public static void AddFor(BoostType type, int minutes)
+        {
+            Extend(TypeKey(type), minutes);
+            chosen.Add(type);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Install()
         {
             SaveGame.RegisterKeys(Key);
+            foreach (var type in Types) SaveGame.RegisterKeys(TypeKey(type));
             var host = new GameObject("InfiniteBoosters");
             DontDestroyOnLoad(host);
             host.AddComponent<InfiniteBoosters>();
@@ -56,13 +86,16 @@ namespace RoyalAves.Meta
         void OnEnterGame()
         {
             var level = LevelManager.THIS;
-            if (level == null || Remaining <= TimeSpan.Zero) return;
-            level.BoostStriped = 2;
-            level.BoostPackage = IsChosen(BoostType.Packages) ? 2 : 0;
-            level.BoostColorfullBomb = IsChosen(BoostType.MulticolorCandy) ? 1 : 0;
-            level.BoostMarmalade = IsChosen(BoostType.Marmalade) ? 1 : 0;
+            if (level == null || !AnyActive) return;
+            // Cada modificador só é forçado se o ilimitado DELE vale; os outros seguem a escolha normal do pré-nível.
+            bool On(BoostType type) => RemainingFor(type) > TimeSpan.Zero;
+            if (On(BoostType.Stripes)) level.BoostStriped = 2;
+            if (On(BoostType.Packages)) level.BoostPackage = IsChosen(BoostType.Packages) ? 2 : 0;
+            if (On(BoostType.MulticolorCandy)) level.BoostColorfullBomb = IsChosen(BoostType.MulticolorCandy) ? 1 : 0;
+            if (On(BoostType.Marmalade)) level.BoostMarmalade = IsChosen(BoostType.Marmalade) ? 1 : 0;
             for (var i = 0; i < Types.Length; i++)
             {
+                if (!On(Types[i])) continue;
                 if (Types[i] != BoostType.Stripes && !IsChosen(Types[i])) continue;
                 if (!pending[i]) stock[i] = PlayerPrefs.GetInt(Types[i].ToString());
                 pending[i] = true;

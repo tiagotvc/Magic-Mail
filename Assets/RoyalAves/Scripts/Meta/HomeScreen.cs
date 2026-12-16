@@ -362,6 +362,8 @@ namespace RoyalAves.Meta
             avatarProfile?.FitPage();
         }
 
+        bool homeMusic;
+
         void Refresh()
         {
             var onMap = LevelManager.THIS != null && LevelManager.GetGameStatus() == GameState.Map;
@@ -373,6 +375,10 @@ namespace RoyalAves.Meta
                 // voltou para a tela inicial: garante a trilha da tela inicial (a da fase as vezes seguia tocando depois da vitoria)
                 if (onMap) RoyalLoadingScreen.PlayHomeMusic();
             }
+            // a tela inicial pode nascer já visível (volta da fase recarrega a cena): a troca acima não acontece, então
+            // a música da home é garantida uma vez sempre que ela aparece
+            if (onMap && !homeMusic) { RoyalLoadingScreen.PlayHomeMusic(); homeMusic = true; }
+            if (!onMap) homeMusic = false;
             if (!onMap) return;
 
             if (coinsText != null && InitScript.Gems != shownCoins)
