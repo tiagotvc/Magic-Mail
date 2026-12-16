@@ -1,18 +1,19 @@
 // Modal "Recompensa diária" (arte em Royal Postman Art/Screens/DailyReward). O prefab Resources/UI/DailyRewardScreen é
-// montado por Royal Aves > Recompensa diária > Montar prefab (e sozinho, quando falta ou está velho). Este script acha
+// montado por Royal Magic > Recompensa diária > Montar prefab (e sozinho, quando falta ou está velho). Este script acha
 // as peças pelo NOME (a hierarquia é a do DailyRewardBuilder) e cuida de tudo:
 //   - topo: calendário com a data de hoje, dias com login no mês e a barra com os baús bronze, prata e ouro;
 //   - relógio: quanto falta para o dia acabar;
 //   - 7 cards (dia 7 é o grande): resgatado (✓), hoje (verde, brilhando), próximos e perdidos (apagados);
 //   - "Resgatar" credita o card de hoje; tocar num baú pronto abre o baú com os prêmios sorteados.
 // Regras e progresso: DailyRewardState. O que cada dia/baú dá: DailyRewardSettings.
-// Abre sozinha no primeiro login do dia (AutoOpenModals) e pelo ícone da tela inicial (DailyRewardHomeIcon).
+// Abre sozinha no primeiro login do dia (AutoOpenModals); não tem ícone na tela inicial.
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using RoyalAves.Effects;
 using SweetSugar.Scripts;
+using SweetSugar.Scripts.AdsEvents;
 using SweetSugar.Scripts.Core;
 using SweetSugar.Scripts.GUI.Boost;
 using SweetSugar.Scripts.System;
@@ -48,17 +49,14 @@ namespace RoyalAves.Meta
 
         [Header("Outros")]
         [SerializeField] Sprite coinIcon;
-        [SerializeField] Sprite calendarSprite;
         [Tooltip("Figura de cada power-up. Vazio = a arte viva do jogo (line cleaner, light ball, foguete) ou os catálogos.")]
         [SerializeField] List<IconEntry> icons = new List<IconEntry>();
 
         [Header("Animação")]
         [SerializeField] float openSeconds = 0.38f;
-        [SerializeField] float todayPulse = 0.045f;
 
         [SerializeField, HideInInspector] int builderVersion;
         public int BuilderVersion => builderVersion;
-        public Sprite CalendarSprite => calendarSprite;
 
         static DailyRewardScreen instance;
         public static bool IsOpen => instance != null && instance.gameObject.activeInHierarchy && !instance.closing;
@@ -69,7 +67,7 @@ namespace RoyalAves.Meta
         static void RegisterAutoOpen() =>
             AutoOpenModals.Register("daily-reward", 10,
                 wants: () => DailyRewardState.ShouldAutoOpen,
-                open: () => { if (!Open()) return false; DailyRewardState.MarkAutoOpened(); return true; },
+                open: Open,
                 isOpen: () => IsOpen);
 
         /// Abre a modal (cria a partir do prefab na primeira vez). False se não deu (prefab faltando, fora do mapa).
@@ -82,7 +80,7 @@ namespace RoyalAves.Meta
             if (existing == null)
             {
                 var prefab = Resources.Load<GameObject>(ResourcePath);
-                if (prefab == null) { Debug.LogWarning("Royal Aves: falta o prefab Resources/" + ResourcePath + " (Royal Aves > Recompensa diária > Montar prefab)."); return false; }
+                if (prefab == null) { Debug.LogWarning("Royal Aves: falta o prefab Resources/" + ResourcePath + " (Royal Magic > Recompensa diária > Montar prefab)."); return false; }
                 var created = Instantiate(prefab, parent, false);
                 created.name = ObjectName;
                 existing = created.transform;
@@ -100,7 +98,13 @@ namespace RoyalAves.Meta
         TMP_Text title, timerText, calendarDay, calendarMonth, loginsText, claimLabel;
         Image barFill;
         RectTransform barRect, chestsRoot, chestTemplate;
-        Button claimButton;
+        Button claimButton, doubleButton;
+        CanvasGroup doubleGroup;
+        Vector2 claimPos;
+        bool adPending;
+        // O "x2" usa o caminho de anúncio do jogo (InitScript.PrepareBoosterReward): ao terminar o vídeo o motor credita
+        // 1 booster deste tipo e chama o callback; aqui esse 1 é devolvido e o dia é resgatado em dobro.
+        const BoostType AdCarrier = BoostType.Hammer;
         readonly List<ChestView> chests = new List<ChestView>();
         readonly DayView[] days = new DayView[DailyRewardState.DaysInWeek];
         bool closing, busy;
@@ -148,21 +152,24 @@ namespace RoyalAves.Meta
             timerText = Text("Window/Timer/Text");
             calendarDay = Text("Window/Progress/Calendar/Day");
             calendarMonth = Text("Window/Progress/Calendar/Month");
-            loginsText = Text("Window/Progress/Logins");
+            loginsText = Text("Window/Progress/Bar/Logins");
             barFill = Child("Window/Progress/Bar/Fill")?.GetComponent<Image>();
             barRect = Child("Window/Progress/Bar") as RectTransform;
             chestsRoot = Child("Window/Progress/Chests") as RectTransform;
             chestTemplate = Child("Window/Progress/Chests/Chest") as RectTransform;
             claimButton = Child("Window/Claim")?.GetComponent<Button>();
             claimLabel = Text("Window/Claim/Center/Label");
+            if (claimButton != null) claimPos = ((RectTransform)claimButton.transform).anchoredPosition;
+            doubleButton = Child("Window/Double")?.GetComponent<Button>();
+            if (doubleButton != null) { doubleGroup = doubleButton.GetComponent<CanvasGroup>(); if (doubleGroup == null) doubleGroup = doubleButton.gameObject.AddComponent<CanvasGroup>(); }
 
             foreach (var text in GetComponentsInChildren<TMP_Text>(true))
-                if (text != calendarDay && text != loginsText) ConfigScreen.ApplyShadow(text);
+                if (text != calendarDay) ConfigScreen.ApplyShadow(text);
             if (calendarDay != null) calendarDay.color = new Color32(92, 30, 120, 255);
-            if (loginsText != null) loginsText.color = new Color32(122, 62, 34, 255);
 
             Wire("Window/Close", Close);
             if (claimButton != null) claimButton.onClick.AddListener(OnClaim);
+            if (doubleButton != null) doubleButton.onClick.AddListener(OnDouble);
             var popupDim = Child("ChestPopup/Dim")?.GetComponent<Button>();
             if (popupDim != null) popupDim.onClick.AddListener(() => popupTapped = true);
             if (popup != null) popup.gameObject.SetActive(false);
@@ -172,6 +179,8 @@ namespace RoyalAves.Meta
             DailyRewardState.Changed += Refresh;
         }
 
+        void OnDisable() { adPending = false; }
+
         void OnDestroy()
         {
             DailyRewardState.Changed -= Refresh;
@@ -180,7 +189,7 @@ namespace RoyalAves.Meta
 
         void OnEnable()
         {
-            closing = false; busy = false;
+            closing = false; busy = false; adPending = false;
             DailyRewardState.Sync();
             Refresh();
             if (popup != null) popup.gameObject.SetActive(false);
@@ -202,7 +211,8 @@ namespace RoyalAves.Meta
                 claimed = root.Find("Claimed")?.gameObject,
                 check = root.Find("Claimed/Check") as RectTransform,
             };
-            view.group = root.GetComponent<CanvasGroup>() ?? root.gameObject.AddComponent<CanvasGroup>();
+            view.group = root.GetComponent<CanvasGroup>();
+            if (view.group == null) view.group = root.gameObject.AddComponent<CanvasGroup>();
             view.template = view.rewards != null ? view.rewards.Find("Reward") as RectTransform : null;
             if (view.template != null) view.template.gameObject.SetActive(false);
 
@@ -243,7 +253,8 @@ namespace RoyalAves.Meta
             if (chestsRoot == null || chestTemplate == null || barRect == null) return;
             chestTemplate.gameObject.SetActive(false);
             var list = DailyRewardSettings.Instance.milestones;
-            var max = list.Count > 0 ? Mathf.Max(1, list[list.Count - 1].logins) : 1;
+            var today = DailyRewardState.Today;
+            var max = DateTime.DaysInMonth(today.Year, today.Month);   // a barra é o mês inteiro
             for (var i = 0; i < list.Count; i++)
             {
                 var go = Instantiate(chestTemplate.gameObject, chestsRoot, false);
@@ -259,13 +270,12 @@ namespace RoyalAves.Meta
                     label = go.transform.Find("Label")?.GetComponent<TMP_Text>(),
                 };
                 view.image = view.art != null ? view.art.GetComponent<Image>() : null;
-                if (view.label != null) { view.label.text = list[i].logins.ToString(); ConfigScreen.ApplyShadow(view.label); }
-                // posição na barra: proporcional à meta (o último fica na ponta, um pouco para dentro)
-                var t = Mathf.Clamp01((float)list[i].logins / max);
+                if (view.label != null) { view.label.text = list[i].Required(today).ToString(); ConfigScreen.ApplyShadow(view.label); }
+                // posição na barra: proporcional à meta no mês (meta 0 = mês inteiro, fica na ponta)
+                var t = Mathf.Clamp01((float)list[i].Required(today) / max);
                 var width = barRect.rect.width;
-                var x = Mathf.Lerp(-width * 0.5f, width * 0.5f - view.root.rect.width * 0.32f, t);
+                var x = Mathf.Lerp(-width * 0.5f, width * 0.5f, t);
                 view.root.anchoredPosition = new Vector2(barRect.anchoredPosition.x + x, view.root.anchoredPosition.y);
-                if (view.art != null) AddIconShadow(view.art, 0.85f);
                 var button = go.GetComponent<Button>();
                 var index = i;
                 if (button != null) button.onClick.AddListener(() => OnChest(index));
@@ -286,9 +296,9 @@ namespace RoyalAves.Meta
             if (calendarMonth != null)
                 calendarMonth.text = today.ToString("MMM", CultureInfo.GetCultureInfo(pt ? "pt-BR" : "en-US")).TrimEnd('.').ToUpperInvariant();
             var logins = DailyRewardState.LoginsThisMonth;
-            if (loginsText != null) loginsText.text = (pt ? "Logins no mês: " : "Logins this month: ") + logins;
             var list = DailyRewardSettings.Instance.milestones;
-            var max = list.Count > 0 ? Mathf.Max(1, list[list.Count - 1].logins) : 1;
+            var max = DateTime.DaysInMonth(today.Year, today.Month);
+            if (loginsText != null) loginsText.text = logins + "/" + DateTime.DaysInMonth(today.Year, today.Month);   // dias com login / dias do mês
             if (barFill != null) barFill.fillAmount = Mathf.Clamp01((float)logins / max);
 
             foreach (var chest in chests)
@@ -296,9 +306,10 @@ namespace RoyalAves.Meta
                 var state = DailyRewardState.ChestAt(chest.index);
                 var rarity = (int)list[chest.index].rarity;
                 if (chest.image != null) chest.image.sprite = state == DailyRewardState.Chest.Opened ? Pick(chestOpen, rarity) : Pick(chestClosed, rarity);
-                if (chest.glow != null) chest.glow.gameObject.SetActive(state == DailyRewardState.Chest.Ready);
+                // brilho: baú pronto para abrir, e sempre atrás do último (o prêmio grande do mês)
+                if (chest.glow != null) chest.glow.gameObject.SetActive(state == DailyRewardState.Chest.Ready || (chest.index == chests.Count - 1 && state != DailyRewardState.Chest.Opened));
                 if (chest.check != null) chest.check.SetActive(state == DailyRewardState.Chest.Opened);
-                if (chest.image != null) chest.image.color = state == DailyRewardState.Chest.Locked ? new Color(0.88f, 0.84f, 0.9f, 1f) : Color.white;
+                if (chest.label != null) chest.label.gameObject.SetActive(state != DailyRewardState.Chest.Opened);
             }
 
             for (var i = 0; i < days.Length; i++)
@@ -322,6 +333,9 @@ namespace RoyalAves.Meta
 
             var can = DailyRewardState.CanClaimToday;
             if (claimLabel != null) claimLabel.text = can ? (pt ? "Resgatar" : "Claim") : (pt ? "Continuar" : "Continue");
+            // com o prêmio de hoje: "Resgatar" e "x2" lado a lado; depois, só "Continuar" no meio
+            if (doubleButton != null) doubleButton.gameObject.SetActive(can);
+            if (claimButton != null) ((RectTransform)claimButton.transform).anchoredPosition = can && doubleButton != null ? claimPos : new Vector2(0f, claimPos.y);
         }
 
         void Update()
@@ -334,21 +348,16 @@ namespace RoyalAves.Meta
                 var left = DailyRewardState.UntilTomorrow;
                 timerText.text = $"{(int)left.TotalHours:00}:{left.Minutes:00}:{left.Seconds:00}";
             }
+#if !UNITY_EDITOR
+            if (doubleGroup != null) doubleGroup.alpha = AdReady() ? 1f : 0.5f;   // sem vídeo carregado: apagado
+#endif
             var t = Time.unscaledTime;
-            for (var i = 0; i < days.Length; i++)
-            {
-                var day = days[i];
-                if (day == null || busy) continue;
-                var today = DailyRewardState.SlotAt(i) == DailyRewardState.Slot.Today;
-                day.root.localScale = Vector3.one * (today ? 1f + todayPulse * (0.5f + 0.5f * Mathf.Sin(t * 3.4f)) : 1f);
-            }
             foreach (var chest in chests)
             {
                 if (chest.art == null || busy) continue;
                 var ready = DailyRewardState.ChestAt(chest.index) == DailyRewardState.Chest.Ready;
-                // pronto: quica de leve e balança, chamando o toque
+                // pronto: balança de leve no lugar, chamando o toque
                 chest.art.localRotation = Quaternion.Euler(0f, 0f, ready ? Mathf.Sin(t * 7f) * 4f * Mathf.Max(0f, Mathf.Sin(t * 1.6f)) : 0f);
-                chest.art.anchoredPosition = new Vector2(0f, ready ? Mathf.Abs(Mathf.Sin(t * 3.2f)) * 9f : 0f);
             }
             Fit();
         }
@@ -370,12 +379,58 @@ namespace RoyalAves.Meta
 
         void OnClaim()
         {
-            if (busy) return;
+            if (busy || adPending) return;
             if (!DailyRewardState.CanClaimToday) { Close(); return; }
             var index = DailyRewardState.Claimed;
             var grants = DailyRewardState.Claim();
             if (grants.Count == 0) return;
             StartCoroutine(ClaimAnimation(days[index]));
+        }
+
+        void OnDouble()
+        {
+            if (busy || adPending || !DailyRewardState.CanClaimToday) return;
+            var init = InitScript.Instance;
+            if (init == null) return;
+            var ready = AdReady();
+#if UNITY_EDITOR
+            var simulate = !ready;   // sem SDK de anúncios no editor: o vídeo é simulado, para dar para testar
+#else
+            const bool simulate = false;
+#endif
+            if (!ready && !simulate) return;
+            if (SoundBase.Instance != null) SoundBase.Instance.PlayOneShot(SoundBase.Instance.click);
+            adPending = true;
+            init.PrepareBoosterReward(AdCarrier, 1, OnAdWatched);
+            if (simulate) init.ShowReward();
+            else AdsManager.THIS.ShowRewardedAds();
+        }
+
+        static bool AdReady() => AdsManager.THIS != null && AdsManager.THIS.GetRewardedUnityAdsReady();
+
+        /// O vídeo deu a recompensa: devolve o booster que o motor creditou e espera o anúncio fechar para resgatar em dobro.
+        void OnAdWatched()
+        {
+            if (InitScript.Instance != null) InitScript.Instance.SpendBoost(AdCarrier);
+            if (this == null || !adPending || !isActiveAndEnabled) { adPending = false; return; }   // a modal fechou durante o vídeo
+            StartCoroutine(ClaimAfterAd());
+        }
+
+        /// Alguns SDKs dão a recompensa com o vídeo ainda na tela: o resgate só começa quando o jogo volta ao foco.
+        IEnumerator ClaimAfterAd()
+        {
+            while (!Application.isFocused) yield return null;
+            for (float e = 0f; e < 0.35f; e += Time.unscaledDeltaTime) yield return null;
+            adPending = false;
+            if (!DailyRewardState.CanClaimToday) yield break;
+            var index = DailyRewardState.Claimed;
+            var grants = DailyRewardState.Claim(2);
+            if (grants.Count == 0) yield break;
+            // as faixas do card mostram o valor dobrado (30m, x2)
+            var day = days[index];
+            for (var k = 0; k < day.items.Count && k < grants.Count; k++)
+                if (day.items[k].label != null) day.items[k].label.text = grants[k].minutes > 0 ? Minutes(grants[k].minutes) : "x" + grants[k].amount;
+            yield return ClaimAnimation(day);
         }
 
         void OnChest(int index)
@@ -454,7 +509,104 @@ namespace RoyalAves.Meta
                 }
                 day.check.localScale = Vector3.one;
             }
+            // os prêmios voam do card até o avatar lá em cima (como as moedas do fim de fase)
+            yield return FlyToAvatar(day);
             busy = false;
+        }
+
+        /// Quantas cópias de cada prêmio voam, o intervalo entre elas e quanto cada voo dura (s).
+        public static int FlyCopies = 3;
+        public static float FlyGap = 0.09f, FlyTime = 0.6f;
+
+        IEnumerator FlyToAvatar(DayView day)
+        {
+            var avatar = FindAvatar();
+            var layer = transform as RectTransform;
+            if (layer == null) yield break;
+            // destino: o avatar da tela inicial (outro canvas): passa pela tela para chegar no nosso
+            Vector3 to;
+            if (avatar != null)
+            {
+                var avatarCanvas = avatar.GetComponentInParent<Canvas>();
+                var cam = avatarCanvas != null && avatarCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? avatarCanvas.worldCamera : null;
+                var screen = RectTransformUtility.WorldToScreenPoint(cam, avatar.position);
+                var ourCanvas = GetComponentInParent<Canvas>();
+                var ourCam = ourCanvas != null && ourCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? ourCanvas.worldCamera : null;
+                if (!RectTransformUtility.ScreenPointToWorldPointInRectangle(layer, screen, ourCam, out to)) to = avatar.position;
+            }
+            else
+            {
+                var corners = new Vector3[4]; layer.GetWorldCorners(corners);
+                to = Vector3.Lerp(corners[1], corners[2], 0.15f);   // sem avatar: canto de cima à esquerda
+            }
+
+            var flyers = new List<(RectTransform rt, Vector3 from, float start, int seed)>();
+            var n = 0;
+            foreach (var item in day.items)
+            {
+                if (item.image == null || item.image.sprite == null || item.icon == null) continue;
+                for (var c = 0; c < Mathf.Max(1, FlyCopies); c++, n++)
+                {
+                    var go = new GameObject("Prêmio voando", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                    var rt = (RectTransform)go.transform;
+                    rt.SetParent(layer, false);   // por cima de tudo da modal
+                    rt.sizeDelta = item.icon.rect.size * 0.7f;
+                    var img = go.GetComponent<Image>();
+                    img.sprite = item.image.sprite; img.preserveAspect = true; img.raycastTarget = false;
+                    go.SetActive(false);
+                    flyers.Add((rt, item.icon.position, n * FlyGap, n));
+                }
+            }
+            if (flyers.Count == 0) yield break;
+
+            var avatarScale = avatar != null ? avatar.localScale : Vector3.one;
+            var total = flyers[flyers.Count - 1].start + FlyTime;
+            float lastArrival = -10f;
+            var arrived = 0;
+            for (float t = 0f; t < total + 0.3f; t += Time.unscaledDeltaTime)
+            {
+                var landed = 0;
+                foreach (var f in flyers)
+                {
+                    var u = (t - f.start) / FlyTime;
+                    if (u >= 1f) { landed++; lastArrival = Mathf.Max(lastArrival, f.start + FlyTime); }
+                    var flying = u > 0f && u < 1f;
+                    if (f.rt.gameObject.activeSelf != flying) f.rt.gameObject.SetActive(flying);
+                    if (!flying) continue;
+                    // sobe em arco e mergulha no avatar, encolhendo
+                    var e = u * u * (3f - 2f * u);
+                    var span = (to - f.from).magnitude;
+                    var side = ((f.seed % 2 == 0) ? 1f : -1f) * (0.12f + 0.08f * (f.seed % 3)) * span;
+                    var mid = (f.from + to) * 0.5f + layer.up * span * 0.35f + layer.right * side;
+                    f.rt.position = Vector3.Lerp(Vector3.Lerp(f.from, mid, e), Vector3.Lerp(mid, to, e), e);
+                    f.rt.localScale = Vector3.one * Mathf.Lerp(1.2f, 0.45f, e) * Mathf.Clamp01(u * 6f);
+                    f.rt.localRotation = Quaternion.Euler(0f, 0f, (1f - e) * 30f * ((f.seed % 2 == 0) ? 1f : -1f));
+                }
+                if (landed > arrived)
+                {
+                    arrived = landed;
+                    if (SoundBase.Instance != null && SoundBase.Instance.click != null) SoundBase.Instance.PlayOneShot(SoundBase.Instance.click);
+                }
+                // o avatar pula a cada chegada
+                if (avatar != null)
+                {
+                    var bump = lastArrival > 0f ? Mathf.Exp(-(t - lastArrival) * 12f) : 0f;
+                    avatar.localScale = avatarScale * (1f + 0.18f * bump);
+                }
+                yield return null;
+            }
+            if (avatar != null) avatar.localScale = avatarScale;
+            foreach (var f in flyers) if (f.rt != null) Destroy(f.rt.gameObject);
+        }
+
+        /// O avatar da barra de cima da tela inicial (TopHud/Avatar), se estiver na tela.
+        static RectTransform FindAvatar()
+        {
+            foreach (var home in FindObjectsByType<HomeScreen>(FindObjectsSortMode.None))
+                foreach (var t in home.GetComponentsInChildren<RectTransform>(true))
+                    if (t.name == "Avatar" && t.parent != null && t.parent.name == "TopHud" && t.gameObject.activeInHierarchy)
+                        return t;
+            return null;
         }
 
         bool popupTapped;
@@ -482,7 +634,8 @@ namespace RoyalAves.Meta
             var hint = popup.Find("Hint")?.GetComponent<TMP_Text>();
             var itemsRoot = popup.Find("Items") as RectTransform;
             var itemTemplate = popup.Find("Items/Item") as RectTransform;
-            var popupGroup = popup.GetComponent<CanvasGroup>() ?? popup.gameObject.AddComponent<CanvasGroup>();
+            var popupGroup = popup.GetComponent<CanvasGroup>();
+            if (popupGroup == null) popupGroup = popup.gameObject.AddComponent<CanvasGroup>();
             if (popupTitle != null)
                 popupTitle.text = rarity == 2 ? (pt ? "Baú de Ouro!" : "Gold Chest!") : rarity == 1 ? (pt ? "Baú de Prata!" : "Silver Chest!") : (pt ? "Baú de Bronze!" : "Bronze Chest!");
             if (hint != null) { hint.text = pt ? "Toque para continuar" : "Tap to continue"; hint.gameObject.SetActive(false); }

@@ -27,7 +27,12 @@ namespace RoyalAves.EditorTools
         const string ClockPath = "Assets/Royal Postman Art/Screens/Shop/Pngs/clock.png";
         const float K = 1536f / 1080f;
         const float WindowW = 1000f, WindowH = 1680f;
-        const int Version = 1;
+        const string RibbonPath = "Assets/Royal Postman Art/Screens/PreGame/Pngs/ribbon.png";
+        const string ButtonBorder = "Assets/Royal Postman Art/Screens/Modal/button_border.png";
+        const string ButtonCenter = "Assets/Royal Postman Art/Screens/Modal/button_center.png";
+        const string ButtonCenterBlue = "Assets/Royal Postman Art/Screens/Modal/btn_blue.png";
+        const string VideoIcon = "Assets/Royal Postman Art/Screens/Modal/Ícone de Filme Dourado com Play.png";
+        const int Version = 8;
 
         static TMP_FontAsset font;
         static Material additive;
@@ -51,26 +56,26 @@ namespace RoyalAves.EditorTools
 
         // ---------------------------------------------------------------------------------------------- menus
 
-        [MenuItem("Royal Aves/Recompensa diária/Montar prefab")]
+        [MenuItem("Royal Magic/Recompensa diária/Montar prefab")]
         static void BuildFromMenu() => Build(true);
 
-        [MenuItem("Royal Aves/Recompensa diária/Selecionar configuração")]
+        [MenuItem("Royal Magic/Recompensa diária/Selecionar configuração")]
         static void SelectSettings()
         {
             Selection.activeObject = EnsureSettings();
             EditorGUIUtility.PingObject(Selection.activeObject);
         }
 
-        [MenuItem("Royal Aves/Recompensa diária/Abrir (Play)")]
+        [MenuItem("Royal Magic/Recompensa diária/Abrir (Play)")]
         static void OpenInPlay() { if (Application.isPlaying) DailyRewardScreen.Open(); else Debug.Log("Royal Aves: entre no Play para abrir a modal."); }
 
-        [MenuItem("Royal Aves/Recompensa diária/Teste: avançar 1 dia")]
+        [MenuItem("Royal Magic/Recompensa diária/Teste: avançar 1 dia")]
         static void AdvanceDay() { DailyRewardState.DebugAdvanceDay(); Debug.Log("Royal Aves: recompensa diária, relógio de teste +1 dia (" + DailyRewardState.Today.ToString("ddd dd/MM") + ")."); }
 
-        [MenuItem("Royal Aves/Recompensa diária/Teste: +5 logins no mês")]
+        [MenuItem("Royal Magic/Recompensa diária/Teste: +5 logins no mês")]
         static void AddLogins() { DailyRewardState.DebugAddLogins(5); Debug.Log("Royal Aves: logins no mês = " + DailyRewardState.LoginsThisMonth); }
 
-        [MenuItem("Royal Aves/Recompensa diária/Teste: zerar progresso")]
+        [MenuItem("Royal Magic/Recompensa diária/Teste: zerar progresso")]
         static void ResetProgress() { DailyRewardState.DebugReset(); Debug.Log("Royal Aves: recompensa diária zerada."); }
 
         static DailyRewardSettings EnsureSettings()
@@ -111,28 +116,35 @@ namespace RoyalAves.EditorTools
             window.sizeDelta = new Vector2(WindowW * K, WindowH * K);
 
             // brilho mágico atrás da modal
-            var backGlow = New("BackGlow", window); backGlow.sizeDelta = new Vector2(1500f * K, 1500f * K); Top(backGlow, 540, 900);
+            var backGlow = New("BackGlow", window); backGlow.sizeDelta = new Vector2(1500f * K, 1500f * K); Top(backGlow, 540, 890);
             var glow = BoosterIntroBuilder.AddGlow(backGlow, additive, false);
             glow.glowColor = new Color(0.72f, 0.45f, 1f, 1f); glow.rayColor = new Color(0.85f, 0.7f, 1f, 1f); glow.sparkleColor = new Color(1f, 0.92f, 0.75f, 1f);
             glow.glowAlpha = 0.55f; glow.innerGlowAlpha = 0f; glow.rayAlpha = 0.16f; glow.rayCount = 28; glow.sparkleCount = 26;
 
-            var panel = Picture("Panel", window, Art + "modal_panel.png", 940, 1340, 540, 920);
+            var panel = Picture("Panel", window, Art + "modal_panel.png", 940, 1290, 540, 892);
+            panel.GetComponent<Image>().preserveAspect = false;
             panel.GetComponent<Image>().raycastTarget = true;
             AddShadow(panel, 0.4f, 0, -14);
 
             BuildRibbon(window);
-            CloseButton(window, 955, 300);
+            CloseButton(window, 958, 292);
 
             // relógio até o fim do dia
-            var timer = Picture("Timer", window, Art + "badge_time.png", 340, 58, 540, 405);
+            var timer = Picture("Timer", window, Art + "badge_time.png", 270, 46, 540, 322);
             timer.GetComponent<Image>().preserveAspect = false;
-            var clock = Picture("Clock", timer, ClockPath, 78, 78); Mid(clock, -160, 4);
+            var clock = Picture("Clock", timer, ClockPath, 62, 62); Mid(clock, -128, 3);
             AddShadow(clock, 0.35f, 2, -4);
-            var timerText = Label("Text", timer, 18, 0, 280, 54, 40, true);
+            Label("Text", timer, 14, 0, 220, 44, 32, true);
 
             BuildProgress(window);
             BuildDays(window);
-            LongButton("Claim", window, 540, 1505, 520, 160);
+            // "Resgatar" (verde) e "x2" com vídeo (azul) lado a lado; sem o x2 (já resgatado) o verde vai para o meio
+            ClaimButton("Claim", window, ButtonCenter, 382, 1402, 280, 127);
+            var dbl = ClaimButton("Double", window, ButtonCenterBlue, 698, 1402, 280, 127);
+            var dblLabel = (RectTransform)dbl.Find("Center/Label");
+            dblLabel.anchoredPosition = new Vector2(30f * K, 3f * K); dblLabel.sizeDelta = new Vector2(150f * K, 76f * K);
+            dblLabel.GetComponent<TMP_Text>().text = "x2";
+            var video = Picture("Video", dbl.Find("Center"), VideoIcon, 118, 79); Mid(video, -62, 2);
             BuildPopup(rootRt);
 
             var so = new SerializedObject(screen);
@@ -141,7 +153,6 @@ namespace RoyalAves.EditorTools
             so.FindProperty("bigContainer").objectReferenceValue = Load(Art + "container_big.png");
             so.FindProperty("bigToday").objectReferenceValue = Load(Art + "container_big_today.png");
             so.FindProperty("coinIcon").objectReferenceValue = Load(ConfigArt + "Icons/coin icon.png");
-            so.FindProperty("calendarSprite").objectReferenceValue = Load(Art + "calendar.png");
             var rarities = new[] { "bronze", "silver", "gold" };
             var closed = so.FindProperty("chestClosed"); closed.arraySize = 3;
             var open = so.FindProperty("chestOpen"); open.arraySize = 3;
@@ -160,58 +171,54 @@ namespace RoyalAves.EditorTools
             Object.DestroyImmediate(root);
             AssetDatabase.Refresh();
             Debug.Log("Royal Aves: prefab da recompensa diária montado em " + PrefabPath);
-            if (verbose) EditorUtility.DisplayDialog("Recompensa diária", "Prefab montado em:\n" + PrefabPath, "OK");
+            if (verbose) Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         }
 
         static void BuildRibbon(RectTransform window)
         {
-            var ribbon = Picture("Ribbon", window, ConfigArt + "Ribbons.png", 940, 313, 540, 255);
+            // faixa reta (a mesma da pré-fase): o texto fica no meio da parte de cima, sem arco
+            var ribbon = Picture("Ribbon", window, RibbonPath, 960, 253, 540, 255);
             AddShadow(ribbon, 0.3f, 0, -8);
-            var title = Label("Title", ribbon, 0, 0, 740, 120, 70, true);
-            title.anchoredPosition = new Vector2(0f, 38f * K);
+            var title = Label("Title", ribbon, 0, 0, 640, 100, 64, true);
+            title.anchoredPosition = new Vector2(0f, 30f * K);
             var text = title.GetComponent<TMP_Text>();
-            text.enableAutoSizing = true; text.fontSizeMax = 70f * K; text.fontSizeMin = 40f * K;
-            var arc = title.gameObject.AddComponent<TextArc>();
-            arc.curve = new AnimationCurve(
-                new Keyframe(0f, 0f, 4f, 4f), new Keyframe(0.25f, 0.75f, 2f, 2f), new Keyframe(0.5f, 1f, 0f, 0f),
-                new Keyframe(0.75f, 0.75f, -2f, -2f), new Keyframe(1f, 0f, -4f, -4f));
-            arc.height = 70f;
-            arc.rotateLetters = true;
+            text.enableAutoSizing = true; text.fontSizeMax = 64f * K; text.fontSizeMin = 36f * K;
         }
 
         static void BuildProgress(RectTransform window)
         {
             var progress = Container("Progress", window);
 
-            var calendar = Picture("Calendar", progress, Art + "calendar.png", 175, 175, 165, 540);
-            AddShadow(calendar, 0.35f, 4, -8);
-            var month = Label("Month", calendar, 0, 49, 140, 36, 30, true);
-            var day = Label("Day", calendar, 0, -24, 130, 90, 74, true);
+            var calendar = Picture("Calendar", progress, Art + "calendar.png", 118, 118, 160, 460);
+            AddShadow(calendar, 0.35f, 3, -6);
+            Label("Month", calendar, 0, 33, 96, 26, 21, true);
+            var day = Label("Day", calendar, 0, -16, 90, 62, 50, true);
             day.GetComponent<TMP_Text>().text = "16";
 
-            var bar = Picture("Bar", progress, Art + "progress_border.png", 680, 61, 600, 568);
+            var bar = Picture("Bar", progress, Art + "progress_border.png", 760, 54, 540, 468);
+            calendar.SetSiblingIndex(bar.GetSiblingIndex());   // o calendário fica por cima do começo da barra
             bar.GetComponent<Image>().preserveAspect = false;
-            var fill = Picture("Fill", bar, Art + "progress_fill.png", 662, 45); Mid(fill, 0, 1);
+            var fill = Picture("Fill", bar, Art + "progress_fill.png", 742, 40); Mid(fill, 0, 1);
             var fillImage = fill.GetComponent<Image>();
             fillImage.preserveAspect = false;
             fillImage.type = Image.Type.Filled;
             fillImage.fillMethod = Image.FillMethod.Horizontal;
             fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
             fillImage.fillAmount = 0.4f;
-            var logins = Label("Logins", progress, 470, 628, 440, 44, 34);
+            // logins do mês dentro da barra ("1/31")
+            var logins = Label("Logins", bar, 0, 2, 130, 44, 30, true);   // no meio da barra
             logins.GetComponent<TMP_Text>().alignment = TextAlignmentOptions.Center;
 
-            // baús por cima da barra (o script espalha uma cópia por meta)
+            // baús em cima da barra, centrados nela (o script espalha uma cópia por meta)
             var chests = Container("Chests", progress);
-            var chest = New("Chest", chests); chest.sizeDelta = new Vector2(150f * K, 150f * K); Top(chest, 600, 505);
+            var chest = New("Chest", chests); chest.sizeDelta = new Vector2(96f * K, 96f * K); Top(chest, 540, 462);   // sobre a barra (barra em y 468)
             var hit = chest.gameObject.AddComponent<Image>(); hit.color = new Color(1, 1, 1, 0);
             var button = chest.gameObject.AddComponent<Button>(); button.transition = Selectable.Transition.None; button.targetGraphic = hit;
-            var chestGlow = New("Glow", chest); chestGlow.sizeDelta = new Vector2(300f * K, 300f * K); Mid(chestGlow, 0, 0);
+            var chestGlow = New("Glow", chest); chestGlow.sizeDelta = new Vector2(200f * K, 200f * K); Mid(chestGlow, 0, 0);
             BoosterIntroBuilder.AddGlow(chestGlow, additive, false);
-            var image = Picture("Image", chest, Art + "chest_bronze_closed.png", 130, 164); Mid(image, 0, 0);
-            image.pivot = new Vector2(0.5f, 0.5f);
-            var check = Picture("Check", chest, CheckPath, 62, 62); Mid(check, 44, -46);
-            var label = Label("Label", chest, 0, -98, 90, 40, 32, true);
+            var image = Picture("Image", chest, Art + "chest_bronze_closed.png", 100, 115); Mid(image, 0, 15);   // o quadro tem espaço da tampa aberta em cima: sobe para o corpo ficar na barra
+            var check = Picture("Check", chest, CheckPath, 40, 40); Mid(check, 0, -52);   // embaixo da barra
+            Label("Label", chest, 0, -52, 80, 32, 26, true);
         }
 
         static void BuildDays(RectTransform window)
@@ -219,8 +226,8 @@ namespace RoyalAves.EditorTools
             var days = Container("Days", window);
             float[] xs = { 260, 540, 820 };
             for (var i = 0; i < 6; i++)
-                Card(days, "Day" + (i + 1), false, xs[i % 3], i < 3 ? 785 : 1043);
-            Card(days, "Day7", true, 540, 1300);
+                Card(days, "Day" + (i + 1), false, xs[i % 3], i < 3 ? 677 : 935);
+            Card(days, "Day7", true, 540, 1188);
         }
 
         static void Card(RectTransform parent, string name, bool big, float x, float y)
@@ -229,7 +236,6 @@ namespace RoyalAves.EditorTools
             var card = Picture(name, parent, Art + (big ? "container_big.png" : "container_small.png"), w, h, x, y);
             card.GetComponent<Image>().preserveAspect = false;
             card.gameObject.AddComponent<CanvasGroup>();
-            AddShadow(card, 0.32f, 0, -8);
             var header = Label("Header", card, 0, h * 0.35f, w - 20, h * 0.26f, big ? 46 : 42, true);
             header.GetComponent<TMP_Text>().text = "Dia 1";
 
@@ -240,15 +246,18 @@ namespace RoyalAves.EditorTools
 
             var icon = big ? 150f : 130f;
             var reward = New("Reward", rewards); reward.sizeDelta = new Vector2(icon * K, icon * K); Mid(reward, 0, 0);
-            var glow = New("Glow", reward); glow.sizeDelta = new Vector2(icon * 1.9f * K, icon * 1.9f * K); Mid(glow, 0, 4);
+            var glow = New("Glow", reward); glow.sizeDelta = new Vector2(icon * 1.9f * K, icon * 1.9f * K); Mid(glow, 0, -4);
             BoosterIntroBuilder.AddGlow(glow, additive, false);
-            var iconRt = New("Icon", reward); iconRt.sizeDelta = new Vector2(icon * K, icon * K); Mid(iconRt, 0, 10);
+            var iconRt = New("Icon", reward); iconRt.sizeDelta = new Vector2(icon * K, icon * K); Mid(iconRt, 0, -4);
             var img = iconRt.gameObject.AddComponent<Image>(); img.preserveAspect = true; img.raycastTarget = false;
-            var tag = Picture("Tag", reward, Art + "reward_tag.png", 118, 54); Mid(tag, 0, -icon * 0.5f - 4);
+            // faixa dentro do card, no pé dele, por cima da parte de baixo do prêmio
+            var tag = Picture("Tag", reward, Art + "reward_tag.png", 118, 54); Mid(tag, 0, -0.35f * h + 35f);
             tag.GetComponent<Image>().preserveAspect = false;
             AddShadow(tag, 0.3f, 0, -4);
-            var tagText = Label("Text", tag, 0, 3, 110, 48, 34, true);
-            tagText.GetComponent<TMP_Text>().text = "15m";
+            var tagText = Label("Text", tag, 0, -2, 100, 40, 32, true);   // a faixa (sem as pontas) fica um pouco abaixo do centro do quadro
+            var tagTmp = tagText.GetComponent<TMP_Text>();
+            tagTmp.text = "15m";
+            tagTmp.alignment = TextAlignmentOptions.CenterGeoAligned;   // centro pelo desenho das letras, não pela caixa da fonte
 
             // resgatado: escurece e carimba o ✓
             var claimed = New("Claimed", card); Stretch(claimed);
@@ -299,14 +308,17 @@ namespace RoyalAves.EditorTools
             var pregame = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Royal Postman Art/Resources/UI/PreGameModal.prefab");
             var view = pregame != null ? pregame.GetComponentInChildren<PreGameModalView>(true) : null;
             if (view != null) Add(BoostType.Packages, view.bombIcon);
-            // machado, martelo, ferradura e cajado: os da abertura de baú
+            // Machado Rompedor e Martelo Trovão: os da loja/apresentação de booster (os da abertura de baú são outros)
+            Add(BoostType.Arrow, Load("Assets/Royal Postman Art/Screens/Shop/Pngs/power_axe.png"));
+            Add(BoostType.Hammer, Load("Assets/Royal Postman Art/Screens/Shop/Pngs/power_hammer.png"));
+            // ferradura e cajado: os da abertura de baú
             foreach (var guid in AssetDatabase.FindAssets("t:Prefab ChestOpen"))
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
                 var chest = prefab != null ? prefab.GetComponentInChildren<ChestOpenScreen>(true) : null;
                 if (chest == null) continue;
                 foreach (var e in chest.icons)
-                    if (e != null && e.icon != null && (e.type == BoostType.Arrow || e.type == BoostType.Hammer || e.type == BoostType.Cap || e.type == BoostType.Cannon))
+                    if (e != null && e.icon != null && (e.type == BoostType.Cap || e.type == BoostType.Cannon))
                         Add(e.type, e.icon);
                 break;
             }
@@ -324,22 +336,20 @@ namespace RoyalAves.EditorTools
             MakeButton(border, center);
         }
 
-        static void LongButton(string name, RectTransform parent, float x, float y, float w, float h)
+        /// Botão "Resgatar": o mesmo da modal de pré-fase (moldura dourada, miolo verde que encolhe no clique), sem sombra.
+        static RectTransform ClaimButton(string name, RectTransform parent, string centerPath, float x, float y, float w, float h)
         {
-            var border = Picture(name, parent, ConfigArt + "Buttons/Longed/longed_button_border.png", w, h, x, y);
+            var border = Picture(name, parent, ButtonBorder, w, h, x, y);
             border.GetComponent<Image>().preserveAspect = false;
-            var center = Picture("Center", border, ConfigArt + "Buttons/Longed/longed_button_center_green.png", w * 0.908f, h * 0.708f); Mid(center, 0, 0);
+            var center = Picture("Center", border, centerPath, 547, 214);
+            center.anchorMin = new Vector2(0.047f, 0.11f); center.anchorMax = new Vector2(0.953f, 0.89f);
+            center.offsetMin = center.offsetMax = Vector2.zero;
             center.GetComponent<Image>().preserveAspect = false;
-            var label = Label("Label", center, 0, 0, w * 0.85f, h * 0.6f, 64, true);
+            var label = Label("Label", center, 0, 3, w * 0.82f, h * 0.6f, 58, true);
             var text = label.GetComponent<TMP_Text>();
-            text.enableAutoSizing = true; text.fontSizeMax = 64f * K; text.fontSizeMin = 30f * K;
-            AddShadow(border, 0.35f, 0, -8);
-            // brilho leve atrás do botão
-            var glow = New("Glow", parent); glow.sizeDelta = new Vector2(w * 1.25f * K, h * 1.6f * K); Top(glow, x, y);
-            glow.SetSiblingIndex(border.GetSiblingIndex());
-            var g = BoosterIntroBuilder.AddGlow(glow, additive, true);
-            g.glowColor = new Color(0.55f, 1f, 0.45f, 1f); g.glowAlpha = 0.5f; g.rayAlpha = 0.2f;
+            text.enableAutoSizing = true; text.fontSizeMax = 42f * K; text.fontSizeMin = 24f * K;
             MakeButton(border, center);
+            return border;
         }
 
         static void AddShadow(RectTransform rt, float alpha, float dx, float dy)
@@ -423,9 +433,15 @@ namespace RoyalAves.EditorTools
 
         static Sprite Load(string path)
         {
+            // As artes desta tela (pasta DailyReward) são uma figura só: em "Multiple" o recorte salvo no .meta fica velho
+            // quando a PNG é trocada (e corta a figura nova). Elas ficam sempre Single, com a imagem inteira. As artes
+            // de outras telas não são mexidas (mudar o modo trocaria o sprite que os prefabs delas usam).
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            var ours = path.StartsWith(Art);
+            var single = importer == null || !ours || (importer.textureType == TextureImporterType.Sprite && importer.spriteImportMode == SpriteImportMode.Single);
             var sprite = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().FirstOrDefault();
-            if (sprite != null) return sprite;
-            if (AssetImporter.GetAtPath(path) is TextureImporter importer)
+            if (sprite != null && single) return sprite;
+            if (importer != null)
             {
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;

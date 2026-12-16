@@ -323,11 +323,8 @@ namespace RoyalAves.EditorTools
             for (var i = 0; i < n; i++) inside[i] = a[i] > 0.5f;
             var dIn = WaxChamfer(inside, w, h, true); var dOut = WaxChamfer(inside, w, h, false);
             // escorridos (v9): línguas de cera em relevo POR CIMA da placa (canal B), sem nada passando do contorno
+            // sem os pingos de borda (o Tiago achou feios): o canal B da máscara fica vazio
             var drip = new float[n];
-            if (DripDensity > 0f)
-                for (var c = 0; c < Cols; c++)
-                    for (var r = 0; r < Rows; r++)
-                        if (waxHp[c, r] > 0) AddWaxDrips(drip, w, h, p, c, r);
             // v11: a distância chamfer tem vincos retos (octógono) que a inflação deixava à mostra; alisa antes de gravar
             var sdf = new float[n];
             for (var i = 0; i < n; i++) sdf[i] = inside[i] ? dIn[i] - 0.5f : -(dOut[i] - 0.5f);
@@ -591,7 +588,8 @@ namespace RoyalAves.EditorTools
         {
             const int S = 256;
             var tex = new Texture2D(S, S, TextureFormat.RGBA32, false, false) { name = "Wax matcap", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
-            Color edge = new Color(0.851f, 0.525f, 0.118f), mid = new Color(0.949f, 0.745f, 0.306f), face = new Color(0.988f, 0.906f, 0.627f);
+            // cor da vela: marfim de frente, creme no meio, pêssego/caramelo claro na beirada (antes: âmbar/dourado)
+            Color edge = new Color(0.82f, 0.58f, 0.36f), mid = new Color(0.93f, 0.79f, 0.60f), face = new Color(0.995f, 0.96f, 0.87f);
             var ldir = new Vector2(-0.63f, 0.78f);
             var px = new Color[S * S];
             for (var y = 0; y < S; y++)
@@ -609,7 +607,7 @@ namespace RoyalAves.EditorTools
                     c = Color.Lerp(c, face, Mathf.Clamp01(toward) * 0.25f * nz);
                     // anel fino claro na beirada, mais forte embaixo/direita (luz atravessando a cera)
                     var band = Mathf.SmoothStep(0.84f, 0.92f, r) * (1f - Mathf.SmoothStep(0.95f, 0.995f, r));
-                    c = Color.Lerp(c, new Color(1f, 0.88f, 0.55f), band * (0.35f + 0.4f * Mathf.Clamp01(-toward)));
+                    c = Color.Lerp(c, new Color(1f, 0.92f, 0.78f), band * (0.35f + 0.4f * Mathf.Clamp01(-toward)));
                     // brilho principal: elipse esticada na tangente, borda firme, com halo curto
                     Vector2 h1 = new Vector2(-0.27f, 0.34f), t1 = new Vector2(0.78f, 0.63f);
                     float dx = nx - h1.x, dy = ny - h1.y;

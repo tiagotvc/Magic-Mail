@@ -51,10 +51,11 @@ Shader "RoyalAves/WaxSurface"
 
             // paleta (sRGB) usada pela rachadura e pela oclusão
             static const float3 kHigh   = float3(1.00, 0.99, 0.92);
-            static const float3 kTop    = float3(1.00, 0.93, 0.68);
-            static const float3 kEdge   = float3(0.91, 0.67, 0.29);
-            static const float3 kDeep   = float3(0.81, 0.52, 0.17);
-            static const float3 kAO     = float3(0.95, 0.70, 0.40);   // multiplicador âmbar (nunca cinza)
+            // cor da vela (marfim/creme com sombra pêssego), antes era amarelo-âmbar
+            static const float3 kTop    = float3(1.00, 0.96, 0.86);
+            static const float3 kEdge   = float3(0.92, 0.76, 0.56);
+            static const float3 kDeep   = float3(0.80, 0.58, 0.38);
+            static const float3 kAO     = float3(0.97, 0.86, 0.74);   // multiplicador pêssego (nunca cinza)
 
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
 

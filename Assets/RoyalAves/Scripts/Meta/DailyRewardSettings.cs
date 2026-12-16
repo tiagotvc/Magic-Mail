@@ -1,6 +1,6 @@
 // Configuração da Recompensa Diária (modal "Daily Reward"): o que cada um dos 7 dias da semana dá e os baús de login
 // do mês (bronze, prata e ouro) com o que pode sair de cada um. Edite pelo Inspector do asset
-// Resources/DailyReward/DailyRewardSettings (menu Royal Aves > Recompensa diária > Selecionar configuração).
+// Resources/DailyReward/DailyRewardSettings (menu Royal Magic > Recompensa diária > Selecionar configuração).
 // Sem o asset, o jogo usa os valores de Default().
 using System;
 using System.Collections.Generic;
@@ -38,7 +38,10 @@ namespace RoyalAves.Meta
         [Serializable]
         public class Milestone
         {
-            [Tooltip("Dias com login no mês para liberar o baú.")] [Min(1)] public int logins = 7;
+            [Tooltip("Dias com login no mês para liberar o baú (0 = todos os dias do mês).")] [Min(0)] public int logins = 7;
+
+            /// Logins pedidos no mês de "day" (0 vira o total de dias do mês).
+            public int Required(DateTime day) => logins > 0 ? logins : DateTime.DaysInMonth(day.Year, day.Month);
             public ChestRarity rarity = ChestRarity.Bronze;
             [Header("Prêmio (sorteado ao abrir)")]
             [Min(0)] public int coinsMin = 50;
@@ -55,11 +58,6 @@ namespace RoyalAves.Meta
 
         [Header("Baús de login do mês (em ordem)")]
         public List<Milestone> milestones = new List<Milestone>();
-
-        [Header("Ícone na tela inicial (provisório)")]
-        [Tooltip("Posição do botão em relação ao canto de baixo à esquerda do TopHud (px do canvas).")]
-        public Vector2 homeIconOffset = new Vector2(30f, -40f);
-        [Min(60f)] public float homeIconSize = 210f;
 
         /// Modificadores que o InfiniteBoosters sabe deixar ilimitados.
         public static bool InfiniteCapable(BoostType type) =>
@@ -95,9 +93,9 @@ namespace RoyalAves.Meta
             var common = new List<BoostType> { BoostType.Arrow, BoostType.Hammer, BoostType.Cap, BoostType.Packages, BoostType.MulticolorCandy, BoostType.Marmalade };
             milestones = new List<Milestone>
             {
-                new Milestone { logins = 7, rarity = ChestRarity.Bronze, coinsMin = 50, coinsMax = 100, powerUps = 1, infiniteMinutes = 0, pool = new List<BoostType>(common) },
-                new Milestone { logins = 15, rarity = ChestRarity.Silver, coinsMin = 150, coinsMax = 250, powerUps = 2, infiniteMinutes = 15, pool = new List<BoostType>(common) },
-                new Milestone { logins = 25, rarity = ChestRarity.Gold, coinsMin = 400, coinsMax = 600, powerUps = 3, infiniteMinutes = 30, pool = new List<BoostType>(common) { BoostType.Cannon } },
+                new Milestone { logins = 10, rarity = ChestRarity.Bronze, coinsMin = 50, coinsMax = 100, powerUps = 1, infiniteMinutes = 0, pool = new List<BoostType>(common) },
+                new Milestone { logins = 20, rarity = ChestRarity.Silver, coinsMin = 150, coinsMax = 250, powerUps = 2, infiniteMinutes = 15, pool = new List<BoostType>(common) },
+                new Milestone { logins = 0, rarity = ChestRarity.Gold, coinsMin = 400, coinsMax = 600, powerUps = 3, infiniteMinutes = 30, pool = new List<BoostType>(common) { BoostType.Cannon } },
             };
         }
     }

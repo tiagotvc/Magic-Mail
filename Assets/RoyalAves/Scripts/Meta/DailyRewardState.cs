@@ -8,7 +8,7 @@
 // (DailyRewardSettings.milestones) o baú fica pronto; tocar nele abre e sorteia moedas e power-ups pela raridade.
 // O contador e os baús recomeçam no dia 1 de cada mês.
 //
-// Teste no editor: Royal Aves > Recompensa diária > Teste: avançar 1 dia (soma um dia ao relógio do jogo) / Zerar.
+// Teste no editor: Royal Magic > Recompensa diária > Teste: avançar 1 dia (soma um dia ao relógio do jogo) / Zerar.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -36,7 +36,6 @@ namespace RoyalAves.Meta
         const string WeekKey = "royal-daily-week";          // segunda-feira da semana atual (yyyy-MM-dd)
         const string ClaimedKey = "royal-daily-claimed";    // quantos cards já resgatados nesta semana (0..7)
         const string LastClaimKey = "royal-daily-last";     // dia do último resgate
-        const string ShownKey = "royal-daily-shown";        // dia em que a modal já abriu sozinha
         const string MonthKey = "royal-login-month";        // mês do contador (yyyy-MM)
         const string CountKey = "royal-login-count";        // dias com login neste mês
         const string LastLoginKey = "royal-login-last";     // último dia contado
@@ -50,7 +49,7 @@ namespace RoyalAves.Meta
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RegisterSave() =>
-            SaveGame.RegisterKeys(WeekKey, ClaimedKey, LastClaimKey, ShownKey, MonthKey, CountKey, LastLoginKey, ChestsKey);
+            SaveGame.RegisterKeys(WeekKey, ClaimedKey, LastClaimKey, MonthKey, CountKey, LastLoginKey, ChestsKey);
 
         // ------------------------------------------------------------------------------------------ relógio
 
@@ -128,16 +127,18 @@ namespace RoyalAves.Meta
         }
 
         /// Resgata o card de hoje e credita os prêmios. Lista vazia se não havia o que resgatar.
-        public static List<Grant> Claim()
+        /// Resgata o card de hoje. multiplier 2 = "Dobrar" (depois do anúncio): 15 min viram 30, x1 vira x2.
+        public static List<Grant> Claim(int multiplier = 1)
         {
             var grants = new List<Grant>();
             if (!CanClaimToday) return grants;
             var index = Claimed;
+            multiplier = Mathf.Max(1, multiplier);
             foreach (var item in DailyRewardSettings.Instance.DayAt(index).items)
             {
                 if (item == null) continue;
-                if (item.Timed) { InfiniteBoosters.AddFor(item.type, item.minutes); grants.Add(new Grant { type = item.type, minutes = item.minutes, amount = 1 }); }
-                else { GiveBoost(item.type, item.amount); grants.Add(new Grant { type = item.type, amount = item.amount }); }
+                if (item.Timed) { var m = item.minutes * multiplier; InfiniteBoosters.AddFor(item.type, m); grants.Add(new Grant { type = item.type, minutes = m, amount = 1 }); }
+                else { var n = item.amount * multiplier; GiveBoost(item.type, n); grants.Add(new Grant { type = item.type, amount = n }); }
             }
             PlayerPrefs.SetInt(ClaimedKey, index + 1);
             PlayerPrefs.SetString(LastClaimKey, Stamp(Today));
@@ -155,7 +156,7 @@ namespace RoyalAves.Meta
             var list = DailyRewardSettings.Instance.milestones;
             if (index < 0 || index >= list.Count) return Chest.Locked;
             if ((PlayerPrefs.GetInt(ChestsKey, 0) & (1 << index)) != 0) return Chest.Opened;
-            return LoginsThisMonth >= list[index].logins ? Chest.Ready : Chest.Locked;
+            return LoginsThisMonth >= list[index].Required(Today) ? Chest.Ready : Chest.Locked;
         }
 
         public static bool AnyChestReady
@@ -206,17 +207,8 @@ namespace RoyalAves.Meta
 
         // ------------------------------------------------------------------------------------------ abertura sozinha
 
-        /// A modal ainda não abriu sozinha hoje.
-        public static bool ShouldAutoOpen { get { Sync(); return PlayerPrefs.GetString(ShownKey, "") != Stamp(Today); } }
-
-        public static void MarkAutoOpened()
-        {
-            PlayerPrefs.SetString(ShownKey, Stamp(Today));
-            PlayerPrefs.Save();
-        }
-
-        /// Tem algo para pegar agora (card de hoje ou baú pronto): usado no ponto vermelho do ícone.
-        public static bool HasSomething => CanClaimToday || AnyChestReady;
+        /// Abre sozinha (uma vez por visita à tela inicial) enquanto o prêmio de hoje não foi resgatado.
+        public static bool ShouldAutoOpen => CanClaimToday;
 
         // ------------------------------------------------------------------------------------------ créditos
 
@@ -249,7 +241,7 @@ namespace RoyalAves.Meta
 
         public static void DebugReset()
         {
-            foreach (var key in new[] { WeekKey, ClaimedKey, LastClaimKey, ShownKey, MonthKey, CountKey, LastLoginKey, ChestsKey, DebugDaysKey })
+            foreach (var key in new[] { WeekKey, ClaimedKey, LastClaimKey, MonthKey, CountKey, LastLoginKey, ChestsKey, DebugDaysKey })
                 PlayerPrefs.DeleteKey(key);
             PlayerPrefs.Save();
             lastSynced = null;

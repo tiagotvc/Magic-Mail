@@ -1,5 +1,7 @@
 // Fila das modais que abrem sozinhas quando a tela inicial aparece (recompensa diária, eventos...). Uma por vez: a
 // próxima só abre quando a anterior fecha. Cada modal se cadastra com Register e decide se quer abrir agora.
+// Cada uma abre no máximo uma vez por visita à tela inicial: fechou, só volta quando o jogador sair (entrar numa
+// fase, por exemplo) e voltar, e só se ainda quiser abrir (wants).
 //
 // Exemplo (uma modal de evento):
 //     AutoOpenModals.Register("evento-natal", 20, wants: () => NatalEvent.ShouldShow, open: NatalScreen.Open,
@@ -26,6 +28,7 @@ namespace RoyalAves.Meta
 
         static readonly List<Entry> entries = new List<Entry>();
         Entry current;
+        readonly HashSet<string> shownThisVisit = new HashSet<string>();
         float readySince = -1f, nextAllowed;
 
         /// Cadastra (ou troca) uma modal automática. wants: quer abrir agora? open: abre (true se abriu). isOpen: ainda aberta?
@@ -60,14 +63,14 @@ namespace RoyalAves.Meta
                 current = null;
                 nextAllowed = Time.unscaledTime + GapSeconds;
             }
-            if (!HomeReady()) { readySince = -1f; return; }
+            if (!HomeReady()) { readySince = -1f; shownThisVisit.Clear(); return; }
             if (readySince < 0f) { readySince = Time.unscaledTime; return; }
             if (Time.unscaledTime - readySince < SettleSeconds || Time.unscaledTime < nextAllowed) return;
 
             foreach (var entry in entries)
             {
-                if (!Safe(entry.wants)) continue;
-                if (Safe(entry.open)) current = entry;
+                if (shownThisVisit.Contains(entry.id) || !Safe(entry.wants)) continue;
+                if (Safe(entry.open)) { current = entry; shownThisVisit.Add(entry.id); }
                 else nextAllowed = Time.unscaledTime + 2f;   // não abriu (prefab faltando?): tenta de novo depois
                 return;
             }
