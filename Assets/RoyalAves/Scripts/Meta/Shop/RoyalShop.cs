@@ -48,6 +48,7 @@ namespace RoyalAves.Meta
                 if (done.Count > Kept) done.RemoveRange(0, done.Count - Kept);
                 PlayerPrefs.SetString(DoneKey, string.Join("\n", done));
             }
+            if (productId == CoinBankState.ProductId) CoinBankState.Redeem();   // Coin Bank: as moedas são as que estão no cofre
             if (product.coins > 0) InitScript.Instance.AddGems(product.coins);
             foreach (var grant in product.powerUps) InitScript.Instance.BuyBoost(grant.type, 0, grant.count);
             InfiniteBoosters.Add(product.infiniteBoosterMinutes);

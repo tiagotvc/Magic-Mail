@@ -116,6 +116,7 @@ namespace RoyalAves.Meta
             stars = game != null ? Mathf.Clamp(game.stars, 1, 3) : 3;
             coins = failed ? 0 : Coins(game);
             if (failed) return;
+            CoinBankMini.Play(view.panel, view.coinsItem);   // as moedas da fase entram no Coin Bank (baú pequeno no canto da janela)
             UseVictorySounds();
             if (view.fireworks != null) view.fireworks.Play();
         }
