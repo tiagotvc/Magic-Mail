@@ -21,7 +21,7 @@ namespace RoyalAves.EditorTools
     {
         const int RuneStoneGoal = 16;
         const string RsArtFolder = "Assets/RoyalAves/Art/Obstacles/OnlyBoosters/RuneStone/";
-        static readonly string[] BoosterKinds = { "Runa (jogo)", "Pedra rúnica" };
+        static readonly string[] BoosterKinds = { "Runa (jogo)", "Pedra rúnica", "Cofre de livros" };
         static readonly Vector2Int[] RsCells = { new Vector2Int(2, 2), new Vector2Int(5, 2), new Vector2Int(2, 5), new Vector2Int(5, 5) };
         public const string SndRsImmune = "Audio/Blockers/rune_stone_immune", SndRsCrack = "Audio/Blockers/rune_stone_crack", SndRsBurst = "Audio/Blockers/rune_stone_burst";
 

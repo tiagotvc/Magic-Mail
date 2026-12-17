@@ -32,7 +32,7 @@ namespace RoyalAves.EditorTools
         // Tipos: 0 bambu, 1 folhagem, 2 grama, 3 vaso, 4 abelha, 5 caixote, 6 poção, 7 caixote colorido, 8 slime, 9 runa.
         sealed class Flyer { public Vector2 from, to, bend; public float age, life, spin; public int kind; public Sprite art; }
         readonly List<Flyer> flyers = new List<Flyer>();
-        readonly int[] goalLeft = new int[18]; readonly float[] goalPulse = Enumerable.Repeat(10f, 18).ToArray();      // 10 e 11 areia (Sand.cs, Scroll.cs), 12 espírito (Urn.cs), 13 areia do unicórnio (Unicorn.cs), 14 sarcófago (Sarcophagus.cs), 15 ampulheta (Hourglass.cs), 16 pedra rúnica (RuneStone.cs), 17 cera (Wax.cs)
+        readonly int[] goalLeft = new int[20]; readonly float[] goalPulse = Enumerable.Repeat(10f, 20).ToArray();      // 10 e 11 areia (Sand.cs, Scroll.cs), 12 espírito (Urn.cs), 13 areia do unicórnio (Unicorn.cs), 14 sarcófago (Sarcophagus.cs), 15 ampulheta (Hourglass.cs), 16 pedra rúnica (RuneStone.cs), 17 cera (Wax.cs), 18 livros e 19 cofre de livros (Books.cs)
         Sprite bambooGoal, grassGoal; Rect lastBoard, goalBox; float lastCell = 1f;
         // Corte da grama: o mesmo efeito do jogo (GrassDefoliateEffect): um risco claro atravessa a casa e, atrás dele,
         // lâminas recortadas da própria arte da grama saltam, giram e caem.
@@ -93,6 +93,8 @@ namespace RoyalAves.EditorTools
             ResetHourglass();
             ResetRuneStone();
             ResetWax();
+            ResetBooks();
+            ResetSafeBooks();
         }
 
         void OnDisable() { EditorApplication.update -= Tick; ReleaseSlime(); ReleaseRune(); ReleaseWax(); }
@@ -131,6 +133,7 @@ namespace RoyalAves.EditorTools
             LoadHourglassArt();
             LoadRuneStoneArt();
             LoadWaxArt();
+            LoadBookArt();
             if (shine == null) shine = BambooLayer.ShineTexture();
             if (chipArt == null) chipArt = BambooLayer.ChipTexture();
             if (dustArt == null) dustArt = BambooLayer.DustTexture();
@@ -254,7 +257,8 @@ namespace RoyalAves.EditorTools
             TickSlime(dt);
             TickWax(dt);
             if (Types[type] == "Layered" && layeredKind == 5) TickUnicorn(dt);
-            if (Types[type] == "Only Boosters") { if (boosterKind == 1) TickRuneStone(dt); else TickRune(dt); Repaint(); }
+            if (Types[type] == "Layered" && layeredKind == 7) TickBooks(dt);
+            if (Types[type] == "Only Boosters") { if (boosterKind == 1) TickRuneStone(dt); else if (boosterKind == 0) TickRune(dt); Repaint(); }
             if (Types[type] == "Special") { if (specialKind == 3) TickHourglass(dt); else if (specialKind == 2) { TickPlate(dt); TickBelt(dt); } else if (specialKind == 1) TickPlate(dt); else TickPortal(dt); Repaint(); }
             if (Types[type] == "Column") { if (columnKind == 1) TickScroll(dt); else TickBamboo(dt); Repaint(); }
             if (Types[type] == "Generator" && generatorKind == 1) TickUrn(dt);
@@ -303,11 +307,11 @@ namespace RoyalAves.EditorTools
             switch (Types[type])
             {
                 case "Layered":
-                    if (layeredKind == 6) DrawSarcophagus(area); else if (layeredKind == 5) DrawUnicorn(area); else if (layeredKind == 4) DrawColorCrate(area); else if (layeredKind == 3) DrawPotion(area); else if (layeredKind == 2) DrawCrate(area); else if (layeredKind == 1) DrawVase(area); else DrawBush(area);
+                    if (layeredKind == 7) DrawBooks(area); else if (layeredKind == 6) DrawSarcophagus(area); else if (layeredKind == 5) DrawUnicorn(area); else if (layeredKind == 4) DrawColorCrate(area); else if (layeredKind == 3) DrawPotion(area); else if (layeredKind == 2) DrawCrate(area); else if (layeredKind == 1) DrawVase(area); else DrawBush(area);
                     GUILayout.BeginArea(side);
                     layeredKind = GUILayout.SelectionGrid(layeredKind, LayeredKinds, 3);
                     EditorGUILayout.Space();
-                    if (layeredKind == 6) SarcophagusPanel(); else if (layeredKind == 5) UnicornPanel(); else if (layeredKind == 4) ColorCratePanel(); else if (layeredKind == 3) PotionPanel(); else if (layeredKind == 2) CratePanel(); else if (layeredKind == 1) VasePanel(); else BushPanel();
+                    if (layeredKind == 7) { booksScroll = GUILayout.BeginScrollView(booksScroll); BooksPanel(); GUILayout.EndScrollView(); } else if (layeredKind == 6) SarcophagusPanel(); else if (layeredKind == 5) UnicornPanel(); else if (layeredKind == 4) ColorCratePanel(); else if (layeredKind == 3) PotionPanel(); else if (layeredKind == 2) CratePanel(); else if (layeredKind == 1) VasePanel(); else BushPanel();
                     GUILayout.EndArea();
                     break;
                 case "Generator":
@@ -344,11 +348,11 @@ namespace RoyalAves.EditorTools
                     GUILayout.EndArea();
                     break;
                 case "Only Boosters":
-                    if (boosterKind == 1) DrawRuneStoneBoard(area); else DrawRune(area);
+                    if (boosterKind == 2) DrawSafeBooks(area); else if (boosterKind == 1) DrawRuneStoneBoard(area); else DrawRune(area);
                     GUILayout.BeginArea(side);
                     boosterKind = GUILayout.SelectionGrid(boosterKind, BoosterKinds, 2);
                     EditorGUILayout.Space();
-                    if (boosterKind == 1) { rsScroll = GUILayout.BeginScrollView(rsScroll); RuneStonePanel(); GUILayout.EndScrollView(); } else RunePanel();
+                    if (boosterKind == 2) { safeScroll = GUILayout.BeginScrollView(safeScroll); SafeBooksPanel(); GUILayout.EndScrollView(); } else if (boosterKind == 1) { rsScroll = GUILayout.BeginScrollView(rsScroll); RuneStonePanel(); GUILayout.EndScrollView(); } else RunePanel();
                     GUILayout.EndArea();
                     break;
                 case "Special":
@@ -697,7 +701,7 @@ namespace RoyalAves.EditorTools
         void DrawIcon(int kind, Vector2 centre, float size, float angle, float alpha, Sprite own = null)
         {
             if (kind == HiveGoal) { DrawBee(centre, size, false, angle, alpha, false); return; }      // a abelha inteira, de asas paradas
-            var sprite = own != null ? own : kind == WaxGoal ? waxIcon : kind == RuneStoneGoal ? rsIcon : kind == HourglassGoal ? hgIcon : kind == SarcGoal ? sarcLid : kind == SandGoal && sheetArt != null ? sheetArt : kind == SandGoal || kind == SandLowerGoal || kind == UnicornGoal ? sandArt : kind == SpiritGoal ? spiritArt : kind == RuneGoal ? RoyalAves.Effects.RuneArt.Whole : kind == SlimeGoal ? slimeGoalArt : kind == ColorCrateGoal ? colorCrateGoalArt : kind == PotionGoal ? potionGoalArt : kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : kind == CrateGoal ? (crateArt != null ? crateArt[0] : null) : grassGoal;
+            var sprite = own != null ? own : kind == BookGoal ? (bookArt != null ? bookArt[0] : null) : kind == SafeBookGoal ? safeClosed : kind == WaxGoal ? waxIcon : kind == RuneStoneGoal ? rsIcon : kind == HourglassGoal ? hgIcon : kind == SarcGoal ? sarcLid : kind == SandGoal && sheetArt != null ? sheetArt : kind == SandGoal || kind == SandLowerGoal || kind == UnicornGoal ? sandArt : kind == SpiritGoal ? spiritArt : kind == RuneGoal ? RoyalAves.Effects.RuneArt.Whole : kind == SlimeGoal ? slimeGoalArt : kind == ColorCrateGoal ? colorCrateGoalArt : kind == PotionGoal ? potionGoalArt : kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : kind == CrateGoal ? (crateArt != null ? crateArt[0] : null) : grassGoal;
             var texture = sprite != null ? sprite.texture : kind == 2 ? grass : null;
             if (texture == null) return;
             float h = size, w = size * texture.width / Mathf.Max(1f, texture.height);

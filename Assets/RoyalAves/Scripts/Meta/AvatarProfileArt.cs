@@ -10,6 +10,8 @@ namespace RoyalAves.Meta
         public Sprite editFace, editIcon, saveBorder, saveFace, nameField;
         public Sprite[] tabs, activeTabs, portraits, frames;
         public Sprite optionFrame, selectedFrame;
+        [Tooltip("Abas da modal v2: a selecionada tem a ponta redonda à esquerda, a outra à direita.")]
+        public Sprite tabSelected, tabIdle;
         [SerializeField] Texture2D guildFlag, totalIcon, weeklyIcon, closeIcon, check;
 
         Sprite guildSprite, totalSprite, weeklySprite, closeSprite, checkSprite;

@@ -14,17 +14,19 @@ namespace RoyalAves.Meta
         [SerializeField] Image profileFrame, profilePortrait, previewFrame, previewPortrait;
         [SerializeField] TMP_Text playerName, guildName, levelTitle, levelNumber, statisticsTitle;
         [SerializeField] TMP_Text firstTryTitle, totalTitle, weeklyTitle, totalWins;
-        [SerializeField] TMP_Text editorTitle, nameTitle, namePrompt, namePreview, nameTabPreview;
+        [SerializeField] TMP_Text editorTitle, nameTitle, namePrompt, namePreview;
         [SerializeField] TMP_Text editorSaveLabel, nameSaveLabel;
         [SerializeField] TMP_Text[] tabLabels;
+        [Tooltip("Arte de cada aba (neto do botão, para o ButtonPopPress não desfazer o espelhamento).")]
+        [SerializeField] Image[] tabFaces;
         [SerializeField] Button[] tabs, avatarOptions, frameOptions;
         [SerializeField] GameObject[] tabPages, avatarChecks, frameChecks;
-        [SerializeField] Button profileClose, profileEdit, editorClose, previewEdit, nameTabEdit, editorSave, nameClose, nameSave;
+        [SerializeField] Button profileClose, profileEdit, editorClose, previewEdit, editorSave, nameClose, nameSave;
         [SerializeField] TMP_InputField nameInput;
 
         Image hudFrame, hudPortrait;
         string draftName;
-        int draftAvatar, draftFrame;
+        int draftAvatar, draftFrame, currentTab;
 
         internal void Bind(Image hud)
         {
@@ -51,9 +53,8 @@ namespace RoyalAves.Meta
             Wire(profileEdit, BeginEdit);
             Wire(editorClose, ShowProfile);
             Wire(previewEdit, ShowNameEditor);
-            Wire(nameTabEdit, ShowNameEditor);
             Wire(editorSave, SaveProfile);
-            Wire(nameClose, () => ShowEditor(1));
+            Wire(nameClose, () => ShowEditor(currentTab));
             Wire(nameSave, SaveName);
             nameInput.onValueChanged.AddListener(UpdateNameSave);
 
@@ -150,19 +151,24 @@ namespace RoyalAves.Meta
             ShowPage(editor);
             editorTitle.text = L("Editar perfil", "Edit profile");
             editorSaveLabel.text = L("Salvar", "Save");
-            tabLabels[1].text = L("Nome", "Name");
-            tabLabels[2].text = L("Moldura", "Frame");
+            currentTab = tab;
+            tabLabels[0].text = "Avatar";
+            tabLabels[1].text = L("Moldura", "Frame");
             for (var i = 0; i < tabs.Length; i++)
             {
-                tabs[i].image.sprite = i == tab ? art.activeTabs[i] : art.tabs[i];
-                tabPages[i].SetActive(i == tab);
+                var on = i == tab;
+                tabFaces[i].sprite = on ? art.tabSelected : art.tabIdle;
+                // A arte selecionada tem a ponta redonda à esquerda e a outra à direita: espelha quando o lado não bate.
+                var roundLeft = i == 0;
+                tabFaces[i].rectTransform.localScale = new Vector3(on == roundLeft ? 1f : -1f, 1f, 1f);
+                tabPages[i].SetActive(on);
             }
             RefreshPreview();
         }
 
         void RefreshPreview()
         {
-            namePreview.text = nameTabPreview.text = draftName;
+            namePreview.text = draftName;
             previewFrame.sprite = Frame(draftFrame);
             previewPortrait.sprite = Portrait(draftAvatar);
             for (var i = 0; i < avatarOptions.Length; i++)
@@ -191,7 +197,7 @@ namespace RoyalAves.Meta
             var name = nameInput.text.Trim();
             if (name.Length == 0) return;
             draftName = name;
-            ShowEditor(1);
+            ShowEditor(currentTab);
         }
 
         void SaveProfile()
