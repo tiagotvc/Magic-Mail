@@ -105,7 +105,7 @@ namespace RoyalAves.Gameplay
             if (!built) Build();
             var hit = cell.destroyIteration != 0;
             // só conta quando o marcador liga, e só se o vaso é o que está no topo da casa (cobertura por cima leva antes)
-            if (hit && !marked && cell.GetSubSquare() == layer) TakeHit();
+            if (hit && !marked && cell.hitLayer == layer) TakeHit();
             marked = hit;
         }
 

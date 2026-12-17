@@ -1230,7 +1230,7 @@ namespace SweetSugar.Scripts.Blocks
         /// <returns></returns>
         public bool IsObstacle()
         {
-            return (!GetSubSquare().CanGoInto() || !GetSubSquare().CanGoOut() || IsUndestroyable());
+            return (!GetSubSquare().CanGoInto() || !GetSubSquare().CanGoOut() || IsUndestroyable() || HasSolidLayer());
         }
 
         public bool IsUndestroyable()
@@ -1271,7 +1271,19 @@ namespace SweetSugar.Scripts.Blocks
         /// <returns></returns>
         public bool CanGoInto()
         {
-            return !RoyalAves.Gameplay.PostalTapeLayer.Holds(this) && (GetSubSquare()?.canMoveIn ?? false) && (!IsUndestroyable()) ;
+            // Correio Mágico: casa com caixa, arbusto etc. não recebe peça nem com folhagem (que deixa entrar) por cima
+            return !RoyalAves.Gameplay.PostalTapeLayer.Holds(this) && (GetSubSquare()?.canMoveIn ?? false) && (!IsUndestroyable()) &&
+                   !HasSolidLayer();
+        }
+
+        /// Correio Mágico: alguma camada da casa barra a peça (caixa, arbusto...), mesmo escondida por baixo de uma
+        /// cobertura que deixa a peça entrar (folhagem). O motor só olhava a camada de cima.
+        public bool HasSolidLayer()
+        {
+            if (subSquares == null) return false;
+            for (var i = 0; i < subSquares.Count; i++)
+                if (subSquares[i] != null && !subSquares[i].canMoveIn) return true;
+            return false;
         }
         /// <summary>
         /// Next move event
@@ -1314,11 +1326,17 @@ namespace SweetSugar.Scripts.Blocks
             // Only direct hits reach foliage here. Adjacent matches are handled by the match pipeline.
             if (impactOrigin != null && impactOrigin != this &&
                 GetSubSquare().type == RoyalAves.Gameplay.FoliageLayer.BlockType) return;
+            // Correio Mágico: a folhagem desta casa acabou de sair; o resto do mesmo golpe (a combinação ao lado, a peça
+            // coberta que foi atingida) não chega na camada de baixo.
+            if (RoyalAves.Gameplay.FoliageLayer.Shields(this)) return;
             if (impactOrigin == null) impactOrigin = this;
             if (iceAbsorbedImpact) return;
             if (destroyIteration == 0)
             {
                 destroyIteration = LevelManager.THIS.destLoopIterations;
+                // Correio Mágico: o golpe é só da camada que está no topo agora. Se ela sair (folhagem), a de baixo não
+                // leva o mesmo golpe enquanto o marcador continua ligado.
+                hitLayer = GetSubSquare();
                 LevelManager.THIS.delayedCall(0.2f, () => { destroyIteration = 0; });
             }
             else return;
@@ -1326,7 +1344,7 @@ namespace SweetSugar.Scripts.Blocks
                 return;
             if (LevelManager.THIS.DebugSettings.DestroyLog)
                 DebugLogKeeper.Log("DestroyBlock " + " " + type + " " + this.GetObjectId(), DebugLogKeeper.LogType.Destroying);
-            if (GetSubSquare().CanGoInto())
+            if (GetSubSquare().CanGoInto() && !HasSolidLayer())
             {
                 var sqList = GetAllNeghborsCross();
                 foreach (var sq in sqList)
@@ -1566,7 +1584,7 @@ namespace SweetSugar.Scripts.Blocks
         {
             if (isEnterPoint) return false;
             var seq = sequenceBeforeThisSquare;
-            return seq.Any(square => square != this && (square.GetSubSquare().CanGoOut() == false || square.GetSubSquare().CanGoInto() == false ||
+            return seq.Any(square => square != this && (square.GetSubSquare().CanGoOut() == false || square.GetSubSquare().CanGoInto() == false || square.HasSolidLayer() ||
                                                         IsUndestroyable() || square.IsNone()));
         }
         /// <summary>
@@ -1684,6 +1702,8 @@ namespace SweetSugar.Scripts.Blocks
         public int orderInSequence; //latest square has 0, enter square has last number
         public List<Square> sequence = new List<Square>();
         [HideInInspector]public int destroyIteration;
+        /// Camada que estava no topo quando o golpe atual começou (vale enquanto destroyIteration != 0).
+        [HideInInspector]public Square hitLayer;
         //private bool dontDestroyOnThisMove;
         public Square[] sequenceBeforeThisSquare;
         public GameObject border;

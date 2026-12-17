@@ -44,7 +44,8 @@ namespace RoyalAves.Gameplay
                 case Vases: return Cells(field, type => type == VaseLayer.BlockType);
                 case Runes: return Cells(field, type => type == RuneLayer.BlockType);
                 case ColorCrates: return Cells(field, ColorCrateLayer.Is);
-                case Bushes: return Blocks(field, type => type == BushLayer.BlockType);
+                // o objetivo do arbusto é a grama que ele espalha ao quebrar (as casas dele e o anel em volta)
+                case Bushes: return BushGrass(field).Sum(plan => plan.cells.Count);
                 case Potions:
                     var shelves = 0;
                     for (var kind = 0; kind < PotionShelfLayer.KindNames.Length; kind++)
@@ -106,6 +107,75 @@ namespace RoyalAves.Gameplay
                     count++;
                 }
             return count;
+        }
+
+        /// Grama que um arbusto vai plantar: bloco (canto de cima à esquerda e lado, 1 ou 2) e as casas.
+        public sealed class BushGrassPlan
+        {
+            public int col, row, size;
+            public readonly List<Vector2Int> cells = new List<Vector2Int>();
+            public bool Owns(int c, int r) => c >= col && c < col + size && r >= row && r < row + size;
+        }
+
+        /// A grama de cada arbusto, na mesma ordem e junção 2x2 do jogo. Casa que dois arbustos alcançam conta só para o
+        /// primeiro. Vale a mesma regra do plantio (BushLayer.PlantGrass): só casa de chão livre, sem grama nem bloqueador;
+        /// as casas do próprio arbusto valem se embaixo dele só houver chão.
+        public static List<BushGrassPlan> BushGrass(FieldData field)
+        {
+            var plans = new List<BushGrassPlan>();
+            if (field == null || field.levelSquares == null) return plans;
+            Func<SquareTypes, bool> bush = type => type == BushLayer.BlockType;
+            var used = new bool[field.maxCols + 1, field.maxRows + 1];
+            for (var row = 0; row < field.maxRows; row++)
+                for (var col = 0; col < field.maxCols; col++)
+                {
+                    if (used[col, row] || !Has(field, col, row, bush)) continue;
+                    var full = Has(field, col + 1, row, bush) && Has(field, col, row + 1, bush) && Has(field, col + 1, row + 1, bush) &&
+                               !used[col + 1, row] && !used[col, row + 1] && !used[col + 1, row + 1];
+                    used[col, row] = true;
+                    if (full) used[col + 1, row] = used[col, row + 1] = used[col + 1, row + 1] = true;
+                    plans.Add(new BushGrassPlan { col = col, row = row, size = full ? 2 : 1 });
+                }
+            var claimed = new HashSet<Vector2Int>();
+            var ring = Mathf.Max(0, BushLayer.GrassRing);
+            foreach (var plan in plans)
+                for (var row = plan.row - ring; row < plan.row + plan.size + ring; row++)
+                    for (var col = plan.col - ring; col < plan.col + plan.size + ring; col++)
+                    {
+                        if (col < 0 || row < 0 || col >= field.maxCols || row >= field.maxRows) continue;
+                        var at = new Vector2Int(col, row);
+                        if (claimed.Contains(at) || !WillGetGrass(field, col, row, plan.Owns(col, row))) continue;
+                        claimed.Add(at);
+                        plan.cells.Add(at);
+                    }
+            return plans;
+        }
+
+        static bool WillGetGrass(FieldData field, int col, int row, bool ownCell)
+        {
+            var index = row * field.maxCols + col;
+            if (index >= field.levelSquares.Length) return false;
+            var cell = field.levelSquares[index];
+            if (cell == null || cell.block == SquareTypes.NONE || cell.blocks == null || cell.blocks.Count == 0) return false;
+            foreach (var layer in cell.blocks)
+            {
+                if (ownCell && layer.squareType == BushLayer.BlockType) return true;      // o que está por cima do arbusto sai antes dele
+                if (layer.squareType != SquareTypes.EmptySquare) return false;
+            }
+            return !ownCell;
+        }
+
+        /// Corrige um objetivo durante a partida: para cima sem conferir vitória; para baixo como uma coleta sem voo.
+        public static void Adjust(string name, int delta)
+        {
+            if (delta == 0) return;
+            Sync();
+            var manager = LevelManager.THIS;
+            var data = manager != null ? manager.levelData : null;
+            var counter = data?.TargetCounters?.FirstOrDefault(c => c != null && c.targetLevel != null && c.targetLevel.name == name);
+            if (counter == null) return;
+            if (delta > 0) counter.count += delta;
+            else if (counter.count > 0) counter.changeCount(Mathf.Max(delta, -counter.count));
         }
 
         // ---------------------------------------------------------------- no jogo

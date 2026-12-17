@@ -470,7 +470,7 @@ namespace RoyalAves.Gameplay
             if (owner == null || owner.removed) return;
             var hit = cell.destroyIteration != 0;
             // só conta quando o marcador liga, e só se o bambu é o que está no topo da casa (cobertura por cima leva antes)
-            if (hit && !marked && !removed && cell.GetSubSquare() == layer) owner.TakeHit();
+            if (hit && !marked && !removed && cell.hitLayer == layer) owner.TakeHit();
             marked = hit;
             if (owner == this) Animate(Time.deltaTime);
         }

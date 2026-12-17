@@ -47,6 +47,29 @@ namespace RoyalAves.Gameplay
 
         static readonly List<FoliageLayer> alive = new List<FoliageLayer>();
 
+        /// Depois que a folhagem sai, o que está embaixo dela (peça, caixa, arbusto) fica protegido por este tempo: é o
+        /// resto do mesmo golpe (a combinação ao lado quebra as peças um quadro depois e bate nos vizinhos; a explosão que
+        /// acerta a casa mais de uma vez).
+        public static float ShieldSeconds = 0.3f;
+        static readonly Dictionary<Square, float> clearedAt = new Dictionary<Square, float>();
+
+        /// A folhagem desta casa acabou de sair: o golpe atual não passa para a camada de baixo nem para a peça.
+        public static bool Shields(Square square) =>
+            square != null && clearedAt.TryGetValue(square, out var at) && Time.time - at >= 0f && Time.time - at < ShieldSeconds;
+
+        /// Golpe numa peça desta casa: com folhagem por cima, o golpe é só dela (sai agora) e a peça fica. Devolve true
+        /// se a peça deve ser poupada.
+        public static bool ShieldItem(Square square)
+        {
+            if (square == null) return false;
+            if (Shields(square)) return true;
+            var top = square.GetSubSquare();
+            var foliage = top != null ? top.GetComponent<FoliageLayer>() : null;
+            if (foliage == null || !foliage.started || foliage.removed) return false;
+            foliage.Clear();
+            return true;
+        }
+
         SpriteRenderer visual;
         Square layer, cell;
         Vector3 restScale, restPosition;
@@ -105,7 +128,7 @@ namespace RoyalAves.Gameplay
             if (!started || removed || cell == null) return;
             var hit = cell.destroyIteration != 0;
             // só quem está no topo da casa leva o golpe (com slime por cima, o golpe é dele)
-            if (hit && !marked && cell.GetSubSquare() == layer) { Clear(); return; }
+            if (hit && !marked && cell.hitLayer == layer) { Clear(); return; }
             marked = hit;
             StepSway();
         }
@@ -124,6 +147,11 @@ namespace RoyalAves.Gameplay
         {
             removed = true;
             alive.Remove(this);
+            if (cell != null)
+            {
+                if (clearedAt.Count > 256) clearedAt.Clear();
+                clearedAt[cell] = Time.time;
+            }
             var manager = LevelManager.THIS;
             if (manager == null || manager.levelData == null) return;
             var sprite = visual.sprite;

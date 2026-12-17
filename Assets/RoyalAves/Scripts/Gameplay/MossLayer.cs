@@ -67,7 +67,7 @@ namespace RoyalAves.Gameplay
         {
             if (removed || cell == null) return;
             // Só o que está no topo da casa leva o golpe.
-            if (cell.destroyIteration != 0 && cell.GetSubSquare() == layer) Clear();
+            if (cell.destroyIteration != 0 && cell.hitLayer == layer) Clear();
         }
 
         // Tira o musgo: a lógica acontece já; o sumiço do desenho corre por conta da cobertura.
