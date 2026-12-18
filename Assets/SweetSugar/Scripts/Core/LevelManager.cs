@@ -1311,13 +1311,8 @@ namespace SweetSugar.Scripts.Core
             }
             if (gameStatus != GameState.Playing && gameStatus != GameState.Tutorial)
                 return;
-            if (EventSystem.current.IsPointerOverGameObject(-1) && gameStatus == GameState.Playing)
-            {
-#if UNITY_EDITOR
-                LogBlockingUIObject();
-#endif
+            if (gameStatus == GameState.Playing && TouchOverUI(true))
                 return;
-            }
 
             var hit = Physics2D.OverlapPoint(pos,
                 1 << LayerMask.NameToLayer("Item"));
@@ -1382,7 +1377,7 @@ namespace SweetSugar.Scripts.Core
         {
             if (gameStatus != GameState.Playing && gameStatus != GameState.Tutorial)
                 return;
-            if (EventSystem.current.IsPointerOverGameObject(-1) && gameStatus == GameState.Playing)
+            if (gameStatus == GameState.Playing && TouchOverUI())
                 return;
             if (lastTouchedItem != null)
             {
@@ -1435,24 +1430,31 @@ namespace SweetSugar.Scripts.Core
             item.DestroyItem(true);
         }
 
-#if UNITY_EDITOR
-        // Diagnostic only: identifies which UI object EventSystem.IsPointerOverGameObject saw under the tap,
-        // for tracking down taps on the board that silently do nothing because the game thinks a UI element ate them.
-        static void LogBlockingUIObject()
+        static readonly List<RaycastResult> uiHits = new List<RaycastResult>();
+
+        // Correio Mágico: há interface embaixo do toque? A pergunta é feita na posição do toque atual.
+        // Antes era EventSystem.IsPointerOverGameObject(-1), que só devolve o que o ponteiro do mouse guardou
+        // na última atualização. O StandaloneInputModule não atualiza esse ponteiro enquanto há um dedo na tela
+        // (Simulator e celular), então a resposta valia para o lugar onde o toque anterior tinha terminado
+        // e toques no tabuleiro eram ignorados sem nada na frente.
+        static bool TouchOverUI(bool log = false)
         {
-            var hits = new List<RaycastResult>();
-            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = Input.mousePosition }, hits);
-            Debug.Log(hits.Count == 0
-                ? "[MagicMail] toque no tabuleiro ignorado: IsPointerOverGameObject=true mas RaycastAll não achou nada (estado preso do EventSystem)"
-                : "[MagicMail] toque no tabuleiro ignorado, bloqueado por: " + string.Join(" | ", hits.Select(h => h.gameObject.name)));
-        }
+            var system = EventSystem.current;
+            if (system == null) return false;
+            uiHits.Clear();
+            system.RaycastAll(new PointerEventData(system) { position = Input.mousePosition }, uiHits);
+#if UNITY_EDITOR
+            if (log && uiHits.Count > 0)
+                Debug.Log("[MagicMail] toque no tabuleiro ignorado, bloqueado por: " + string.Join(" | ", uiHits.Select(h => h.gameObject.name)));
 #endif
+            return uiHits.Count > 0;
+        }
 
         void MouseDownRight(Vector2 pos)
         {
             if (gameStatus != GameState.Playing && gameStatus != GameState.Tutorial)
                 return;
-            if (EventSystem.current.IsPointerOverGameObject(-1) && gameStatus == GameState.Playing)
+            if (gameStatus == GameState.Playing && TouchOverUI())
                 return;
             var hit = Physics2D.OverlapPoint(pos,
                 1 << LayerMask.NameToLayer("Item"));

@@ -297,6 +297,9 @@ namespace SweetSugar.Scripts.Items
                 Phase = SequencePhase.Detonating;
                 Trace("RaysOff");
                 if (laserUsed && RoyalAves.Effects.LightBallLaser.BurstClip != null) SoundBase.Instance?.PlayOneShot(RoyalAves.Effects.LightBallLaser.BurstClip);      // estouro de todas juntas
+                // clarão branco no lugar da bola, que abre num anel
+                if (laserUsed) RoyalAves.Effects.LightBallBurst.Play(iconRenderer != null ? iconRenderer.transform.position : transform.position,
+                    field.squareWidth, iconRenderer != null ? iconRenderer.sortingLayerID : 0);
                 ExplodeSourceVisual();
                 if (pairedMulticolor is ItemMulticolor paired) paired.ExplodeSourceVisual();
                 if (doubleBomb && LevelManager.THIS.AdditionalSettings.DoubleMulticolorDestroySquaresAndSpreadJelly)
@@ -369,11 +372,23 @@ namespace SweetSugar.Scripts.Items
             yield return new WaitForSeconds(RoyalAves.Effects.LightBallLaser.Windup);
             var step = RoyalAves.Effects.LightBallLaser.StepFor(items.Count);
             var reach = Mathf.Min(step, RoyalAves.Effects.LightBallLaser.Reach);
-            int shot = 0;
+            // estalos elétricos em ritmo próprio (não um por raio), do primeiro ao último raio
+            int zaps = 0;
+            float firstRay = Time.time;
+            // os raios saem pelo relógio (um a cada "step"), não por espera quadro a quadro: uma espera curta dessas
+            // dura no mínimo um quadro e atrasaria cada raio
+            float nextRay = firstRay;
+            var arriving = new Queue<KeyValuePair<Item, float>>();      // peça e instante em que o raio chega nela
             foreach (var original in items)
             {
                 var item = original;
                 if (item == null || !item.gameObject.activeSelf) continue;
+                while (Time.time < nextRay)
+                {
+                    while (arriving.Count > 0 && Time.time >= arriving.Peek().Value) MarkTarget(arriving.Dequeue().Key);
+                    yield return null;
+                }
+                nextRay += step;
                 if (convertTo != ItemsTypes.NONE && item != partner && item.currentType == ItemsTypes.NONE && !item.square.IsItemLocked)
                 {
                     Unclaim(item);
@@ -386,12 +401,21 @@ namespace SweetSugar.Scripts.Items
                     else item = created;
                 }
                 if (laser != null) laser.Fire(item.transform);
-                var zap = RoyalAves.Effects.LightBallLaser.LaserClip(shot++);
-                if (zap != null) SoundBase.Instance?.PlayOneShot(zap);
-                yield return new WaitForSeconds(reach);
-                MarkTarget(item);
-                if (step > reach) yield return new WaitForSeconds(step - reach);
+                if (Time.time - firstRay >= RoyalAves.Effects.LightBallLaser.ZapTime(zaps))
+                {
+                    var zap = RoyalAves.Effects.LightBallLaser.LaserClip(zaps++);
+                    if (zap != null) SoundBase.Instance?.PlayOneShot(zap);
+                }
+                arriving.Enqueue(new KeyValuePair<Item, float>(item, Time.time + reach));
             }
+            while (arriving.Count > 0)
+            {
+                while (Time.time < arriving.Peek().Value) yield return null;
+                MarkTarget(arriving.Dequeue().Key);
+            }
+            while (Time.time < nextRay) yield return null;
+            // pausa em silêncio: os raios somem, as peças ficam acesas e a luz da bola se recolhe até o estouro
+            if (laser != null) laser.Gather();
             yield return new WaitForSeconds(RoyalAves.Effects.LightBallLaser.Hold);
         }
 

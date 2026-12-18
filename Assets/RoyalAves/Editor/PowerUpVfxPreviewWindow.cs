@@ -1083,6 +1083,7 @@ namespace RoyalAves.EditorTools
         // Light ball (orbe) com o uso novo: carga, um laser por peça (ordem embaralhada, como se escolhesse), pausa e
         // todas estouram juntas. Tempos do LightBallLaser, os mesmos do ItemMulticolor.
         readonly List<LightBallLaser> laserCasts = new List<LightBallLaser>();
+        readonly List<LightBallBurst> laserBursts = new List<LightBallBurst>();
         float laserClock = -1f;
 
         void FireLaserMock(SpriteRenderer ball, Vector2Int origin, List<Vector2Int> targets)
@@ -1097,12 +1098,19 @@ namespace RoyalAves.EditorTools
             for (var i = 0; i < targets.Count; i++)
             {
                 var target = targets[i];
-                var shot = i;
-                After(start + step * i, () => { cast.Fire(pieces[target.x, target.y].transform); Sfx(LightBallLaser.LaserClip(shot), 0f); });
+                After(start + step * i, () => cast.Fire(pieces[target.x, target.y].transform));
             }
+            // estalos elétricos em ritmo próprio (não um por raio), do primeiro ao último raio
+            for (var z = 0; LightBallLaser.ZapTime(z) <= step * (targets.Count - 1); z++)
+            {
+                var zap = z;
+                After(start + LightBallLaser.ZapTime(z), () => Sfx(LightBallLaser.LaserClip(zap), 0f));
+            }
+            After(start + step * targets.Count, () => cast.Gather());
             After(start + step * targets.Count + LightBallLaser.Hold, () =>
             {
                 cast.Finish();
+                laserBursts.Add(LightBallBurst.Play(ball.transform.position, 1f, ball.sortingLayerID, ball.transform.parent, true));
                 player.PlayMatch(W(origin.x, origin.y), new Color(0.75f, 0.4f, 1f), 1.2f);
                 ball.enabled = false;
                 Sfx(LightBallLaser.BurstClip != null ? LightBallLaser.BurstClip : BoomClip);
@@ -1122,6 +1130,11 @@ namespace RoyalAves.EditorTools
             {
                 if (laserCasts[i] == null || !laserCasts[i].Running) { laserCasts.RemoveAt(i); continue; }
                 laserCasts[i].ManualStep(dt);
+            }
+            for (var i = laserBursts.Count - 1; i >= 0; i--)
+            {
+                if (laserBursts[i] == null || !laserBursts[i].Running) { laserBursts.RemoveAt(i); continue; }
+                laserBursts[i].ManualStep(dt);
             }
         }
 
@@ -1292,7 +1305,7 @@ namespace RoyalAves.EditorTools
         void ClearCombos()
         {
             foreach (var go in comboObjects) if (go != null) DestroyImmediate(go);
-            comboObjects.Clear(); tweens.Clear(); spins.Clear(); laserCasts.Clear(); laserClock = -1f; arrivals.Clear(); merges.Clear(); lineV2s.Clear(); tops.Clear();
+            comboObjects.Clear(); tweens.Clear(); spins.Clear(); laserCasts.Clear(); foreach (var burst in laserBursts) if (burst != null) burst.Stop(); laserBursts.Clear(); laserClock = -1f; arrivals.Clear(); merges.Clear(); lineV2s.Clear(); tops.Clear();
         }
 
         static void Drop(SpriteRenderer sr) { if (sr != null) DestroyImmediate(sr.gameObject); }
