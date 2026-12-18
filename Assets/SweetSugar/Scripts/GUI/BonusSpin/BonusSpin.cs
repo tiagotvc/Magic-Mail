@@ -96,7 +96,9 @@ namespace SweetSugar.Scripts.GUI.BonusSpin
         else
         {
             transform.Find("Image/BuyPlay").GetComponent<Button>().interactable = true;
-            MenuReference.THIS.GemsShop.gameObject.SetActive(true);
+            // Correio Mágico: no mapa vai para a aba da loja nova (fecha a roleta antes); fora dele, loja antiga.
+            if (RoyalAves.Meta.HomeScreen.TryOpenShop()) { if (MenuReference.THIS.BonusSpin != null) MenuReference.THIS.BonusSpin.SetActive(false); }
+            else MenuReference.THIS.GemsShop.gameObject.SetActive(true);
         }
     }
         public void StartSpin()

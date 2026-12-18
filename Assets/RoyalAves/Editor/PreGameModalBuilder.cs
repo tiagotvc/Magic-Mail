@@ -23,6 +23,8 @@ namespace RoyalAves.EditorTools
         const string MaterialPath = "Assets/RoyalAves/Fonts/LilitaOne PreGame.mat";
         // Artes que já existem no projeto e são reaproveitadas.
         const string PlayBorder = "Assets/Royal Postman Art/Screens/Modal/button_border.png";
+        /// Peças padrão das modais: borda única, miolos e containers separados.
+        const string Padrao = "Assets/Royal Postman Art/Screens/Modal/Padrao/";
         const string PlayCenter = "Assets/Royal Postman Art/Screens/Modal/button_center.png";
         const string PlusBadge = "Assets/Royal Postman Art/Screens/Gameplay/plus_button.png";
         const string CheckIcon = "Assets/Royal Postman Art/Screens/Avatar/Pngs/Modal Avatar/Aba Avatar/check_icon.png";
@@ -63,20 +65,28 @@ namespace RoyalAves.EditorTools
             var dimImage = dim.gameObject.AddComponent<Image>(); dimImage.color = new Color(0f, 0f, 0f, 0.72f);
             view.dim = Plain(dim);
 
-            var panel = Picture("Panel", rootRt, Pngs + "panel.png", PreGameModalView.PanelWidth, PreGameModalView.PanelHeight);
+            var panel = Picture("Panel", rootRt, Padrao + "Grande/borda_grande.png", PreGameModalView.PanelWidth, PreGameModalView.PanelHeight);
             panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
             panel.GetComponent<Image>().raycastTarget = true;      // tocar na janela não fecha a modal
             view.panel = panel;
 
-            view.panelNormal = LoadArt(Pngs + "panel.png");
-            view.panelHard = LoadArt(Pngs + "panel_hard.png");
+            view.panelNormal = view.panelHard = LoadArt(Padrao + "Grande/borda_grande.png");
+            var miolo = Picture("Miolo", panel, Padrao + "Grande/miolo_creme.png", 844, 1215); At(miolo, 446, 626.5f);
+            view.miolo = miolo.GetComponent<Image>();
+            view.mioloNormal = LoadArt(Padrao + "Grande/miolo_creme.png");
+            view.mioloHard = LoadArt(Padrao + "Grande/miolo_rosa.png");
+            var goalsFrame = Picture("GoalsFrame", panel, Padrao + "Containers/objetivos_creme.png", 755, 292); At(goalsFrame, 442.5f, 332);
+            view.goalsFrame = goalsFrame.GetComponent<Image>();
+            view.goalsNormal = LoadArt(Padrao + "Containers/objetivos_creme.png");
+            view.goalsHard = LoadArt(Padrao + "Containers/objetivos_rosa.png");
 
             // Cabeçalho da fase difícil: caveiras atrás, faixa roxa, "Difícil" pequeno e o título. Começa desligado.
             var hardHeader = New("HardHeader", panel); hardHeader.sizeDelta = new Vector2(871, 260); At(hardHeader, 447, 7);
-            var skulls = Picture("Skulls", hardHeader, HardSkulls, 398, 249); Center(skulls, 0, 196);
+            var skulls = Picture("Skulls", hardHeader, HardSkulls, 398, 249); Center(skulls, 0, 178);
             var hardRibbon = Picture("Ribbon", hardHeader, Pngs + "ribbon_hard.png", 871, 260); Center(hardRibbon, 0, 0);
-            view.difficultyLabel = Label("Difficulty", hardHeader, "Hard", 44, 500, 60); Center(view.difficultyLabel.rectTransform, 4, 78);
-            view.titleHard = Label("Title", hardHeader, "Level 5", 80, 620, 110); Center(view.titleHard.rectTransform, 4, 20);
+            skulls.SetAsLastSibling(); // na frente da faixa, apoiadas na borda dourada
+            view.difficultyLabel = Label("Difficulty", hardHeader, "Hard", 44, 500, 60); Center(view.difficultyLabel.rectTransform, 4, 64);
+            view.titleHard = Label("Title", hardHeader, "Level 5", 80, 620, 110); Center(view.titleHard.rectTransform, 4, 12);
             view.hardHeader = hardHeader.gameObject; hardHeader.gameObject.SetActive(false);
 
             var ribbon = Picture("Ribbon", panel, Pngs + "ribbon.png", 863, 227); At(ribbon, 447, 6);
@@ -85,7 +95,7 @@ namespace RoyalAves.EditorTools
 
             view.goalsLabel = Label("GoalsLabel", panel, "Objetivos", 68, 700, 100); At(view.goalsLabel.rectTransform, 447, 132);
 
-            // O retângulo dos objetivos já vem pintado na arte da janela: aqui fica só a área dos ícones.
+            // Área dos ícones, dentro do retângulo dos objetivos (GoalsFrame).
             var goals = New("Goals", panel); goals.sizeDelta = new Vector2(745, 282); At(goals, 442, 331);
             view.goalsArea = goals;
             var goalIcon = Picture("GoalIcon", goals, null, 150, 150); Center(goalIcon, 0, 14);
@@ -103,13 +113,13 @@ namespace RoyalAves.EditorTools
             view.slots = new PreGameModalView.Slot[3];
             for (var i = 0; i < 3; i++) view.slots[i] = BoosterButton(names[i], panel, xs[i], 768);
 
-            var play = Picture("PlayButton", panel, PlayBorder, 362, 164); At(play, 447, 1068);
+            var play = Picture("PlayButton", panel, PlayBorder, 398, 180); At(play, 447, 1068);
             var playCenter = Picture("Center", play, PlayCenter, 547, 214);
             playCenter.anchorMin = new Vector2(0.047f, 0.11f); playCenter.anchorMax = new Vector2(0.953f, 0.89f);
             playCenter.offsetMin = playCenter.offsetMax = Vector2.zero;
             playCenter.GetComponent<Image>().preserveAspect = false;
-            view.playLabel = Label("Label", playCenter, "Jogar", 70, 300, 116); Center(view.playLabel.rectTransform, 0, 4);
-            view.playLabel.enableAutoSizing = true; view.playLabel.fontSizeMax = 70; view.playLabel.fontSizeMin = 40;
+            view.playLabel = Label("Label", playCenter, "Jogar", 77, 330, 128); Center(view.playLabel.rectTransform, 0, 4);
+            view.playLabel.enableAutoSizing = true; view.playLabel.fontSizeMax = 77; view.playLabel.fontSizeMin = 40;
             view.play = MakeButton(play, playCenter, SoftPress);
 
             // O X padrão das modais (o mesmo da tela de configurações), no canto de cima à direita, abaixo da ponta da faixa.
@@ -130,7 +140,7 @@ namespace RoyalAves.EditorTools
         static PreGameModalView.Slot BoosterButton(string name, RectTransform parent, float x, float y)
         {
             var slot = new PreGameModalView.Slot();
-            var border = Picture(name, parent, Pngs + "button_border.png", 262, 257); At(border, x, y);
+            var border = Picture(name, parent, Padrao + "Containers/borda_powerup.png", 262, 257); At(border, x, y);
             var center = Picture("Center", border, Pngs + "button_yellow.png", 231, 226); Center(center, 0, 0);
             slot.center = center.GetComponent<Image>();
             var icon = Picture("Icon", center, null, 150, 150); Center(icon, 0, 2);

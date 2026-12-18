@@ -28,6 +28,9 @@ namespace RoyalAves.Meta
         static float reopenUntil;
         const float ReopenSeconds = 120f; // cobre o tempo de um vídeo premiado, que só entrega depois de fechar
 
+        /// Esquece a volta para a janela da fase (ex.: o jogador foi para a loja de moedas; a fase não pode cobrir a loja).
+        public static void CancelReopen() => reopenUntil = 0f;
+
         // Vigia: assim que a LiveShop do motor existe na cena, a modal nova assume o desenho dela.
         sealed class Watcher : MonoBehaviour
         {

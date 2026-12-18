@@ -999,6 +999,10 @@ namespace SweetSugar.Scripts.Core
             if (tapToSkip != null) Destroy(tapToSkip);
             if(levelData!=winningData || gameStatus!=GameState.PreWinAnimations)yield break;
             skipView?.Complete();
+            // Correio Mágico: o "Tap to Skip" só acelera o bônus. Depois dele (já em velocidade normal), uma pausa
+            // curta com o tabuleiro parado antes da modal, contada a partir do fim do último movimento (com limite).
+            yield return WaitBoardSettled(EndSettleSeconds, EndSettleTimeout);
+            if(levelData!=winningData || gameStatus!=GameState.PreWinAnimations)yield break;
             winResolved=true;
             if (PlayerPrefs.GetInt($"Level.{currentLevel:000}.StarsCount", 0) < stars)
                 PlayerPrefs.SetInt($"Level.{currentLevel:000}.StarsCount", stars);
@@ -1025,6 +1029,40 @@ namespace SweetSugar.Scripts.Core
             finally
             {
                 skipView?.Complete();resolvingWin=false;
+            }
+        }
+
+        // Correio Mágico: tempo (real, em s) com o tabuleiro parado antes de abrir a modal de vitória, e o máximo de espera.
+        public static float EndSettleSeconds = .45f, EndSettleTimeout = 3f;
+
+        bool BoardBusy()
+        {
+            if (field == null) return false;
+            return findMatchesStarted || StopFall || animateItems.Any(animation => animation != null) ||
+                   RocketSplitEffect.HasActiveFlights ||
+                   field.GetComponentInChildren<PowerUpBirthGlow>() != null ||
+                   field.GetItems(nonDestroying: false).Any(candidate => candidate != null &&
+                       (candidate.falling || candidate.destroying || candidate.IsMulticolorReserved ||
+                        candidate.NextType != ItemsTypes.NONE));
+        }
+
+        // Espera o tabuleiro ficar parado por "quiet" segundos seguidos; nunca passa de "timeout" (tempo real).
+        private IEnumerator WaitBoardSettled(float quiet, float timeout)
+        {
+            var start = Time.unscaledTime;
+            var quietSince = -1f;
+            while (Time.unscaledTime - start < timeout)
+            {
+                bool busy;
+                try { busy = BoardBusy(); }
+                catch (Exception e) { Debug.LogException(e); yield break; }
+                if (busy) quietSince = -1f;
+                else
+                {
+                    if (quietSince < 0f) quietSince = Time.unscaledTime;
+                    if (Time.unscaledTime - quietSince >= quiet) yield break;
+                }
+                yield return null;
             }
         }
 

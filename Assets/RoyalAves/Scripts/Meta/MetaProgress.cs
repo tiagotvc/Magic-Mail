@@ -29,6 +29,7 @@ namespace RoyalAves.Meta
             public string profileName = "Mensageiro";
             public int avatar;
             public int avatarFrame;
+            public int nameStyle;      // estilo do nome (NameStyles), 0 = clássico
         }
 
         [Serializable]
@@ -90,6 +91,7 @@ namespace RoyalAves.Meta
             Data.highestLevelWon = Mathf.Max(Data.highestLevelWon, level);
             Data.stars += added;
             Save();
+            if (added > 0) RankingSync.Push();   // ranking online (sem o pacote, não faz nada)
             if (firstWin) PostalEvents.RecordFirstWin(level);
             return added;
         }
@@ -240,6 +242,7 @@ namespace RoyalAves.Meta
         public static string ProfileName => string.IsNullOrEmpty(Data.profileName) ? "Mensageiro" : Data.profileName;
         public static int Avatar => Data.avatar;
         public static int AvatarFrame => Data.avatarFrame;
+        public static int NameStyle => Data.nameStyle;
 
         public static void SetProfile(string name, int avatar) => SetProfile(name, avatar, AvatarFrame);
 
@@ -250,6 +253,12 @@ namespace RoyalAves.Meta
             Data.avatar = Mathf.Max(0, avatar);
             Data.avatarFrame = Mathf.Max(0, frame);
             Save();
+        }
+
+        public static void SetProfile(string name, int avatar, int frame, int nameStyle)
+        {
+            Data.nameStyle = Mathf.Max(0, nameStyle);
+            SetProfile(name, avatar, frame);
         }
 
         public static void ResetAll()

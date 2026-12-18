@@ -180,7 +180,7 @@ namespace RoyalAves.EditorTools
             Ribbon(modal);
             OptionButton("Portuguese", modal, 548, 662);
             OptionButton("English", modal, 548, 873);
-            CloseButton("Close", modal, 965, 397, 1.25f);
+            CloseButton("Close", modal, 981.5f, 383.4f, 1.068f);
         }
 
         static void BuildTermsModal(RectTransform root)
@@ -198,7 +198,7 @@ namespace RoyalAves.EditorTools
             Plain(delete);
             var deleteLabel = Label("Label", delete, 0, 0, 480, 80, 50, true);
             deleteLabel.GetComponent<TMP_Text>().fontStyle = FontStyles.Underline;
-            CloseButton("Close", modal, 965, 397, 1.25f);
+            CloseButton("Close", modal, 982.4f, 387f, 1.07f);
         }
 
         // ---------------------------------------------------------------------------------------------- peças

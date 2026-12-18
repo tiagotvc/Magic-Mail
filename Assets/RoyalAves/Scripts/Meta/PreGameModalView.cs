@@ -26,7 +26,7 @@ namespace RoyalAves.Meta
             [Tooltip("Bolinha vermelha com a quantidade.")] public GameObject count;
             public TMP_Text countText;
             [Tooltip("Bolinha verde com o check: aparece quando o modificador está escolhido.")] public GameObject check;
-            [Tooltip("Faixa roxa com ∞ e o tempo: aparece enquanto o modificador está ilimitado.")] public GameObject infinite;
+            [Tooltip("Meia-lua roxa com ∞ e o tempo: aparece enquanto o modificador está ilimitado.")] public GameObject infinite;
             public TMP_Text timerText;
         }
 
@@ -44,20 +44,21 @@ namespace RoyalAves.Meta
         [Tooltip("Cabeçalho normal (faixa rosa com o título) e o da fase difícil (caveiras, faixa roxa, \"Difícil\" e título).")]
         public GameObject normalHeader, hardHeader;
         public TMP_Text titleHard, difficultyLabel;
-        [Tooltip("Arte da janela na fase normal e na difícil.")] public Sprite panelNormal, panelHard;
+        [Tooltip("Borda da janela na fase normal e na difícil (a borda padrão das modais grandes).")] public Sprite panelNormal, panelHard;
+        [Tooltip("Miolo da janela, por cima da borda.")] public Image miolo;
+        [Tooltip("Arte do miolo na fase normal e na difícil.")] public Sprite mioloNormal, mioloHard;
         [Tooltip("Quanto o cabeçalho passa do topo da janela (arte): na fase difícil as caveiras sobem mais.")]
         public float aboveNormal = 125f, aboveHard = 330f;
         [HideInInspector] public bool hard;
 
         [Header("Objetivos")]
+        [Tooltip("Retângulo atrás dos objetivos.")] public Image goalsFrame;
+        [Tooltip("Arte do retângulo na fase normal e na difícil.")] public Sprite goalsNormal, goalsHard;
         [Tooltip("Área do retângulo dos objetivos; os ícones são criados aqui dentro.")] public RectTransform goalsArea;
         public Image goalIcon;
         public TMP_Text goalCount;
 
-        [Header("Tamanho na tela")]
-        [Tooltip("Fração da largura da tela que a moldura da janela ocupa.")] [Range(0.5f, 1f)] public float widthOnScreen = 0.86f;
-        [Tooltip("Fração máxima da altura da tela (com a faixa do título).")] [Range(0.5f, 1f)] public float heightOnScreen = 0.82f;
-
+        // Tamanho na tela: fração comum de todas as modais (RoyalAves.UI.ModalFit.WidthFraction / HeightFraction).
 
         void OnEnable() => Fit();
         void LateUpdate() => Fit();
@@ -69,16 +70,16 @@ namespace RoyalAves.Meta
             // com escala própria, e a modal nova não deve herdar nem o tamanho nem a escala dela.
             var canvas = GetComponentInParent<Canvas>();
             var screen = canvas != null ? (RectTransform)canvas.rootCanvas.transform : (RectTransform)transform;
-            var area = screen.rect;
+            var area = RoyalAves.UI.ModalFit.SafeArea(screen);
             if (area.width <= 0f || area.height <= 0f) return;
             // O cabeçalho passa do topo da janela: a altura total conta com ele.
             var above = hard ? aboveHard : aboveNormal;
             var TotalHeight = PanelHeight + above; var RibbonAbove = above;
-            var scale = Mathf.Min(area.width * widthOnScreen / FrameWidth, area.height * heightOnScreen / TotalHeight);
+            var scale = RoyalAves.UI.ModalFit.Scale(area, FrameWidth, TotalHeight);
             var parent = panel.parent;
             var inherited = parent != null && Mathf.Abs(parent.lossyScale.x) > 0.0001f ? Mathf.Abs(screen.lossyScale.x / parent.lossyScale.x) : 1f;
             panel.localScale = new Vector3(scale * inherited, scale * inherited, 1f);
-            var centre = screen.TransformPoint((Vector3)area.center + Vector3.down * (RibbonAbove * 0.5f * scale));
+            var centre = screen.TransformPoint((Vector3)RoyalAves.UI.ModalFit.Centre(area) + Vector3.down * (RibbonAbove * 0.5f * scale));
             panel.position = new Vector3(centre.x, centre.y, panel.position.z);
         }
     }

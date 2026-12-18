@@ -305,6 +305,7 @@ namespace RoyalAves.Effects
             Ribbon[] swirls;
             Vector3 center;
             int seed;
+            bool bare;      // light ball (orbe): chega só girando, sem fitas, anel nem estrelinhas
 
             public override void Begin()
             {
@@ -313,15 +314,16 @@ namespace RoyalAves.Effects
                 center = follow.position;
                 seed = Mathf.RoundToInt(center.x * 37f) + Mathf.RoundToInt(center.y * 91f);
                 source = follow.GetComponent<SpriteRenderer>();
+                bare = kind == PowerUpKind.Ball && CosmicOrb.Uses(source);
                 glow = Add(GlowDot, 0);
                 ring = Add(BombRingMagenta, 1);
                 ring2 = Add(BombRingMagenta, 1);
                 ringLine = Add(BombRingLine, 2);
                 lit = Add(GlowDot, 3);
                 star = Add(CrossStar, 4);
-                sparkles = new SpriteRenderer[s.sparkleCount];
+                sparkles = new SpriteRenderer[bare ? 0 : s.sparkleCount];
                 for (var i = 0; i < sparkles.Length; i++) sparkles[i] = Add(CrossStar, 5);
-                swirls = new Ribbon[kind == PowerUpKind.Line || kind == PowerUpKind.Bomb || ColorPotion.IsRest(source != null ? source.sprite : null) ? 0 : 2];      // a bomba não gira ao chegar: sem as fitas de giro
+                swirls = new Ribbon[bare || kind == PowerUpKind.Line || kind == PowerUpKind.Bomb || ColorPotion.IsRest(source != null ? source.sprite : null) ? 0 : 2];      // a bomba não gira ao chegar: sem as fitas de giro
                 for (var i = 0; i < swirls.Length; i++) swirls[i] = player.MakeRibbon("Giro da chegada", 4, objects);
             }
 
@@ -333,6 +335,7 @@ namespace RoyalAves.Effects
                 var total = s.ArrivalSeconds(kind);
                 var u = Mathf.Clamp01(t / total);
                 var fade = (alive ? 1f : 0f) * (1f - Smooth((t - total) / 0.12f));
+                if (bare) fade = 0f;
                 var hot = KindHot(p, kind); var cool = KindCool(p, kind);
                 var hdr = p.Hdr;
                 s.ArrivalPose(kind, t, out _, out var phase);

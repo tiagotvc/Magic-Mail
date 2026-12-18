@@ -173,7 +173,8 @@ namespace SweetSugar.Scripts.Items
         //gonna be destroy
         [HideInInspector] public bool destroying;
         // Escala da peça no tabuleiro. Royal Postman: a peça ocupa ~85% da casa (era 0.42, bem menor que o mock).
-        public const float BoardItemScale = 0.58f;
+        // Correio Mágico: 0.58 → 0.65 para a peça ocupar ~86% da casa, como no Royal Kingdom (antes ~77%).
+        public const float BoardItemScale = 0.65f;
         // Modificadores (listradas, pacote, bola de luz, bomba...) ficam menores que as peças comuns: sua arte já é bem cheia.
         public const float SpecialItemFactor = 0.78f;
         //item was set by editor

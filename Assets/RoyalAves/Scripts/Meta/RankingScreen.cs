@@ -95,10 +95,10 @@ namespace RoyalAves.Meta
 
         static IRankingSource source;
 
-        /// Fonte dos dados. Troque por uma implementação de rede quando o ranking de verdade subir.
+        /// Fonte dos dados: online (Unity Leaderboards) com o pacote instalado, senão a local de mentira. Ver RankingSync.
         public static IRankingSource Source
         {
-            get => source ?? (source = new LocalRankingSource());
+            get => source ?? (source = RankingSync.CreateDefaultSource());
             set => source = value;
         }
 
@@ -226,8 +226,9 @@ namespace RoyalAves.Meta
                 if (place >= data.entries.Count) continue;
                 var entry = data.entries[place];
                 SetDisplayName(slot.nameText, entry.playerName);
+                ApplyNameStyle(slot.nameText, entry.nameStyle);
                 if (slot.scoreText != null) slot.scoreText.text = entry.stars.ToString();
-                ApplyAvatar(slot.avatar, entry.avatar);
+                ApplyAvatar(slot.avatar, entry.avatar, entry.frame);
             }
         }
 
@@ -280,6 +281,7 @@ namespace RoyalAves.Meta
         {
             if (row.positionText != null) row.positionText.text = entry.rank + "º";
             SetDisplayName(row.nameText, entry.playerName);
+            ApplyNameStyle(row.nameText, entry.nameStyle);
             SetDisplayName(row.guildText, entry.guild);
             if (row.scoreText != null) row.scoreText.text = entry.stars.ToString();
             if (row.background != null)
@@ -287,7 +289,7 @@ namespace RoyalAves.Meta
                 var sprite = entry.isMe ? rowMineSprite : rowOtherSprite;
                 if (sprite != null) row.background.sprite = sprite;
             }
-            ApplyAvatar(row.avatar, entry.avatar);
+            ApplyAvatar(row.avatar, entry.avatar, entry.frame);
         }
 
         static void SetDisplayName(TMP_Text label, string value)
@@ -303,10 +305,47 @@ namespace RoyalAves.Meta
             label.text = value;
         }
 
-        void ApplyAvatar(Image image, int index)
+        /// Estilo do nome escolhido no perfil (Ouro, Rosa...). 0 volta ao visual original do texto.
+        static void ApplyNameStyle(TMP_Text label, int style)
         {
-            if (image == null || avatarSprites.Length == 0) return;
-            var sprite = avatarSprites[Mathf.Clamp(index, 0, avatarSprites.Length - 1)];
+            if (label == null) return;
+            var styled = label.GetComponent<StyledName>();
+            if (styled == null) { if (style == 0) return; styled = label.gameObject.AddComponent<StyledName>(); }
+            styled.Apply(style);
+        }
+
+        /// Mesma arte do perfil (retratos e molduras), em Resources/UI/AvatarProfileArt.asset.
+        const string AvatarProfileArtPath = "UI/AvatarProfileArt";
+        static AvatarProfileArt profileArt;
+        static bool profileArtLooked;
+
+        /// Igual ao perfil: a imagem "Avatar" vira a MOLDURA do jogador e o RETRATO fica dentro dela (10% a 90%).
+        /// Sem a arte do perfil, cai na lista avatarSprites desta tela.
+        void ApplyAvatar(Image image, int portrait, int frame)
+        {
+            if (image == null) return;
+            if (!profileArtLooked) { profileArtLooked = true; profileArt = Resources.Load<AvatarProfileArt>(AvatarProfileArtPath); }
+            var art = profileArt;
+            if (art != null && art.frames != null && art.frames.Length > 0 && art.portraits != null && art.portraits.Length > 0)
+            {
+                var frameSprite = art.frames[Mathf.Clamp(frame, 0, art.frames.Length - 1)];
+                if (frameSprite != null) image.sprite = frameSprite;
+                var inside = image.transform.Find("Retrato") as RectTransform;
+                if (inside == null)
+                {
+                    var go = new GameObject("Retrato", typeof(RectTransform), typeof(Image)) { layer = image.gameObject.layer };
+                    inside = (RectTransform)go.transform;
+                    inside.SetParent(image.transform, false);
+                    inside.SetAsFirstSibling();
+                    inside.anchorMin = new Vector2(0.1f, 0.1f); inside.anchorMax = new Vector2(0.9f, 0.9f);
+                    inside.offsetMin = inside.offsetMax = Vector2.zero;
+                    var img = go.GetComponent<Image>(); img.preserveAspect = true; img.raycastTarget = false;
+                }
+                inside.GetComponent<Image>().sprite = art.portraits[Mathf.Clamp(portrait, 0, art.portraits.Length - 1)];
+                return;
+            }
+            if (avatarSprites.Length == 0) return;
+            var sprite = avatarSprites[Mathf.Clamp(portrait, 0, avatarSprites.Length - 1)];
             if (sprite != null) image.sprite = sprite;
         }
 

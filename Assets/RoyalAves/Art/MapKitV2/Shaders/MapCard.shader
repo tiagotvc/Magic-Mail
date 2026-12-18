@@ -70,6 +70,12 @@ Shader "RoyalAves/WorldMap/Card"
             CBUFFER_END
             #include "MapFrozenIce.hlsl"
 
+            float WindowRegion(float4 r,float2 uv)
+            {
+                float2 inside=smoothstep(r.xy,r.xy+.006,uv)*(1-smoothstep(r.xy+r.zw-.006,r.xy+r.zw,uv));
+                return inside.x*inside.y;
+            }
+
             struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; float2 foot : TEXCOORD1; };
             struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float depth : TEXCOORD1; float foot : TEXCOORD2; float localY:TEXCOORD3; };
 
@@ -120,7 +126,7 @@ Shader "RoyalAves/WorldMap/Card"
                     float2 localUV=(i.uv-_SnowRect.xy)/_SnowRect.zw;
                     float thickness=.035+.010*sin(localUV.x*19+.5);
                     float edge=0;
-                    [unroll]for(int k=1;k<=6;k++)
+                    [unroll]for(float k=1;k<6.5;k+=1)
                     {
                         float2 uv=i.uv+float2(0,_SnowRect.w*thickness*(k/6.0));
                         float inside=step(uv.y,_SnowRect.y+_SnowRect.w);
@@ -149,12 +155,12 @@ Shader "RoyalAves/WorldMap/Card"
                 if(_WindowLight>.001&&_WindowCount>0)
                 {
                     float2 uv=(i.uv-_WindowSpriteRect.xy)/_WindowSpriteRect.zw;
-                    float4 regions[4]={_WindowRect0,_WindowRect1,_WindowRect2,_WindowRect3};
-                    [unroll]for(int k=0;k<4;k++)
-                    {
-                        float4 r=regions[k];float2 inside=smoothstep(r.xy,r.xy+.006,uv)*(1-smoothstep(r.xy+r.zw-.006,r.xy+r.zw,uv));
-                        windowMask=max(windowMask,inside.x*inside.y*step(k+.5,_WindowCount));
-                    }
+                    // sem array local indexado por int: no mobile (half = min precision) o compilador quebrava aqui
+                    float windowCount=_WindowCount;
+                    windowMask=max(windowMask,WindowRegion(_WindowRect0,uv)*step(.5,windowCount));
+                    windowMask=max(windowMask,WindowRegion(_WindowRect1,uv)*step(1.5,windowCount));
+                    windowMask=max(windowMask,WindowRegion(_WindowRect2,uv)*step(2.5,windowCount));
+                    windowMask=max(windowMask,WindowRegion(_WindowRect3,uv)*step(3.5,windowCount));
                     float blueGlass=smoothstep(.025,.13,t.b-t.r)*smoothstep(.02,.12,t.g-t.r);
                     float darkGlass=(1-smoothstep(.26,.50,low))*smoothstep(.03,.12,high);
                     float warmGlass=smoothstep(.14,.35,t.r-t.b)*smoothstep(.35,.65,t.g)*_WindowWarm;

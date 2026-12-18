@@ -127,7 +127,7 @@ namespace RoyalAves.EditorTools
             AddShadow(panel, 0.4f, 0, -14);
 
             BuildRibbon(window);
-            CloseButton(window, 958, 292);
+            CloseButton(window, 965.8f, 278.5f);
 
             // relógio até o fim do dia
             var timer = Picture("Timer", window, Art + "badge_time.png", 270, 46, 540, 322);
@@ -329,9 +329,9 @@ namespace RoyalAves.EditorTools
         static void CloseButton(RectTransform parent, float x, float y)
         {
             const string p = "Buttons/Close/";
-            var border = Picture("Close", parent, ConfigArt + p + "border_close.png", 130, 130, x, y);
-            var center = Picture("Center", border, ConfigArt + p + "center_close.png", 108, 109); Mid(center, 0, 0);
-            Picture("Icon", center, ConfigArt + p + "icone_close.png", 68, 65);
+            var border = Picture("Close", parent, ConfigArt + p + "border_close.png", 128.3f, 128.3f, x, y);
+            var center = Picture("Center", border, ConfigArt + p + "center_close.png", 106.2f, 107.2f); Mid(center, 0, 0);
+            Picture("Icon", center, ConfigArt + p + "icone_close.png", 67.3f, 64.1f);
             AddShadow(border, 0.35f, 0, -6);
             MakeButton(border, center);
         }

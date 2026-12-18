@@ -303,13 +303,15 @@ namespace RoyalAves.Meta
             return RectTransformUtility.ScreenPointToWorldPointInRectangle(layer, screen, ourCam, out var world) ? world : target.position;
         }
 
-        /// Encolhe a janela em telas mais baixas (tablet) para caber inteira.
+        /// Tamanho comum das modais (RoyalAves.UI.ModalFit): a moldura (Panel) ocupa a mesma fração da largura da área
+        /// segura que as outras modais, sem passar da altura máxima; escala igual em x e y.
         void Fit()
         {
             if (window == null) return;
             var parent = (RectTransform)transform;
-            var size = window.rect.size;
-            var k = Mathf.Min(1f, parent.rect.height / size.y, parent.rect.width / size.x);
+            var area = RoyalAves.UI.ModalFit.SafeArea(parent);
+            if (area.width <= 0f || area.height <= 0f) return;
+            var k = RoyalAves.UI.ModalFit.Scale(area, RoyalAves.UI.ModalFit.VisibleWidth(window), window.rect.height);
             if (!closing && openRoutine == null) window.localScale = Vector3.one * k;
             fitScale = k;
         }

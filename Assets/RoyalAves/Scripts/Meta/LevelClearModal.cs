@@ -14,18 +14,34 @@ using UnityEngine.UI;
 
 namespace RoyalAves.Meta
 {
+    // Roda depois do LateUpdate da LevelClearModalView (que reajusta a escala da janela à tela a cada quadro),
+    // para a escala da entrada ser aplicada por cima do ajuste.
+    [DefaultExecutionOrder(100)]
     public sealed class LevelClearModal : MonoBehaviour
     {
         /// Duração do pulo de cada estrela dourada, em segundos.
         public static float StarPopSeconds = 0.38f;
+
+        // ---- entrada da modal (tempo real, em s)
+        /// Fundo escurecendo; depois a janela entra (escala EnterFromScale -> 1 com leve passada, e alpha 0 -> 1).
+        public static float DimSeconds = 0.35f, EnterSeconds = 0.4f, EnterFromScale = 0.85f;
+        /// Estrelas: a primeira sai StarFirstDelay depois da janela assentar, as outras a cada StarGap.
+        public static float StarFirstDelay = 0.08f, StarGap = 0.32f;
+        /// Pontuação contando (ease-out): de ScoreMinSeconds (pontuação baixa) a ScoreMaxSeconds (pontuação alta).
+        public static float ScoreMinSeconds = 0.8f, ScoreMaxSeconds = 1.2f;
+
+        Image dim;
+        float dimAlpha = -1f;
+        CanvasGroup panelGroup;
+        bool fireworksStarted;
+        readonly bool[] starSounded = new bool[3];
+        static float Entered => DimSeconds + EnterSeconds;
 
         LevelClearModalView view;
         bool failed;
         Graphic[] old = new Graphic[0];
         Renderer[] oldRenderers = new Renderer[0];
         Button oldPrimary, oldSecondary;
-        GameObject[] oldStars = new GameObject[0];
-        TMP_Text oldScore;
         float clock;
         readonly float[] starAt = { -1f, -1f, -1f };
         int coins, stars;
@@ -75,13 +91,7 @@ namespace RoyalAves.Meta
             var buttons = BakedModal.Old<Button>(this, baked);
             oldPrimary = buttons.FirstOrDefault(b => b.name == (failed ? "Again" : "Next"));
             oldSecondary = failed ? buttons.FirstOrDefault(b => b.name == "Map") : null;
-            var window = transform.Find("Image");
-            if (!failed && window != null)
-            {
-                oldStars = new[] { "Star1", "Star2", "Star3" }.Select(n => window.Find(n)).Select(t => t != null ? t.gameObject : null).ToArray();
-                var scoreNode = window.Find("Score");
-                oldScore = scoreNode != null ? scoreNode.GetComponent<TMP_Text>() : null;
-            }
+            // Estrelas e pontuação da janela antiga não são mais espelhadas: a modal nova faz a sequência dela (Sync).
             // O desenho antigo some; os botões, as animações e os componentes dele continuam vivos por baixo.
             old = BakedModal.Old<Graphic>(this, baked);
             oldRenderers = BakedModal.Old<Renderer>(this, baked);
@@ -102,6 +112,14 @@ namespace RoyalAves.Meta
             }
             if (view.doubleButton != null)
                 view.doubleButton.onClick.AddListener(() => { if (failed) { if (oldSecondary != null) oldSecondary.onClick.Invoke(); } else WatchToDouble(); });
+            var dimNode = view.transform.Find("Dim");
+            dim = dimNode != null ? dimNode.GetComponent<Image>() : null;
+            if (dim != null) dimAlpha = dim.color.a;
+            if (view.panel != null)
+            {
+                panelGroup = view.panel.GetComponent<CanvasGroup>();
+                if (panelGroup == null) panelGroup = view.panel.gameObject.AddComponent<CanvasGroup>();
+            }
             Sync();
         }
 
@@ -111,14 +129,59 @@ namespace RoyalAves.Meta
         {
             clock = 0f; doubled = false; adPending = false; coinPopAt = -1f; landed = 0;
             foreach (var f in flyers) if (f != null) f.gameObject.SetActive(false);
-            for (var i = 0; i < starAt.Length; i++) starAt[i] = -1f;
             var game = LevelManager.THIS;
             stars = game != null ? Mathf.Clamp(game.stars, 1, 3) : 3;
+            // estrelas em sequência, depois que a janela terminou de entrar
+            for (var i = 0; i < starAt.Length; i++)
+            {
+                starAt[i] = !failed && i < stars ? Entered + StarFirstDelay + i * StarGap : -1f;
+                starSounded[i] = false;
+            }
             coins = failed ? 0 : Coins(game);
+            fireworksStarted = false;
+            Enter();
             if (failed) return;
             CoinBankMini.Play(view.panel, view.coinsItem);   // as moedas da fase entram no Coin Bank (baú pequeno no canto da janela)
             UseVictorySounds();
-            if (view.fireworks != null) view.fireworks.Play();
+            if (view.fireworks != null) view.fireworks.Play();   // recomeça de novo quando a janela começa a entrar
+        }
+
+        static float EaseOutCubic(float k) { k = 1f - Mathf.Clamp01(k); return 1f - k * k * k; }
+
+        static float EaseOutBack(float k)
+        {
+            k = Mathf.Clamp01(k);
+            const float c1 = 1.25f, c3 = c1 + 1f;   // passada pequena (~4%)
+            var m = k - 1f;
+            return 1f + c3 * m * m * m + c1 * m * m;
+        }
+
+        // Fundo escurece, depois a janela cresce de EnterFromScale e aparece; os botões só respondem quando ela assentou.
+        void Enter()
+        {
+            if (dim != null && dimAlpha >= 0f)
+            {
+                var c = dim.color;
+                c.a = dimAlpha * EaseOutCubic(clock / DimSeconds);
+                dim.color = c;
+            }
+            var u = Mathf.Clamp01((clock - DimSeconds) / Mathf.Max(0.01f, EnterSeconds));
+            if (panelGroup != null)
+            {
+                panelGroup.alpha = EaseOutCubic(u * 1.4f);
+                panelGroup.interactable = u >= 1f;
+                panelGroup.blocksRaycasts = true;
+            }
+            if (view.panel != null && u < 1f)
+            {
+                view.Fit();   // o ajuste à tela é a base; a entrada só multiplica
+                view.panel.localScale *= Mathf.LerpUnclamped(EnterFromScale, 1f, EaseOutBack(u));
+            }
+            if (!failed && !fireworksStarted && u > 0f)
+            {
+                fireworksStarted = true;
+                if (view.fireworks != null) view.fireworks.Play();
+            }
         }
 
         void OnDisable()
@@ -166,9 +229,11 @@ namespace RoyalAves.Meta
         void LateUpdate()
         {
             if (view == null) return;
-            clock += Time.unscaledDeltaTime;
+            // passo limitado: um engasgo ao abrir (troca de estado, GC) não pode pular a entrada inteira
+            clock += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             HideOld();
             if (adPending && InitScript.Instance != null && InitScript.Instance.currentReward == RewardsType.NONE) Doubled();
+            Enter();
             Sync();
         }
 
@@ -195,19 +260,33 @@ namespace RoyalAves.Meta
             if (view.rewardsLabel != null) view.rewardsLabel.text = pt ? "Coletas e recompensas" : "Loot and rewards";
             if (view.continueLabel != null) view.continueLabel.text = pt ? "Continuar" : "Continue";
             if (view.doubleLabel != null) view.doubleLabel.text = "x2";
-            // a pontuação sobe contando na janela antiga: aqui só se repete o que ela mostra
-            if (view.score != null) view.score.text = oldScore != null && !string.IsNullOrEmpty(oldScore.text) ? oldScore.text : LevelManager.Score.ToString();
+            // a pontuação sobe contando (ease-out) depois que a janela entrou; quanto maior, um pouco mais demorado
+            if (view.score != null)
+            {
+                var total = Mathf.Max(0, LevelManager.Score);
+                var seconds = Mathf.Lerp(ScoreMinSeconds, ScoreMaxSeconds, Mathf.InverseLerp(1000f, 30000f, total));
+                var k = (clock - Entered) / Mathf.Max(0.01f, seconds);
+                view.score.text = Mathf.RoundToInt(total * EaseOutCubic(k)).ToString();
+            }
 
-            // estrelas: cada dourada entra quando o motor acende a dele (é nessa hora que o som toca)
+            // estrelas: uma depois da outra, cada uma com pulo (0 -> 1,15 -> 1) e o som dela no mesmo instante
             for (var i = 0; i < view.goldStars.Length && i < 3; i++)
             {
                 var gold = view.goldStars[i];
                 if (gold == null) continue;
-                var lit = i < oldStars.Length && oldStars[i] != null && oldStars[i].activeSelf;
-                if (lit && starAt[i] < 0f) starAt[i] = clock;
-                if (!lit) starAt[i] = -1f;
-                gold.gameObject.SetActive(lit);
-                if (lit) gold.localScale = Vector3.one * Pop((clock - starAt[i]) / StarPopSeconds);
+                var lit = starAt[i] >= 0f && clock >= starAt[i];
+                if (lit && !starSounded[i])
+                {
+                    starSounded[i] = true;
+                    var sounds = SoundBase.Instance;
+                    if (sounds != null && sounds.star != null && i < sounds.star.Length) sounds.PlayOneShot(sounds.star[i]);
+                }
+                if (gold.gameObject.activeSelf != lit) gold.gameObject.SetActive(lit);
+                if (!lit) continue;
+                var p = (clock - starAt[i]) / StarPopSeconds;
+                gold.localScale = Vector3.one * StarPop(p);
+                var graphic = gold.GetComponent<Graphic>();
+                if (graphic != null) graphic.canvasRenderer.SetAlpha(Mathf.Clamp01(p / 0.35f));
             }
 
             if (view.starsAmount != null) view.starsAmount.text = "x" + stars;
@@ -331,6 +410,16 @@ namespace RoyalAves.Meta
                 }
             }
         }
+        // estrela: 0 -> 1,15 com ease-out-back nos primeiros 60%, depois assenta em 1
+        static float StarPop(float k)
+        {
+            k = Mathf.Clamp01(k);
+            const float peak = 1.15f, split = 0.6f;
+            if (k < split) return peak * EaseOutCubic(k / split);
+            var u = (k - split) / (1f - split);
+            return Mathf.Lerp(peak, 1f, u * u * (3f - 2f * u));
+        }
+
         // cresce passando um pouco do tamanho e assenta
         static float Pop(float k)
         {

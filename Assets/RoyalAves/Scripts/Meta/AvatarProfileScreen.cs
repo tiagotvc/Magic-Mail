@@ -21,12 +21,16 @@ namespace RoyalAves.Meta
         [SerializeField] Image[] tabFaces;
         [SerializeField] Button[] tabs, avatarOptions, frameOptions;
         [SerializeField] GameObject[] tabPages, avatarChecks, frameChecks;
+        [Tooltip("Aba Nome: um botão por estilo de NameStyles, com o nome do jogador escrito no estilo.")]
+        [SerializeField] Button[] nameOptions;
+        [SerializeField] GameObject[] nameChecks;
+        [SerializeField] TMP_Text[] nameOptionTexts;
         [SerializeField] Button profileClose, profileEdit, editorClose, previewEdit, editorSave, nameClose, nameSave;
         [SerializeField] TMP_InputField nameInput;
 
         Image hudFrame, hudPortrait;
         string draftName;
-        int draftAvatar, draftFrame, currentTab;
+        int draftAvatar, draftFrame, draftNameStyle, currentTab;
 
         internal void Bind(Image hud)
         {
@@ -73,6 +77,12 @@ namespace RoyalAves.Meta
                 var index = i;
                 Wire(frameOptions[i], () => { draftFrame = index; RefreshPreview(); });
             }
+            if (nameOptions != null)
+                for (var i = 0; i < nameOptions.Length; i++)
+                {
+                    var index = i;
+                    Wire(nameOptions[i], () => { draftNameStyle = index; RefreshPreview(); });
+                }
 
             Close();
             RefreshHud();
@@ -126,6 +136,7 @@ namespace RoyalAves.Meta
             ShowPage(profile);
             RefreshHud();
             playerName.text = MetaProgress.ProfileName;
+            Style(playerName, MetaProgress.NameStyle);
             guildName.text = RoyalAves.Guilds.GuildService.Current?.name ?? MetaProgress.CurrentTeam?.name ?? L("Sem guilda", "No guild");
             levelTitle.text = L("Nível", "Level");
             levelNumber.text = HomeScreen.CurrentLevel().ToString();
@@ -143,6 +154,7 @@ namespace RoyalAves.Meta
             draftName = MetaProgress.ProfileName;
             draftAvatar = MetaProgress.Avatar;
             draftFrame = MetaProgress.AvatarFrame;
+            draftNameStyle = NameStyles.Clamp(MetaProgress.NameStyle);
             ShowEditor(0);
         }
 
@@ -152,15 +164,27 @@ namespace RoyalAves.Meta
             editorTitle.text = L("Editar perfil", "Edit profile");
             editorSaveLabel.text = L("Salvar", "Save");
             currentTab = tab;
-            tabLabels[0].text = "Avatar";
-            tabLabels[1].text = L("Moldura", "Frame");
+            var titles = tabs.Length >= 3 ? new[] { "Avatar", L("Nome", "Name"), L("Moldura", "Frame") } : new[] { "Avatar", L("Moldura", "Frame") };
+            for (var i = 0; i < tabLabels.Length && i < titles.Length; i++) tabLabels[i].text = titles[i];
+            var threePart = art.tabSide != null && art.tabMiddle != null && tabs.Length >= 3;
             for (var i = 0; i < tabs.Length; i++)
             {
                 var on = i == tab;
-                tabFaces[i].sprite = on ? art.tabSelected : art.tabIdle;
-                // A arte selecionada tem a ponta redonda à esquerda e a outra à direita: espelha quando o lado não bate.
-                var roundLeft = i == 0;
-                tabFaces[i].rectTransform.localScale = new Vector3(on == roundLeft ? 1f : -1f, 1f, 1f);
+                if (threePart)
+                {
+                    // abas em 3 partes (verdes, 18/12/2026): a lateral tem a ponta redonda à esquerda nos dois estados;
+                    // a da direita é a mesma arte espelhada.
+                    var side = i == 0 || i == tabs.Length - 1;
+                    tabFaces[i].sprite = side ? (on ? art.tabSidePressed : art.tabSide) : (on ? art.tabMiddlePressed : art.tabMiddle);
+                    tabFaces[i].rectTransform.localScale = new Vector3(i == tabs.Length - 1 ? -1f : 1f, 1f, 1f);
+                }
+                else
+                {
+                    tabFaces[i].sprite = on ? art.tabSelected : art.tabIdle;
+                    // A arte selecionada tem a ponta redonda à esquerda e a outra à direita: espelha quando o lado não bate.
+                    var roundLeft = i == 0;
+                    tabFaces[i].rectTransform.localScale = new Vector3(on == roundLeft ? 1f : -1f, 1f, 1f);
+                }
                 tabPages[i].SetActive(on);
             }
             RefreshPreview();
@@ -169,6 +193,7 @@ namespace RoyalAves.Meta
         void RefreshPreview()
         {
             namePreview.text = draftName;
+            Style(namePreview, draftNameStyle);
             previewFrame.sprite = Frame(draftFrame);
             previewPortrait.sprite = Portrait(draftAvatar);
             for (var i = 0; i < avatarOptions.Length; i++)
@@ -178,13 +203,23 @@ namespace RoyalAves.Meta
                 avatarChecks[i].SetActive(selected);
             }
             for (var i = 0; i < frameChecks.Length; i++) frameChecks[i].SetActive(i == draftFrame);
+            if (nameOptions != null)
+                for (var i = 0; i < nameOptions.Length; i++)
+                {
+                    if (nameChecks != null && i < nameChecks.Length && nameChecks[i] != null) nameChecks[i].SetActive(i == draftNameStyle);
+                    if (nameOptionTexts != null && i < nameOptionTexts.Length && nameOptionTexts[i] != null)
+                    {
+                        nameOptionTexts[i].text = draftName;
+                        Style(nameOptionTexts[i], i);
+                    }
+                }
         }
 
         void ShowNameEditor()
         {
             ShowPage(nameEditor);
-            nameTitle.text = L("Alterar nome de usuário", "Change player name");
-            namePrompt.text = L("Digite o novo nome", "Enter your new name");
+            nameTitle.text = L("Digite seu nome", "Enter your name");
+            if (namePrompt != null) namePrompt.text = L("Digite o novo nome", "Enter your new name");   // escondido na modal nova (o título já pede o nome)
             nameSaveLabel.text = L("Salvar", "Save");
             nameInput.SetTextWithoutNotify(draftName);
             UpdateNameSave(draftName);
@@ -202,7 +237,7 @@ namespace RoyalAves.Meta
 
         void SaveProfile()
         {
-            MetaProgress.SetProfile(draftName, draftAvatar, draftFrame);
+            MetaProgress.SetProfile(draftName, draftAvatar, draftFrame, draftNameStyle);
             ShowProfile();
         }
 
@@ -211,6 +246,14 @@ namespace RoyalAves.Meta
             profile.SetActive(page == profile);
             editor.SetActive(page == editor);
             nameEditor.SetActive(page == nameEditor);
+        }
+
+        static void Style(TMP_Text text, int style)
+        {
+            if (text == null) return;
+            var styled = text.GetComponent<StyledName>();
+            if (styled == null) styled = text.gameObject.AddComponent<StyledName>();
+            styled.Apply(style);
         }
 
         Sprite Portrait(int index) => art.portraits[index >= 0 && index < art.portraits.Length ? index : 0];

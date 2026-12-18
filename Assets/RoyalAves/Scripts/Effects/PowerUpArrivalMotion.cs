@@ -125,7 +125,7 @@ namespace RoyalAves.Effects
             }
             else if (globe)
             {
-                var twist = spin ? LightGlobe.TwistFrame(time / Mathf.Max(0.05f, settings.ArrivalSeconds(kind))) : null;
+                var twist = spin ? LightGlobe.ArrivalFrame(time / Mathf.Max(0.05f, settings.ArrivalSeconds(kind))) : null;
                 if (twist != null) view.sprite = twist;
             }
             else if (frames != null && spin) view.sprite = frames[Mathf.FloorToInt(phase * frames.Length) % frames.Length];

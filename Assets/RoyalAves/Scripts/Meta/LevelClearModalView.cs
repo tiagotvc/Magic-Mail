@@ -66,7 +66,7 @@ namespace RoyalAves.Meta
             var parent = panel.parent;
             var inherited = parent != null && Mathf.Abs(parent.lossyScale.x) > 0.0001f ? Mathf.Abs(screen.lossyScale.x / parent.lossyScale.x) : 1f;
             panel.localScale = new Vector3(scale * inherited, scale * inherited, 1f);
-            var centre = screen.TransformPoint((Vector3)area.center + Vector3.down * (above * 0.5f * scale));
+            var centre = screen.TransformPoint((Vector3)RoyalAves.UI.ModalFit.Centre(area) + Vector3.down * (above * 0.5f * scale));
             panel.position = new Vector3(centre.x, centre.y, panel.position.z);
         }
     }

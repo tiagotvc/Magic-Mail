@@ -29,6 +29,7 @@ namespace RoyalAves.Meta
         PreGameModalView view;
         int difficultyLevel = -1;
         LevelDifficulty difficulty = LevelDifficulty.Normal;
+        bool eyeFlamesAdded;
         BoostIcon[] backends = new BoostIcon[0];
         Image[] goalIcons = new Image[0];
         TMP_Text[] goalCounts = new TMP_Text[0];
@@ -171,9 +172,22 @@ namespace RoyalAves.Meta
             view.hard = hard;
             if (view.normalHeader != null) view.normalHeader.SetActive(!hard);
             if (view.hardHeader != null) view.hardHeader.SetActive(hard);
+            if (hard && !eyeFlamesAdded)
+            {
+                // Fogo místico roxo saindo dos olhos, igual às caveiras do botão de Play da home.
+                eyeFlamesAdded = true;
+                var skulls = view.hardHeader.transform.Find("Skulls");
+                if (skulls == null) foreach (var t in view.hardHeader.GetComponentsInChildren<Transform>(true)) if (t.name == "Skulls") { skulls = t; break; }
+                if (skulls != null && skulls.GetComponent<RoyalAves.Effects.MysticEyeFlames>() == null)
+                    skulls.gameObject.AddComponent<RoyalAves.Effects.MysticEyeFlames>();
+            }
             var window = view.panel != null ? view.panel.GetComponent<Image>() : null;
             var art = hard ? view.panelHard : view.panelNormal;
             if (window != null && art != null) window.sprite = art;
+            var miolo = hard ? view.mioloHard : view.mioloNormal;
+            if (view.miolo != null && miolo != null) view.miolo.sprite = miolo;
+            var goalsFrame = hard ? view.goalsHard : view.goalsNormal;
+            if (view.goalsFrame != null && goalsFrame != null) view.goalsFrame.sprite = goalsFrame;
             if (view.title != null) view.title.text = "Level " + number;
             if (view.titleHard != null) view.titleHard.text = "Level " + number;
             if (view.difficultyLabel != null)
@@ -202,7 +216,7 @@ namespace RoyalAves.Meta
                 if (slot.plus != null) slot.plus.SetActive(!infinite && !locked && !selected && amount <= 0);
                 if (slot.countText != null) slot.countText.text = amount.ToString();
                 if (slot.infinite != null) slot.infinite.SetActive(infinite);
-                if (infinite && slot.timerText != null) slot.timerText.text = "<size=145%><color=#6BEA1E>∞</color></size> " + Clock(left);
+                if (infinite && slot.timerText != null) slot.timerText.text = "<size=150%><color=#6BEA1E><b>∞</b></color></size>\n" + Clock(left);
             }
         }
 

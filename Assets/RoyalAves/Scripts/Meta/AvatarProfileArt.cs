@@ -12,6 +12,11 @@ namespace RoyalAves.Meta
         public Sprite optionFrame, selectedFrame;
         [Tooltip("Abas da modal v2: a selecionada tem a ponta redonda à esquerda, a outra à direita.")]
         public Sprite tabSelected, tabIdle;
+        [Tooltip("Abas em 3 partes (Avatar | Nome | Moldura): a lateral tem a ponta redonda à esquerda (a da direita é espelhada). " +
+                 "\"Pressed\" é a aba escolhida.")]
+        public Sprite tabSide, tabSidePressed, tabMiddle, tabMiddlePressed;
+        [Tooltip("Fundo de cada estilo na aba Nome (fatiado em 9).")]
+        public Sprite nameOptionFrame;
         [SerializeField] Texture2D guildFlag, totalIcon, weeklyIcon, closeIcon, check;
 
         Sprite guildSprite, totalSprite, weeklySprite, closeSprite, checkSprite;

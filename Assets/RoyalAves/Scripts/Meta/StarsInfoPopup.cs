@@ -18,8 +18,9 @@ namespace RoyalAves.Meta
         const float TextY = -275, ButtonY = -440;
         static readonly Vector2 TextSize = new Vector2(740, 110);
         static readonly Vector2 ButtonSize = new Vector2(520, 170);
-        static readonly Vector2 CloseCenter = new Vector2(FrameWidth / 2 - 40, FrameHeight / 2 - 60);
-        const float CloseSize = 150;
+        // Mesmo canto da modal de pré-jogo. O topo desta moldura é em arco: no canto ele fica 104 abaixo do topo da arte.
+        static readonly Vector2 CloseCenter = new Vector2(384, FrameHeight / 2 - 132);
+        const float CloseSize = 116;
 
         static readonly Color Dim = new Color(0, 0, 0, 0.6f);
         static readonly Color Cream = new Color32(0xFF, 0xF4, 0xC9, 0xFF);
@@ -46,6 +47,7 @@ namespace RoyalAves.Meta
 
             var frame = Node("Moldura", root);
             Place(frame, Vector2.zero, new Vector2(FrameWidth, FrameHeight));
+            frame.gameObject.AddComponent<RoyalAves.UI.ModalFitToScreen>(); // tamanho comum das modais (largura da tela)
             var frameImage = Picture(frame, art.starsFrame, false);
             if (art.starsFrame != null)
             {
@@ -118,8 +120,8 @@ namespace RoyalAves.Meta
             closeButton.onClick.AddListener(popup.Close);
             var x = Node("X", close);
             Stretch(x);
-            x.offsetMin = Vector2.one * 36;
-            x.offsetMax = Vector2.one * -36;
+            x.offsetMin = Vector2.one * 28;
+            x.offsetMax = Vector2.one * -28;
             Picture(x, art.closeX, true);
 
             root.gameObject.SetActive(false);

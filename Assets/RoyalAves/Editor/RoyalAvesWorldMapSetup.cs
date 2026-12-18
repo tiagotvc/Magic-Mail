@@ -19,7 +19,8 @@ namespace RoyalAves.EditorTools
         const string Shaders = "Assets/RoyalAves/Art/MapKitV2/Shaders/";
         const string OldMaps = "Assets/RoyalAves/Art/Maps/";
 
-        [InitializeOnLoadMethod]
+        // Mapa desligado (17/12/2026): não recria mais kit/ilhas/layout sozinho, senão a arte do mapa volta para o build.
+        // Para usar de novo, rode o menu "Royal Aves/Mapa 3D/Configurar layer, renderer e kit".
         static void Auto()
         {
             EditorApplication.delayCall += () =>

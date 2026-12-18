@@ -9,7 +9,7 @@ namespace RoyalAves.EditorTools
     {
         const string Path = "Assets/RoyalAves/Resources/RoyalAvesWorldMapLights.asset";
 
-        [InitializeOnLoadMethod]
+        // Mapa desligado (17/12/2026): não recria o asset de luzes sozinho. Use o menu abaixo se voltar a usar o mapa.
         static void Auto() => EditorApplication.delayCall += () =>
         {
             if (!EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling) Ensure();

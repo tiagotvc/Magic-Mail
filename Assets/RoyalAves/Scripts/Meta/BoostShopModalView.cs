@@ -35,10 +35,7 @@ namespace RoyalAves.Meta
         [Tooltip("Texto do botão: \"Assistir\" ou, enquanto bloqueado, o tempo que falta.")] public TMP_Text watchLabel;
         [Tooltip("Miolo azul e ícone de filme: ficam apagados enquanto o vídeo está bloqueado.")] public Image watchCenter, watchIcon;
 
-        [Header("Tamanho na tela")]
-        [Tooltip("Fração da largura da tela que a moldura da janela ocupa.")] [Range(0.5f, 1f)] public float widthOnScreen = 0.86f;
-        [Tooltip("Fração máxima da altura da tela (com a faixa do título).")] [Range(0.5f, 1f)] public float heightOnScreen = 0.82f;
-
+        // Tamanho na tela: fração comum de todas as modais (RoyalAves.UI.ModalFit.WidthFraction / HeightFraction).
         // A faixa do título passa do topo da janela: a altura total conta com ela.
         const float TotalHeight = 1400f, RibbonAbove = 125f;
 
@@ -51,13 +48,13 @@ namespace RoyalAves.Meta
             // O tamanho vem da tela inteira (o canvas raiz), não do pai, que pode ter tamanho e escala próprios.
             var canvas = GetComponentInParent<Canvas>();
             var screen = canvas != null ? (RectTransform)canvas.rootCanvas.transform : (RectTransform)transform;
-            var area = screen.rect;
+            var area = RoyalAves.UI.ModalFit.SafeArea(screen);
             if (area.width <= 0f || area.height <= 0f) return;
-            var scale = Mathf.Min(area.width * widthOnScreen / FrameWidth, area.height * heightOnScreen / TotalHeight);
+            var scale = RoyalAves.UI.ModalFit.Scale(area, FrameWidth, TotalHeight);
             var parent = panel.parent;
             var inherited = parent != null && Mathf.Abs(parent.lossyScale.x) > 0.0001f ? Mathf.Abs(screen.lossyScale.x / parent.lossyScale.x) : 1f;
             panel.localScale = new Vector3(scale * inherited, scale * inherited, 1f);
-            var centre = screen.TransformPoint((Vector3)area.center + Vector3.down * (RibbonAbove * 0.5f * scale));
+            var centre = screen.TransformPoint((Vector3)RoyalAves.UI.ModalFit.Centre(area) + Vector3.down * (RibbonAbove * 0.5f * scale));
             panel.position = new Vector3(centre.x, centre.y, panel.position.z);
         }
     }

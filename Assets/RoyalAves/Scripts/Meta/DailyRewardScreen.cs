@@ -306,8 +306,8 @@ namespace RoyalAves.Meta
                 var state = DailyRewardState.ChestAt(chest.index);
                 var rarity = (int)list[chest.index].rarity;
                 if (chest.image != null) chest.image.sprite = state == DailyRewardState.Chest.Opened ? Pick(chestOpen, rarity) : Pick(chestClosed, rarity);
-                // brilho: baú pronto para abrir, e sempre atrás do último (o prêmio grande do mês)
-                if (chest.glow != null) chest.glow.gameObject.SetActive(state == DailyRewardState.Chest.Ready || (chest.index == chests.Count - 1 && state != DailyRewardState.Chest.Opened));
+                // brilho só no baú pronto para abrir (o do último, sempre aceso, vazava para fora da modal)
+                if (chest.glow != null) chest.glow.gameObject.SetActive(state == DailyRewardState.Chest.Ready);
                 if (chest.check != null) chest.check.SetActive(state == DailyRewardState.Chest.Opened);
                 if (chest.label != null) chest.label.gameObject.SetActive(state != DailyRewardState.Chest.Opened);
             }
@@ -362,13 +362,15 @@ namespace RoyalAves.Meta
             Fit();
         }
 
-        /// Encolhe a janela em telas mais baixas (tablet) para caber inteira.
+        /// Tamanho comum das modais (RoyalAves.UI.ModalFit): a moldura (Panel) ocupa a mesma fração da largura da área
+        /// segura que as outras modais, sem passar da altura máxima; escala igual em x e y.
         void Fit()
         {
             if (window == null) return;
             var parent = (RectTransform)transform;
-            var size = window.rect.size;
-            var k = Mathf.Min(1f, parent.rect.height / size.y, parent.rect.width / size.x);
+            var area = RoyalAves.UI.ModalFit.SafeArea(parent);
+            if (area.width <= 0f || area.height <= 0f) return;
+            var k = RoyalAves.UI.ModalFit.Scale(area, RoyalAves.UI.ModalFit.VisibleWidth(window), window.rect.height);
             if (!closing && openRoutine == null) window.localScale = Vector3.one * k;
             fitScale = k;
         }

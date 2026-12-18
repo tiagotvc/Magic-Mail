@@ -323,15 +323,42 @@ namespace RoyalAves.Meta
 
         public void OpenCoinShop()
         {
-            var shopTab = Array.FindIndex(tabs, t => t.screen != null && t.screen.GetComponent<ShopScreen>() != null);
-            if (shopTab >= 0)
-            {
-                SoundBase.PlayModalOpen();
-                Select(shopTab);
-                return;
-            }
+            if (TryOpenShop()) return;
             if (MenuReference.THIS == null || MenuReference.THIS.GemsShop == null) return;
             MenuReference.THIS.GemsShop.SetActive(true);
+        }
+
+        int ShopTab() => Array.FindIndex(tabs, t => t.screen != null && t.screen.GetComponent<ShopScreen>() != null);
+
+        /// Abre a aba da loja nova (moedas) na tela inicial, fechando antes as janelas do motor que ficariam por cima
+        /// (pré-fase, compra de power-up, vidas, loja antiga). false = não dá para mostrar a loja nova (fora do mapa,
+        /// por exemplo dentro da fase, sem tela inicial na cena ou sem aba de loja): quem chamou abre a loja antiga.
+        public static bool TryOpenShop()
+        {
+            if (instance == null || !instance.isActiveAndEnabled) return false;
+            if (LevelManager.THIS == null || LevelManager.GetGameStatus() != GameState.Map) return false;
+            var shopTab = instance.ShopTab();
+            if (shopTab < 0) return false;
+
+            var menus = MenuReference.THIS;
+            if (menus != null)
+            {
+                Hide(menus.MenuPlay);
+                Hide(menus.BoostShop);
+                Hide(menus.LiveShop);
+                Hide(menus.GemsShop);
+            }
+            LifeShopModal.CancelReopen(); // a pré-fase não volta por cima da loja depois que a modal de vidas fecha
+
+            if (instance.content != null && !instance.content.activeSelf) instance.content.SetActive(true);
+            SoundBase.PlayModalOpen();
+            instance.Select(shopTab);
+            return true;
+        }
+
+        static void Hide(GameObject menu)
+        {
+            if (menu != null && menu.activeSelf) menu.SetActive(false);
         }
 
         public void OpenLifeShop()
@@ -448,12 +475,21 @@ namespace RoyalAves.Meta
             var hard = difficulty == LevelDifficulty.Hard;
             // Fase difícil: botão roxo novo (Resources/UI/Home/play_hard) com as caveiras em cima. Sem a arte, vale o sprite do Inspector.
             if (hardArt == null) hardArt = Resources.Load<Sprite>(HardPlayResource);
-            var sprite = difficulty == LevelDifficulty.SuperHard ? playSuperHard : hard ? (hardArt != null ? hardArt : playHard) : playNormal;
+            // Com o miolo roxo separado, a difícil usa a moldura do botão verde + esse miolo (só o miolo afunda).
+            var split = hard && playCenter != null && HardCenterArt() != null;
+            if (playCenter != null && normalCenterArt == null) normalCenterArt = playCenter.sprite;
+            var sprite = difficulty == LevelDifficulty.SuperHard ? playSuperHard : split ? playNormal : hard ? (hardArt != null ? hardArt : playHard) : playNormal;
             if (face != null && sprite != null) face.sprite = sprite;
-            if (playCenter != null) { playCenter.enabled = difficulty == LevelDifficulty.Normal; FitCenter(); }
-            ShowHardSkulls(face, hard && hardArt != null);
+            if (playCenter != null)
+            {
+                playCenter.sprite = split ? hardCenterArt : normalCenterArt;
+                playCenter.enabled = difficulty == LevelDifficulty.Normal || split;
+                FitCenter();
+            }
+            ShowHardSkulls(face, hard && (split || hardArt != null));
+            SetPressTarget(difficulty == LevelDifficulty.Normal || split);
             if (difficultyLabel == null) return;
-            PlaceDifficultyLabel(hard && hardArt != null);
+            PlaceDifficultyLabel(hard && (split || hardArt != null), split);
             var pt = language == GameLanguage.Portuguese;
             difficultyLabel.gameObject.SetActive(difficulty != LevelDifficulty.Normal);
             if (difficulty == LevelDifficulty.Hard) difficultyLabel.text = pt ? hardPt : hardEn;
@@ -464,7 +500,8 @@ namespace RoyalAves.Meta
         const string HardPlayResource = "UI/Home/play_hard", HardSkullsResource = "UI/Home/hard_skulls";
         /// Caveiras sobre o botão: largura em relação à largura do botão desenhado, e quanto o centro delas sobe
         /// (em alturas do botão) e desloca para o lado (em larguras).
-        public static float HardSkullsWidth = 0.52f, HardSkullsUp = 0.71f, HardSkullsSide = -0.02f;
+        /// Valores tirados do mock do usuário (17/12/2026): caveiras sentadas na borda de cima, queixo atrás da moldura.
+        public static float HardSkullsWidth = 0.53f, HardSkullsUp = 0.66f, HardSkullsSide = 0.007f;
         /// Rebaixo do texto "Difícil" na arte roxa, em fração do botão desenhado (x mín, y mín, x máx, y máx).
         public static Vector4 HardLabelArea = new Vector4(0.345f, 0.668f, 0.642f, 0.803f);
         Sprite hardArt;
@@ -472,7 +509,7 @@ namespace RoyalAves.Meta
         bool labelSaved;
         Vector2 labelMin, labelMax, labelOffsetMin, labelOffsetMax;
 
-        // As caveiras ficam ATRÁS do botão (irmãs dele, logo antes), para a moldura cobrir o queixo como no mock.
+        // As caveiras ficam NA FRENTE do botão (irmãs dele, logo depois), sentadas sobre a borda de cima (pedido de 17/12/2026).
         void ShowHardSkulls(Image face, bool show)
         {
             if (!show || face == null) { if (hardSkulls != null) hardSkulls.gameObject.SetActive(false); return; }
@@ -482,9 +519,10 @@ namespace RoyalAves.Meta
                 if (art == null) return;
                 var go = new GameObject("HardSkulls", typeof(RectTransform)) { layer = face.gameObject.layer };
                 go.transform.SetParent(face.transform.parent, false);
-                go.transform.SetSiblingIndex(face.transform.GetSiblingIndex());
+                go.transform.SetSiblingIndex(face.transform.GetSiblingIndex() + 1);
                 hardSkulls = go.AddComponent<Image>();
                 hardSkulls.sprite = art; hardSkulls.preserveAspect = true; hardSkulls.raycastTarget = false;
+                go.AddComponent<RoyalAves.Effects.MysticEyeFlames>();   // fogo místico roxo saindo dos olhos
             }
             hardSkulls.gameObject.SetActive(true);
             var drawn = DrawnSize(face);
@@ -494,6 +532,35 @@ namespace RoyalAves.Meta
             rt.sizeDelta = new Vector2(w, w * hardSkulls.sprite.rect.height / hardSkulls.sprite.rect.width);
             var centre = button.anchoredPosition + Vector2.Scale(button.rect.size, new Vector2(0.5f, 0.5f) - button.pivot);
             rt.anchoredPosition = centre + new Vector2(drawn.x * HardSkullsSide, drawn.y * HardSkullsUp);
+        }
+
+        // Ao tocar no Play só o miolo afunda (com o número da fase e o "Difícil"), a moldura fica parada.
+        // Fase difícil: a mesma moldura do botão verde com o miolo roxo (Resources/UI/Home/play_hard_center).
+        // Sem esse miolo, vale a arte inteira play_hard e o botão todo encolhe.
+        const string HardCenterResource = "UI/Home/play_hard_center";
+        /// Rebaixo do "Difícil" no miolo roxo, em fração da moldura desenhada (x mín, y mín, x máx, y máx).
+        public static Vector4 HardLabelAreaSplit = new Vector4(0.345f, 0.668f, 0.643f, 0.805f);
+        Sprite hardCenterArt, normalCenterArt;
+        bool hardCenterLooked;
+        RectTransform pressTarget;
+
+        Sprite HardCenterArt()
+        {
+            if (!hardCenterLooked) { hardCenterLooked = true; hardCenterArt = Resources.Load<Sprite>(HardCenterResource); }
+            return hardCenterArt;
+        }
+
+        void SetPressTarget(bool centerOnly)
+        {
+            if (playButton == null) return;
+            var pop = playButton.GetComponent<ButtonPopPress>();
+            if (pop == null) return;
+            var target = centerOnly && playCenter != null ? playCenter.rectTransform : (RectTransform)playButton.transform;
+            if (target == pressTarget) return;
+            pressTarget = target;
+            if (target == (RectTransform)playButton.transform) pop.SetTarget(target);
+            else pop.SetTarget(target, levelText != null ? levelText.rectTransform : null,
+                difficultyLabel != null ? difficultyLabel.rectTransform : null);
         }
 
         // Tamanho com que o sprite aparece dentro do retângulo do botão (a Image preserva a proporção).
@@ -506,7 +573,7 @@ namespace RoyalAves.Meta
         }
 
         // O texto "Difícil" vai para o rebaixo da arte roxa; nas outras dificuldades volta para onde foi autorado.
-        void PlaceDifficultyLabel(bool hard)
+        void PlaceDifficultyLabel(bool hard, bool split = false)
         {
             var rt = difficultyLabel.rectTransform;
             if (!labelSaved)
@@ -523,8 +590,9 @@ namespace RoyalAves.Meta
                 var drawn = DrawnSize(face);
                 fx = drawn.x / parent.rect.width; fy = drawn.y / parent.rect.height;
             }
-            rt.anchorMin = new Vector2(0.5f + (HardLabelArea.x - 0.5f) * fx, 0.5f + (HardLabelArea.y - 0.5f) * fy);
-            rt.anchorMax = new Vector2(0.5f + (HardLabelArea.z - 0.5f) * fx, 0.5f + (HardLabelArea.w - 0.5f) * fy);
+            var area = split ? HardLabelAreaSplit : HardLabelArea;
+            rt.anchorMin = new Vector2(0.5f + (area.x - 0.5f) * fx, 0.5f + (area.y - 0.5f) * fy);
+            rt.anchorMax = new Vector2(0.5f + (area.z - 0.5f) * fx, 0.5f + (area.w - 0.5f) * fy);
             rt.offsetMin = rt.offsetMax = Vector2.zero;
         }
 

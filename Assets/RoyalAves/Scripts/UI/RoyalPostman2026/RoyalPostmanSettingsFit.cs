@@ -39,11 +39,11 @@ namespace RoyalAves.UI.RoyalPostman2026
                     Mathf.Min(safe.xMax, max.x), Mathf.Min(safe.yMax, max.y));
                 if (area.width > 0 && area.height > 0) safe = area;
             }
-            float margin = safe.width * .045f;
-            float scale = Mathf.Min((safe.width - 2 * margin) / designSize.x,
-                (safe.height - 2 * margin) / designSize.y);
+            // Same on-screen size as the other modals (RoyalAves.UI.ModalFit): uniform scale, width fraction of the
+            // safe area, capped by the height fraction.
+            float scale = ModalFit.Scale(safe, designSize.x, designSize.y);
             panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * .5f;
-            panel.anchoredPosition = safe.center - host.rect.center;
+            panel.anchoredPosition = ModalFit.Centre(safe) - host.rect.center;
             panel.sizeDelta = designSize;
             panel.localScale = Vector3.one * Mathf.Max(.001f, scale);
         }

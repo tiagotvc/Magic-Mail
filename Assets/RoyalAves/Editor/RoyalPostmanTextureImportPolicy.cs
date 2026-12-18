@@ -6,7 +6,7 @@ namespace RoyalAves.EditorTools
     public sealed class RoyalPostmanTextureImportPolicy : AssetPostprocessor
     {
         public override int GetPostprocessOrder()=>1000;
-        public override uint GetVersion()=>3;
+        public override uint GetVersion()=>4;
         public static bool Owns(string path)=>path.StartsWith("Assets/RoyalAves/Art/RoyalPostmanUI2026/")||path.StartsWith("Assets/RoyalAves/Art/UI/")&&path.Contains("/RoyalPostman/");
         void OnPreprocessTexture()
         {
@@ -26,8 +26,11 @@ namespace RoyalAves.EditorTools
             importer.SetPlatformTextureSettings(settings);
             // Old Android overrides used ASTC even when the default was uncompressed.
             // Let these UI sources inherit the same lossless import on each target.
-            foreach(var platform in new[]{"Standalone","Android","iPhone","WebGL"})
+            foreach(var platform in new[]{"Standalone","iPhone","WebGL"})
                 importer.ClearPlatformTextureSettings(platform);
+            // 17/12/2026: no Android (build da Play Store) a UI sem compressão passava de 800 MB.
+            // ASTC 6x6 só no Android, MESMAS dimensões (recortes em pixel nativo continuam iguais). PC/editor seguem sem perda.
+            RoyalPostmanUserSpriteImportPolicy.AndroidAstc(importer);
         }
     }
 }

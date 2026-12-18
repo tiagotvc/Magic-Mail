@@ -231,7 +231,12 @@ namespace RoyalAves.Meta
             content.SetActive(false); // shown when LevelManager enters the Map state
         }
 
-        void OpenCoinShop() => OpenSweetSugarMenu(MenuReference.THIS != null ? MenuReference.THIS.GemsShop : null);
+        // A loja nova (aba Shop da tela inicial) primeiro; sem ela, a loja de moedas antiga do Sweet Sugar.
+        void OpenCoinShop()
+        {
+            if (HomeScreen.TryOpenShop()) { if (modal != null) modal.SetActive(false); return; }
+            OpenSweetSugarMenu(MenuReference.THIS != null ? MenuReference.THIS.GemsShop : null);
+        }
 
         // A picture drawn beside a HUD button (the coin beside the coins frame) becomes a button with the same click look.
         static Button SiblingButton(Button button, string pictureName)
@@ -1405,7 +1410,7 @@ namespace RoyalAves.Meta
         {
             if (menus == null)
             {
-                OpenSweetSugarMenu(MenuReference.THIS != null ? MenuReference.THIS.GemsShop : null);
+                OpenCoinShop();
                 return;
             }
             PlayClick();

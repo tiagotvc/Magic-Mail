@@ -34,6 +34,23 @@ namespace RoyalAves.Meta
 
         Transform T => target != null ? target : transform;
 
+        // Irmãos do miolo que afundam junto (ex.: texto do Play, que não é filho do miolo). Encolhem por igual.
+        RectTransform[] followers = new RectTransform[0];
+        Vector3[] followerScales = new Vector3[0];
+
+        /// Troca o que afunda em tempo de execução (a moldura fica parada). Desfaz o aperto atual antes.
+        public void SetTarget(RectTransform center, params RectTransform[] alsoSink)
+        {
+            if (captured) { amount = 0f; Apply(0f); }
+            for (var i = 0; i < followers.Length; i++) if (followers[i] != null) followers[i].localScale = followerScales[i];
+            target = center;
+            followers = alsoSink ?? new RectTransform[0];
+            followerScales = new Vector3[followers.Length];
+            for (var i = 0; i < followers.Length; i++) followerScales[i] = followers[i] != null ? followers[i].localScale : Vector3.one;
+            captured = false;
+            Capture();
+        }
+
         void Capture()
         {
             if (captured) return;
@@ -119,6 +136,8 @@ namespace RoyalAves.Meta
                 var c = childScales[i];
                 T.GetChild(i).localScale = new Vector3(c.x * uniform / scaleX, c.y * uniform / scaleY, c.z);
             }
+            for (var i = 0; i < followers.Length; i++)
+                if (followers[i] != null) followers[i].localScale = followerScales[i] * uniform;
         }
     }
 }

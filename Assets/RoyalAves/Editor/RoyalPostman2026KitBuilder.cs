@@ -21,7 +21,8 @@ namespace RoyalAves.EditorTools
         static readonly Color Cream = Hex("FFF2D2"), Plum = Hex("31103F");
         static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
         static Font font;
-        [InitializeOnLoadMethod]
+        // UI RoyalPostman antiga fora de uso (17/12/2026): o kit saiu de Resources para não ir no build.
+        // Não reinstala mais sozinho após compilar.
         static void InstallAfterCompilation()
         {
             EditorApplication.delayCall+=EnsureRuntimeKit;

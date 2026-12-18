@@ -397,6 +397,8 @@ namespace SweetSugar.Scripts.GUI
         /// </summary>
         IEnumerator MenuComplete()
         {
+            // Correio Mágico: com a modal nova (LevelClearModal), ela mesma acende as estrelas e toca os sons no tempo dela.
+            if (GetComponent<RoyalAves.Meta.LevelClearModal>() != null) yield break;
             for (var i = 1; i <= LevelManager.THIS.stars; i++)
             {
                 if (stars != null && stars[i-1] != null)
@@ -561,7 +563,17 @@ namespace SweetSugar.Scripts.GUI
         {
 
             SoundBase.Instance.PlayOneShot(SoundBase.Instance.click);
+            // Correio Mágico: no mapa vai para a aba da loja nova (fecha antes esta janela, se for janela do motor);
+            // dentro da fase cai na loja antiga.
+            if (HomeScreen.TryOpenShop()) { CloseIfMenu(); return; }
             MenuReference.THIS.GemsShop.gameObject.SetActive(true);
+        }
+
+        // Correio Mágico: fecha esta janela só se ela for uma das janelas do CanvasGlobal (não um botão de HUD).
+        void CloseIfMenu()
+        {
+            if (MenuReference.THIS != null && transform.parent == MenuReference.THIS.transform && gameObject.name != "Home")
+                gameObject.SetActive(false);
         }
 
         [UsedImplicitly]
@@ -625,7 +637,9 @@ namespace SweetSugar.Scripts.GUI
             }
             else
             {
-                MenuReference.THIS.GemsShop.gameObject.SetActive(true);
+                // Correio Mágico: no mapa vai para a aba da loja nova; dentro da fase, loja antiga.
+                if (HomeScreen.TryOpenShop()) CloseIfMenu();
+                else MenuReference.THIS.GemsShop.gameObject.SetActive(true);
             }
 
         }
@@ -641,7 +655,8 @@ namespace SweetSugar.Scripts.GUI
             }
             else
             {
-                MenuReference.THIS.GemsShop.gameObject.SetActive(true);
+                // Correio Mágico: no mapa vai para a loja nova; na fase (caso normal aqui) cai na loja antiga.
+                if (!HomeScreen.TryOpenShop()) MenuReference.THIS.GemsShop.gameObject.SetActive(true);
             }
         }
 

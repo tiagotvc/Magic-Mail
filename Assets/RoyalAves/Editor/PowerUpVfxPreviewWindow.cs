@@ -1020,9 +1020,20 @@ namespace RoyalAves.EditorTools
                 var origin = new Vector2Int(4, 3);
                 var ball = MakeIcon("Light ball", iconLightBall, Color.white, W(origin.x, origin.y), 0.86f, 6);
                 mockBall = ball.gameObject;
-                Spin(ball);
                 pieces[origin.x, origin.y].enabled = false;
                 var owner = ball.transform;
+                // orbe: o uso novo (LightBallLaser), o mesmo do jogo
+                if (!wholeBoard && LightBallLaser.Wants(ball))
+                {
+                    var chosenKind = pieceKinds[5, 3];
+                    var picked = new List<Vector2Int>();
+                    for (var c = 0; c < Cols; c++)
+                        for (var r = 0; r < Rows; r++)
+                            if ((c != origin.x || r != origin.y) && pieceKinds[c, r] == chosenKind) picked.Add(new Vector2Int(c, r));
+                    FireLaserMock(ball, origin, picked);
+                    return;
+                }
+                Spin(ball);
                 var potionBall = ColorPotion.IsRest(ball.sprite);      // a poção tem o efeito dela (ColorPotion), sem a carga do globo
                 if (!potionBall) { Sfx(CastClip); player.PlayLightBallCharge(owner, owner, 1f); }
                 var kind = pieceKinds[5, 3];
@@ -1067,6 +1078,51 @@ namespace RoyalAves.EditorTools
                     foreach (var target in targets) HideAt(target.x, target.y, 0.03f);
                 });
             });
+        }
+
+        // Light ball (orbe) com o uso novo: carga, um laser por peça (ordem embaralhada, como se escolhesse), pausa e
+        // todas estouram juntas. Tempos do LightBallLaser, os mesmos do ItemMulticolor.
+        readonly List<LightBallLaser> laserCasts = new List<LightBallLaser>();
+        float laserClock = -1f;
+
+        void FireLaserMock(SpriteRenderer ball, Vector2Int origin, List<Vector2Int> targets)
+        {
+            Sfx(LightBallLaser.ChargeClip != null ? LightBallLaser.ChargeClip : CastClip);
+            var rng = new System.Random(7);
+            targets = targets.OrderBy(_ => rng.Next()).ToList();
+            var cast = LightBallLaser.Begin(ball, 1f, true, MaterialFor);
+            laserCasts.Add(cast); laserClock = clock;
+            var step = LightBallLaser.StepFor(targets.Count);
+            var start = LightBallLaser.Windup;
+            for (var i = 0; i < targets.Count; i++)
+            {
+                var target = targets[i];
+                var shot = i;
+                After(start + step * i, () => { cast.Fire(pieces[target.x, target.y].transform); Sfx(LightBallLaser.LaserClip(shot), 0f); });
+            }
+            After(start + step * targets.Count + LightBallLaser.Hold, () =>
+            {
+                cast.Finish();
+                player.PlayMatch(W(origin.x, origin.y), new Color(0.75f, 0.4f, 1f), 1.2f);
+                ball.enabled = false;
+                Sfx(LightBallLaser.BurstClip != null ? LightBallLaser.BurstClip : BoomClip);
+                foreach (var target in targets)
+                {
+                    Sfx(MatchClip, 0.05f);
+                    player.PlayMatch(W(target.x, target.y), pieceColors[target.x, target.y], 1f);
+                    HideAt(target.x, target.y, 0.02f);
+                }
+            });
+        }
+
+        void StepLasers()
+        {
+            var dt = laserClock >= 0f ? Mathf.Clamp(clock - laserClock, 0f, 0.1f) : 0f; laserClock = clock;
+            for (var i = laserCasts.Count - 1; i >= 0; i--)
+            {
+                if (laserCasts[i] == null || !laserCasts[i].Running) { laserCasts.RemoveAt(i); continue; }
+                laserCasts[i].ManualStep(dt);
+            }
         }
 
         // Combinação de dois light balls: dois globos de mentira seguem o roteiro (órbita e colapso) e as peças somem quando a onda chega.
@@ -1236,7 +1292,7 @@ namespace RoyalAves.EditorTools
         void ClearCombos()
         {
             foreach (var go in comboObjects) if (go != null) DestroyImmediate(go);
-            comboObjects.Clear(); tweens.Clear(); spins.Clear(); arrivals.Clear(); merges.Clear(); lineV2s.Clear(); tops.Clear();
+            comboObjects.Clear(); tweens.Clear(); spins.Clear(); laserCasts.Clear(); laserClock = -1f; arrivals.Clear(); merges.Clear(); lineV2s.Clear(); tops.Clear();
         }
 
         static void Drop(SpriteRenderer sr) { if (sr != null) DestroyImmediate(sr.gameObject); }
@@ -1271,7 +1327,7 @@ namespace RoyalAves.EditorTools
                 if (tween.hide) tween.target.GetComponent<SpriteRenderer>().enabled = false;
                 tweens.RemoveAt(i);
             }
-            StepSpins(); StepArrivals(); StepMerges(); StepLineV2s(); StepTops(); StepBeetles(); StepShines(); StepFuses(); StepShadows();
+            StepLasers(); StepSpins(); StepArrivals(); StepMerges(); StepLineV2s(); StepTops(); StepBeetles(); StepShines(); StepFuses(); StepShadows();
         }
 
         // Poção de cores (líquido vivo e reflexos): o mesmo componente do jogo.
@@ -1524,7 +1580,7 @@ namespace RoyalAves.EditorTools
                 arrival.sr.transform.localScale = ended ? arrival.scale : Vector3.Scale(arrival.scale, new Vector3(scale.x, scale.y, 1f));
                 if (box != null || globe)
                 {
-                    var own = ended ? arrival.rest : box != null ? TntBox.ArrivalFrame(t / total) : LightGlobe.TwistFrame(t / total);
+                    var own = ended ? arrival.rest : box != null ? TntBox.ArrivalFrame(t / total) : LightGlobe.ArrivalFrame(t / total);
                     if (own != null) { arrival.sr.sprite = own; arrival.sr.sharedMaterial = MaterialFor(own); }
                 }
                 else if (potion) { }

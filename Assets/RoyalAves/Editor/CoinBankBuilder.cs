@@ -163,7 +163,7 @@ namespace RoyalAves.EditorTools
             ValueRow(balloon, 0, 5, 54, 64, new Color32(110, 62, 20, 255));
 
             BuildRibbon(window);
-            CloseButton(window, 935, 188);
+            CloseButton(window, 929.6f, 175.4f);
 
             var message = Label("Message", window, 540, 1000, 790, 230, 44);
             var text = message.GetComponent<TMP_Text>();
@@ -171,7 +171,7 @@ namespace RoyalAves.EditorTools
             text.enableAutoSizing = true; text.fontSizeMax = 44f * K; text.fontSizeMin = 30f * K;
             text.lineSpacing = -6f;
 
-            BuyButton(window, 540, 1205, 380, 150);
+            BuyButton(window, 540, 1205, 366, 166);
 
             // moedas voando na compra (o script cria as cópias aqui dentro, por cima de tudo)
             Container("Flyers", rootRt);
@@ -308,9 +308,9 @@ namespace RoyalAves.EditorTools
         static void CloseButton(RectTransform parent, float x, float y)
         {
             const string p = "Buttons/Close/";
-            var border = Picture("Close", parent, ConfigArt + p + "border_close.png", 125, 125, x, y);
-            var center = Picture("Center", border, ConfigArt + p + "center_close.png", 104, 105); Mid(center, 0, 0);
-            Picture("Icon", center, ConfigArt + p + "icone_close.png", 65, 62);
+            var border = Picture("Close", parent, ConfigArt + p + "border_close.png", 117.4f, 117.4f, x, y);
+            var center = Picture("Center", border, ConfigArt + p + "center_close.png", 97.2f, 98.1f); Mid(center, 0, 0);
+            Picture("Icon", center, ConfigArt + p + "icone_close.png", 61.6f, 58.7f);
             AddShadow(border, 0.35f, 0, -6);
             MakeButton(border, center);
         }

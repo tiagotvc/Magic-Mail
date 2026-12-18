@@ -175,6 +175,9 @@ namespace SweetSugar.Scripts.System.Orientation
                 var h = fieldRect.width * Screen.height / Screen.width / 2 + 1.5f;
                 var w = (fieldRect.height + topRect.height * 2) / 2 + 1.5f;
                 var maxLength = Mathf.Max(h, w);
+                // Royal Aves: tabuleiro de 9 colunas (com a moldura) na largura toda da tela; pela altura se não couber.
+                var fitted = RoyalAves.Gameplay.BoardFit.PortraitSize(mainCamera, LevelManager.THIS.field, topRectTransform, transform2);
+                if (fitted > 0f) maxLength = fitted;
                 if (scroll) maxLength = Mathf.Clamp(maxLength, 3, 5);
                 cameraParameters.size = Mathf.Clamp(maxLength, 3, maxLength);
 

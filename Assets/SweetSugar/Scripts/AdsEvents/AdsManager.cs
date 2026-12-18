@@ -167,8 +167,28 @@ namespace SweetSugar.Scripts.AdsEvents
             return new AdRequest();
         }
         
+        // Correio Mágico: o intersticial não tentava de novo após falha de carga nem recarregava ao fechar. Agora
+        // recarrega ao fechar/falhar a exibição e repete a carga com espera crescente (5, 10, 20, 40, 60 s).
+        static readonly float[] InterstitialRetryDelays = { 5f, 10f, 20f, 40f, 60f };
+        string interstitialUnitId;
+        bool interstitialLoading;
+        int interstitialFailedLoads;
+        Coroutine interstitialRetry;
+
+        global::System.Collections.IEnumerator RetryInterstitialAfter(float delay)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            interstitialRetry = null;
+            if (interstitialUnitId != null) LoadInterstitialAd(interstitialUnitId);
+        }
+
         public void LoadInterstitialAd(string _adUnitId)
         {
+            // Correio Mágico: uma carga por vez; guarda o ID para as novas tentativas.
+            interstitialUnitId = _adUnitId;
+            if (interstitialLoading) return;
+            if (interstitialRetry != null) { StopCoroutine(interstitialRetry); interstitialRetry = null; }
+
             // Clean up the old ad before loading a new one.
             if (interstitial != null)
             {
@@ -177,36 +197,43 @@ namespace SweetSugar.Scripts.AdsEvents
             }
 
             Debug.Log("Loading the interstitial ad.");
-            
+            interstitialLoading = true;
+
             // send the request to load the ad.
             // Load an interstitial ad
         InterstitialAd.Load(_adUnitId, CreateAdRequest(),
             (InterstitialAd ad, LoadAdError loadError) =>
             {
-                if (loadError != null)
+                interstitialLoading = false;
+                if (loadError != null || ad == null)
                 {
-                    Debug.Log("Interstitial ad failed to load with error: " +
-                              loadError.GetMessage());
-                    return;
-                }
-                else if (ad == null)
-                {
-                    Debug.Log("Interstitial ad failed to load.");
+                    Debug.Log(loadError != null
+                        ? "Interstitial ad failed to load with error: " + loadError.GetMessage()
+                        : "Interstitial ad failed to load.");
+                    if (ad != null) ad.Destroy();
+                    // Correio Mágico: nova tentativa com espera crescente.
+                    var delay = InterstitialRetryDelays[Mathf.Min(interstitialFailedLoads, InterstitialRetryDelays.Length - 1)];
+                    interstitialFailedLoads++;
+                    if (this != null && isActiveAndEnabled && interstitialRetry == null)
+                        interstitialRetry = StartCoroutine(RetryInterstitialAfter(delay));
                     return;
                 }
 
                 Debug.Log("Interstitial ad loaded.");
+                interstitialFailedLoads = 0;
                 interstitial = ad;
 
                 ad.OnAdFullScreenContentOpened += () =>
                 {
                     Debug.Log("Interstitial ad opening.");
-                    OnAdOpeningEvent.Invoke();
+                    OnAdOpeningEvent?.Invoke();
                 };
                 ad.OnAdFullScreenContentClosed += () =>
                 {
                     Debug.Log("Interstitial ad closed.");
-                    OnAdClosedEvent.Invoke();
+                    OnAdClosedEvent?.Invoke();
+                    // Correio Mágico: já prepara o próximo (antes recarregava no Show e destruía o que estava na tela).
+                    if (interstitial == ad && interstitialUnitId != null) LoadInterstitialAd(interstitialUnitId);
                 };
                 ad.OnAdImpressionRecorded += () =>
                 {
@@ -219,7 +246,9 @@ namespace SweetSugar.Scripts.AdsEvents
                 ad.OnAdFullScreenContentFailed += (AdError error) =>
                 {
                     Debug.Log("Interstitial ad failed to show with error: " +
-                              error.GetMessage());
+                              error?.GetMessage());
+                    // Correio Mágico: falhou ao exibir, pede outro.
+                    if (interstitial == ad && interstitialUnitId != null) LoadInterstitialAd(interstitialUnitId);
                 };
                 ad.OnAdPaid += (AdValue adValue) =>
                 {
@@ -253,7 +282,7 @@ namespace SweetSugar.Scripts.AdsEvents
 #elif UNITY_ADS
             return UnityAdsController.Instance != null && UnityAdsController.Instance.isLoaded;
 #elif GOOGLE_MOBILE_ADS
-            return RewAdmobManager.THIS.IsRewardedAdIsLoaded();
+            return RewAdmobManager.THIS != null && RewAdmobManager.THIS.IsRewardedAdIsLoaded(); // Correio Mágico: null-guard
 #else
             return false;
 #endif
@@ -315,7 +344,7 @@ namespace SweetSugar.Scripts.AdsEvents
 #if UNITY_ADS
             stillShow = !GetRewardedUnityAdsReady ();
 #endif
-            if (stillShow)
+            if (stillShow && RewAdmobManager.THIS != null && InitScript.Instance != null) // Correio Mágico: null-guard
                 RewAdmobManager.THIS.ShowRewardedAd(InitScript.Instance.ShowReward);
 #endif
         }
@@ -427,20 +456,14 @@ namespace SweetSugar.Scripts.AdsEvents
                 {
                     Debug.Log("Showing interstitial ad.");
                     interstitial.Show();
-#if UNITY_ANDROID
-                    //interstitial = new InterstitialAd(admobUIDAndroid);
-                    LoadInterstitialAd(admobUIDAndroid);
-#elif UNITY_IOS
-               // interstitial = new InterstitialAd(admobUIDIOS);
-                     LoadInterstitialAd(admobUIDIOS);
-#else
-			// interstitial = new InterstitialAd (admobUIDAndroid);
-                    LoadInterstitialAd(admobUIDAndroid);
-#endif
+                    // Correio Mágico: o próximo é carregado quando este fecha (OnAdFullScreenContentClosed);
+                    // recarregar aqui destruía o anúncio que estava sendo exibido.
                 }
                 else
                 {
-                    Debug.LogError("Interstitial ad is not ready yet.");
+                    Debug.LogWarning("Interstitial ad is not ready yet.");
+                    // Correio Mágico: sem anúncio pronto (falhou ou venceu), pede outro agora.
+                    if (!interstitialLoading && interstitialUnitId != null) LoadInterstitialAd(interstitialUnitId);
                 }
 #endif
             }

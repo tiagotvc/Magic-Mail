@@ -177,6 +177,23 @@ namespace RoyalAves.Meta
             if (languageModal != null) languageModal.SetActive(false);
             if (termsModal != null) termsModal.SetActive(false);
             Refresh(true);
+            PlaceFollowRow();
+        }
+
+        void OnRectTransformDimensionsChange() => PlaceFollowRow();
+
+        // Os botões "Seguir" (e os encaixes deles) ficam a FollowFromBottom da base da tela, seja qual for a altura dela,
+        // mas nunca acima de FollowHighest (a partir do topo), para não cobrir o botão de Termos em telas baixas.
+        const float FollowFromBottom = 194f, FollowHighest = 2755f;
+
+        void PlaceFollowRow()
+        {
+            var main = Child("Main") as RectTransform;
+            if (main == null || main.rect.height <= 0f || main.Find("InsetFollowFacebook") == null) return;
+            var y = -Mathf.Max(FollowHighest, main.rect.height - FollowFromBottom);
+            foreach (var name in new[] { "InsetFollowFacebook", "FollowFacebook", "InsetFollowInstagram", "FollowInstagram" })
+                if (main.Find(name) is RectTransform row && !Mathf.Approximately(row.anchoredPosition.y, y))
+                    row.anchoredPosition = new Vector2(row.anchoredPosition.x, y);
         }
 
         void Update()

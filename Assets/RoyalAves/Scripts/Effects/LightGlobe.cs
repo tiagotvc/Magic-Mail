@@ -36,14 +36,20 @@ namespace RoyalAves.Effects
         static Sprite[] Sheet(string folder, string name, int count, float pixelsPerUnit)
         {
             var texture = Resources.Load<Texture2D>(folder + name);
-            if (texture == null || texture.width < Cell * Columns || texture.height < Cell * ((count + Columns - 1) / Columns)) return null;
+            if (texture == null) return null;
+            // A folha pode ter sido importada menor que o original (limite de textura do Android): o quadro é medido na
+            // textura importada. Antes exigia 1920 px; com 1024 os quadros sumiam e a bola girava o sprite no plano.
+            var cell = texture.width / (float)Columns;
+            var rows = (count + Columns - 1) / Columns;
+            if (cell < 16f || texture.height < cell * rows - 1f) return null;
+            var ppu = pixelsPerUnit * cell / Cell;
             texture.wrapMode = TextureWrapMode.Clamp;
             var set = new Sprite[count];
             for (var i = 0; i < count; i++)
             {
                 // quadro 0 no canto de cima, à esquerda; segue por linhas
-                var rect = new Rect(i % Columns * Cell, texture.height - (i / Columns + 1) * Cell, Cell, Cell);
-                set[i] = Sprite.Create(texture, rect, new Vector2(0.5f, 0.5f), pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                var rect = new Rect(i % Columns * cell, texture.height - (i / Columns + 1) * cell, cell, cell);
+                set[i] = Sprite.Create(texture, rect, new Vector2(0.5f, 0.5f), ppu, 0, SpriteMeshType.FullRect);
                 set[i].name = "LightGlobe " + name + " " + i; set[i].hideFlags = HideFlags.HideAndDontSave;
             }
             return set;
@@ -92,6 +98,20 @@ namespace RoyalAves.Effects
             var go = Mathf.Clamp(TwistGoFraction, 0.05f, 0.95f);
             var k = u < go ? Smooth(u / go) : 1f - Smooth((u - go) / (1f - go));
             return twist[Mathf.Clamp(Mathf.RoundToInt(k * (TwistCount - 1)), 0, TwistCount - 1)];
+        }
+
+        /// Voltas da chegada do orbe (giro 3D no eixo vertical, freando até parar de frente).
+        public static float ArrivalTurns = 2f;
+
+        /// Quadro da chegada em "u" (0..1): o orbe gira pelos quadros do giro (eixo vertical, como esfera 3D) e freia
+        /// até o quadro de frente. A estrela antiga continua com a torção (TwistFrame). null = sem quadros.
+        public static Sprite ArrivalFrame(float u)
+        {
+            if (!CosmicOrb.Active || spin == null) return TwistFrame(u);
+            u = Mathf.Clamp01(u);
+            var eased = 1f - Mathf.Pow(1f - u, 3f);
+            var phase = eased * Mathf.Max(0.25f, ArrivalTurns);
+            return spin[Mathf.Clamp(Mathf.FloorToInt(phase * SpinCount), 0, int.MaxValue) % SpinCount];
         }
 
         /// Liga os quadros do giro rápido na peça (ItemMulticolor.SpinFrames), se ela ainda não tiver quadros próprios.

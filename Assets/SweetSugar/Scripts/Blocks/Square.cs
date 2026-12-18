@@ -1230,7 +1230,17 @@ namespace SweetSugar.Scripts.Blocks
         /// <returns></returns>
         public bool IsObstacle()
         {
-            return (!GetSubSquare().CanGoInto() || !GetSubSquare().CanGoOut() || IsUndestroyable());
+            return (!GetSubSquare().CanGoInto() || !GetSubSquare().CanGoOut() || IsUndestroyable() || HasHiddenBlocker());
+        }
+
+        /// Royal Aves: bloqueio que não deixa peça entrar escondido embaixo de uma cobertura que deixa (ex.: vaso embaixo
+        /// da folhagem). O motor só olhava a camada de cima, então a peça entrava na casa e aparecia por cima do vaso
+        /// quando a folhagem saía.
+        public bool HasHiddenBlocker()
+        {
+            for (var i = 0; i < subSquares.Count - 1; i++)
+                if (subSquares[i] != null && !subSquares[i].canMoveIn) return true;
+            return false;
         }
 
         public bool IsUndestroyable()
@@ -1271,7 +1281,7 @@ namespace SweetSugar.Scripts.Blocks
         /// <returns></returns>
         public bool CanGoInto()
         {
-            return !RoyalAves.Gameplay.PostalTapeLayer.Holds(this) && (GetSubSquare()?.canMoveIn ?? false) && (!IsUndestroyable()) ;
+            return !RoyalAves.Gameplay.PostalTapeLayer.Holds(this) && (GetSubSquare()?.canMoveIn ?? false) && (!IsUndestroyable()) && !HasHiddenBlocker();   // Royal Aves: bloqueio escondido embaixo da cobertura
         }
         /// <summary>
         /// Next move event

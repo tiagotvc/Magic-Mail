@@ -88,6 +88,7 @@ namespace SweetSugar.Scripts.Editor
                 CheckPackage(ref defines, "com.unity.services.cloudsave", "ROYAL_CLOUDSAVE");
                 CheckPackage(ref defines, "com.google.play.games", "ROYAL_PLAYGAMES");
                 CheckPackage(ref defines, "com.apple.unityplugin.gamekit", "ROYAL_GAMEKIT");
+                CheckPackage(ref defines, "com.unity.services.leaderboards", "ROYAL_LEADERBOARDS");   // ranking online
 
                 PlayerSettings.SetScriptingDefineSymbolsForGroup(_target, defines);
             }
@@ -99,7 +100,9 @@ namespace SweetSugar.Scripts.Editor
                 return false;
 
             string jsonText = File.ReadAllText("Packages/manifest.json");
-            return jsonText.Contains(packageId);
+            // Royal Magic: só vale como dependência ("pacote": "versão"). O nome solto também aparece nos
+            // "scopes" do registro OpenUPM (ex.: com.google.play.games), e isso ligava o símbolo sem o pacote.
+            return global::System.Text.RegularExpressions.Regex.IsMatch(jsonText, "\"" + global::System.Text.RegularExpressions.Regex.Escape(packageId) + "\"\\s*:");
         }
 
         static bool CheckPackage(ref string defines, string package, string symbols)

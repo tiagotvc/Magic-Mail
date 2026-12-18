@@ -25,8 +25,12 @@ namespace RoyalAves.Meta
         public string guild;
         /// Estrelas acumuladas, o que ordena o ranking.
         public int stars;
-        /// Índice do avatar (ver RankingScreen.avatarSprites).
+        /// Índice do retrato (AvatarProfileArt.portraits).
         public int avatar;
+        /// Índice da moldura (AvatarProfileArt.frames).
+        public int frame;
+        /// Estilo do nome (NameStyles.All); 0 = clássico.
+        public int nameStyle;
         /// true só na linha de quem está com o app aberto: é a linha que aparece em verde.
         public bool isMe;
     }
@@ -87,6 +91,8 @@ namespace RoyalAves.Meta
         }
 
         public static int Avatar => MetaProgress.Avatar;
+        public static int Frame => MetaProgress.AvatarFrame;
+        public static int NameStyle => MetaProgress.NameStyle;
 
         /// A linha do jogador local, sem posição ainda (quem define o rank é a fonte).
         public static RankingEntry Entry() => new RankingEntry
@@ -97,6 +103,8 @@ namespace RoyalAves.Meta
             guild = Guild,
             stars = Stars,
             avatar = Avatar,
+            frame = Frame,
+            nameStyle = NameStyle,
             isMe = true,
         };
     }
