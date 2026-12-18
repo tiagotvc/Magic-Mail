@@ -1359,7 +1359,8 @@ namespace SweetSugar.Scripts.Items
             if (explodedItem != null)
                 switchItem = explodedItem;
             // Rockets play their own launch cue in ItemStriped; do not add a match-break cue on activation.
-            if (currentType != ItemsTypes.HORIZONTAL_STRIPED && currentType != ItemsTypes.VERTICAL_STRIPED && currentType != ItemsTypes.CROSS_X)
+            if (currentType != ItemsTypes.HORIZONTAL_STRIPED && currentType != ItemsTypes.VERTICAL_STRIPED && currentType != ItemsTypes.CROSS_X
+                && (!(explodedItem is ItemMulticolor ball) || ball.TakeBreakSound()))      // Correio Mágico: um som só no estouro da light ball
                 SoundBase.Instance?.PlayOneShot(SoundBase.Instance?.destroy[Random.Range(0, SoundBase.Instance.destroy.Length)]);
             if ((explEffect || globalExplEffect) && currentType != ItemsTypes.PACKAGE)
             {

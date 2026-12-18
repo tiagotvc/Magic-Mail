@@ -1,0 +1,153 @@
+diff --git a/Assets/RoyalAves/Scripts/Effects/LightBallLaser.cs b/Assets/RoyalAves/Scripts/Effects/LightBallLaser.cs
+index 59531926..92e21014 100644
+--- a/Assets/RoyalAves/Scripts/Effects/LightBallLaser.cs
++++ b/Assets/RoyalAves/Scripts/Effects/LightBallLaser.cs
+@@ -44,13 +44,13 @@ public sealed class LightBallLaser : MonoBehaviour
+         /// Quanto a peça tocada pelo laser acende (branco por cima da arte).
+         public static float LitAlpha = 0.38f;
+ 
+-        /// Laser no estilo da coluna do Cajado Arcano, mais fino: halo roxo, corpo rosa-roxo ondulando e miolo branco.
++        /// Laser no estilo da coluna do Cajado Arcano: halo laranja-dourado, corpo amarelo ondulando e miolo branco.
+         /// Largura total em fração da casa.
+-        public static Color Outer = new Color(0.62f, 0.25f, 1f), Mid = new Color(0.6f, 0.15f, 1f), Core = new Color(1f, 0.75f, 1f);
+-        public static Color Glow = new Color(0.62f, 0.2f, 1f);
+-        public static float Width = 0.3f;
+-        /// Força de cada camada (laser fino e meio transparente, como na referência).
+-        public static float OuterAlpha = 0.22f, MidAlpha = 0.85f, CoreAlpha = 0.9f;
++        public static Color Outer = new Color(1f, 0.62f, 0.12f), Mid = new Color(1f, 0.88f, 0.2f), Core = new Color(1f, 1f, 0.92f);
++        public static Color Glow = new Color(1f, 0.8f, 0.25f);
++        public static float Width = 0.5f;
++        /// Força de cada camada (laser grosso e bem aceso).
++        public static float OuterAlpha = 0.4f, MidAlpha = 0.95f, CoreAlpha = 1f;
+         /// Brilho no ponto onde o laser toca a peça e na saída da bola (fração da casa).
+         public static float ImpactSize = 0.5f, MuzzleSize = 0.9f;
+         /// Clarão na peça no instante em que o laser chega (fração da casa).
+@@ -58,11 +58,23 @@ public sealed class LightBallLaser : MonoBehaviour
+         /// Estrela de luz (quatro pontas) que estoura na peça quando o laser acerta, e a cabeça de luz que corre até ela.
+         public static float StarSize = 1.5f, HeadSize = 0.6f;
+ 
+-        /// Sons (Resources/Audio/LightBall): energizar, um acerto por laser (três variações) e o estouro final.
++        /// Sons (Resources/Audio/LightBall): energizar, uma nota de cristal por peça acertada, o estouro final e o giro.
+         public static AudioClip ChargeClip => Clip(0, "charge");
+-        public static AudioClip LaserClip(int index) => Clip(1 + ((index % 3) + 3) % 3, "laser-" + (1 + ((index % 3) + 3) % 3));
+-        public static AudioClip BurstClip => Clip(4, "burst");
+-        static readonly AudioClip[] clips = new AudioClip[5];
++        /// laser-1 a laser-12 sobem a escala; com mais peças que notas, fica revezando as quatro últimas.
++        const int LaserNotes = 12;
++        public static AudioClip LaserClip(int index)
++        {
++            var note = Mathf.Max(0, index);
++            if (note >= LaserNotes) note = LaserNotes - 4 + (note - LaserNotes) % 4;
++            return Clip(3 + note, "laser-" + (note + 1));
++        }
++        public static AudioClip BurstClip => Clip(1, "burst");
++        /// Loop do giro (whoosh de energia): toca enquanto a bola gira, subindo de tom e volume com a velocidade.
++        public static AudioClip SpinClip => Clip(2, "spin");
++        /// Volume do loop do giro (0 = sem) e tom no começo e no giro máximo.
++        public static float SpinVolume = 0.8f;
++        public static Vector2 SpinPitch = new Vector2(0.6f, 1.45f);
++        static readonly AudioClip[] clips = new AudioClip[3 + LaserNotes];
+         static AudioClip Clip(int slot, string name)
+         {
+             if (clips[slot] == null) clips[slot] = Resources.Load<AudioClip>("Audio/LightBall/" + name);
+@@ -86,6 +98,7 @@ sealed class Beam
+         }
+ 
+         SpriteRenderer view, white, muzzle;
++        AudioSource spin;
+         Sprite[] frames;
+         Sprite rest;
+         Vector3 restScale, restPosition;
+@@ -204,9 +217,45 @@ void Launch(SpriteRenderer target, float side, bool byHand, Func<Sprite, Materia
+             white.transform.localPosition = new Vector3(0f, 0f, -0.001f);
+             muzzle = MakeSprite("Saída", LaserOrder + 2, dotMaterial, root);
+             muzzle.sprite = dot;
++            StartSpinSound();
+             Step(0f);
+         }
+ 
++        const string SpinName = "Light ball (som do giro)";
++
++#if UNITY_EDITOR
++        // Recompilar (ou fechar a prévia) no meio do giro perdia a referência e o som ficava em loop para sempre no editor.
++        [UnityEditor.InitializeOnLoadMethod]
++        static void WatchEditor()
++        {
++            StopStraySounds();
++            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += StopStraySounds;
++            UnityEditor.EditorApplication.playModeStateChanged += _ => StopStraySounds();
++        }
++
++        public static void StopStraySounds()
++        {
++            foreach (var source in Resources.FindObjectsOfTypeAll<AudioSource>())
++                if (source != null && source.name == SpinName) { source.Stop(); DestroyImmediate(source.gameObject); }
++        }
++#endif
++
++        // Loop do giro num objeto próprio (fora da cena de preview, para o editor também tocar), na mesma saída do
++        // mixer dos outros sons do jogo quando há SoundBase, para respeitar o liga/desliga de som.
++        void StartSpinSound()
++        {
++            var clip = SpinClip;
++            if (clip == null || SpinVolume <= 0f) return;
++            var go = new GameObject(SpinName) { hideFlags = HideFlags.HideAndDontSave };
++            spin = go.AddComponent<AudioSource>();
++            spin.clip = clip; spin.loop = true; spin.playOnAwake = false;
++            spin.spatialBlend = 0f; spin.dopplerLevel = 0f; spin.ignoreListenerPause = true; spin.bypassReverbZones = true;
++            var game = SweetSugar.Scripts.SoundBase.Instance != null ? SweetSugar.Scripts.SoundBase.Instance.GetComponent<AudioSource>() : null;
++            if (game != null) spin.outputAudioMixerGroup = game.outputAudioMixerGroup;
++            spin.volume = 0f; spin.pitch = SpinPitch.x;
++            spin.Play();
++        }
++
+         /// Dispara um laser até a peça (ele fica ligado até Finish).
+         public void Fire(Transform target)
+         {
+@@ -246,6 +295,7 @@ public void Finish()
+             beams.Clear();
+             Kill(white); white = null;
+             Kill(muzzle); muzzle = null;
++            if (spin != null) { spin.Stop(); Kill(spin.gameObject); spin = null; }
+             if (view != null)
+             {
+                 if (rest != null) view.sprite = rest;
+@@ -296,6 +346,13 @@ void Step(float dt)
+             view.transform.localScale = Vector3.Scale(restScale, new Vector3((1f + Widen * energy + Squash * ground) * tremble,
+                 (1f - Flatten * energy - Squash * ground) / tremble, 1f));
+ 
++            // som do giro: entra junto com a bola, sobe de tom e de volume conforme ela acelera, com a tremida da energia
++            if (spin != null)
++            {
++                spin.pitch = Mathf.Lerp(SpinPitch.x, SpinPitch.y, energy) * (1f + 0.015f * energy * Mathf.Sin(age * 37f));
++                spin.volume = SpinVolume * settle * Mathf.Lerp(0.4f, 1f, energy);
++            }
++
+             // energizando: a bola vai ficando branca, com um tremor de luz
+             var w = WhiteMax * Mathf.SmoothStep(0f, 1f, age / Mathf.Max(0.05f, WhiteRise)) * (0.9f + 0.1f * Mathf.Sin(age * 47f));
+             if (white != null)
+@@ -337,12 +394,12 @@ void Step(float dt)
+                 if (life <= 0f) { beam.outer.Hide(); beam.mid.Hide(); beam.core.Hide(); }
+                 // clarão branco quando chega, que baixa para um brilho pequeno enquanto a peça espera o estouro
+                 var impact = reach >= 1f ? cell * Mathf.Lerp(ImpactSize, FlareSize, hit) * shimmer : 0f;
+-                Place(beam.impact, beam.end, impact, Color.Lerp(new Color(1f, 0.8f, 1f), Color.white, hit), reach >= 1f ? 0.45f + 0.55f * hit : 0f);
++                Place(beam.impact, beam.end, impact, Color.Lerp(new Color(1f, 0.9f, 0.55f), Color.white, hit), reach >= 1f ? 0.45f + 0.55f * hit : 0f);
+                 // cabeça de luz correndo até a peça e estrela de quatro pontas no acerto, girando um pouco
+-                Place(beam.head, tip, HeadSize * cell, new Color(1f, 0.85f, 1f), reach < 1f ? 0.9f : 0f);
++                Place(beam.head, tip, HeadSize * cell, new Color(1f, 0.95f, 0.7f), reach < 1f ? 0.9f : 0f);
+                 var starT = reach >= 1f ? (t - Reach) / 0.22f : -1f;
+                 var starK = starT >= 0f && starT < 1f ? Mathf.Sin(Mathf.PI * Mathf.Pow(starT, 0.5f)) : 0f;
+-                Place(beam.star, beam.end, StarSize * cell * (0.5f + 0.5f * starK), new Color(1f, 0.8f, 1f), starK);
++                Place(beam.star, beam.end, StarSize * cell * (0.5f + 0.5f * starK), new Color(1f, 0.92f, 0.6f), starK);
+                 if (beam.star != null && beam.star.enabled) beam.star.transform.rotation = Quaternion.Euler(0f, 0f, 20f + 40f * starT);
+                 if (beam.lit != null && beam.piece != null)
+                 {
+@@ -356,7 +413,7 @@ void Step(float dt)
+             }
+             // aura de energia atrás da bola, crescendo com o giro
+             Place(muzzle, origin, Mathf.Lerp(MuzzleSize, AuraSize, energy) * cell * (0.92f + 0.08f * Mathf.Sin(age * 53f)),
+-                Color.Lerp(new Color(1f, 0.75f, 1f), Color.white, 0.4f + 0.4f * energy), 0.35f + 0.55f * energy);
++                Color.Lerp(new Color(1f, 0.85f, 0.45f), Color.white, 0.4f + 0.4f * energy), 0.35f + 0.55f * energy);
+         }
+ 
+         static Color A(Color c, float alpha) { c.a = alpha; return c; }

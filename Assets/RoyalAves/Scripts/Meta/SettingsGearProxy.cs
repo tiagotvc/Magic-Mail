@@ -157,6 +157,8 @@ namespace RoyalAves.Meta
             {
                 var exit = MakeRound("Sair", null, config.exitIcon != null ? config.exitIcon : art.gameMenuExit, AskToLeave);
                 exit.isToggle = false;
+                exit.iconSize = config.exitIconSize;
+                if (config.exitCenter != null) { exit.center.sprite = config.exitCenter; exit.center.enabled = true; }
                 buttons.Insert(0, exit);
             }
 
@@ -316,7 +318,7 @@ namespace RoyalAves.Meta
             confirmBox.preserveAspect = false;
             confirmBox.type = Image.Type.Sliced;
 
-            var title = Label(confirm, "Sair da fase?", 0.08f, 0.8f, 0.92f, 0.94f, Color.white, art.postalFont);
+            var title = Label(confirm, L("Sair da fase?", "Leave the level?"), 0.08f, 0.8f, 0.92f, 0.94f, Color.white, art.postalFont);
             if (art.postalFont != null)
             {
                 if (art.postalMaterial != null) title.fontSharedMaterial = art.postalMaterial;
@@ -326,13 +328,15 @@ namespace RoyalAves.Meta
             var heart = Node("Coracao", confirm);
             Span(heart, 0.36f, 0.47f, 0.64f, 0.77f);
             Picture(heart, art.heart).raycastTarget = false;
-            var copy = Label(confirm, "Se sair agora, você perde uma vida.", 0.08f, 0.27f, 0.92f, 0.45f, Navy, art.displayFont);
+            var copy = Label(confirm, L("Se sair agora, você perde uma vida.", "If you leave now, you lose a life."), 0.08f, 0.27f, 0.92f, 0.45f, Navy, art.displayFont);
             copy.textWrappingMode = TextWrappingModes.Normal;
 
-            stayButton = TextButton("Continuar", art.buttonGreen, 0.07f, 0.48f, () => { Click(); CloseMenu(); });
-            leaveButton = TextButton("Sair", art.buttonRed, 0.52f, 0.93f, () => { Click(); LeaveLevel(); });
+            stayButton = TextButton(L("Continuar", "Keep playing"), art.buttonGreen, 0.07f, 0.48f, () => { Click(); CloseMenu(); });
+            leaveButton = TextButton(L("Sair", "Leave"), art.buttonRed, 0.52f, 0.93f, () => { Click(); LeaveLevel(); });
             confirm.gameObject.SetActive(false);
         }
+
+        static string L(string pt, string en) => LocalizedImage.Current == GameLanguage.Portuguese ? pt : en;
 
         Image TextButton(string label, Sprite sprite, float left, float right, UnityEngine.Events.UnityAction onClick)
         {

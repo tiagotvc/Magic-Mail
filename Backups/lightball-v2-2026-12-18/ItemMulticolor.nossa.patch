@@ -1,0 +1,41 @@
+diff --git a/Assets/SweetSugar/Scripts/Items/ItemMulticolor.cs b/Assets/SweetSugar/Scripts/Items/ItemMulticolor.cs
+index 6d32ab4b..8677c4d8 100644
+--- a/Assets/SweetSugar/Scripts/Items/ItemMulticolor.cs
++++ b/Assets/SweetSugar/Scripts/Items/ItemMulticolor.cs
+@@ -222,6 +222,16 @@ void StartSelection(Item partner, int color)
+             StartCoroutine(RunSelection(items, partner, convertTo, doubleBomb, barriers));
+         }
+ 
++        // Correio Mágico: no estouro do laser todas as peças quebram no mesmo instante. Um som de quebra basta: somados
++        // (um por peça) eles distorciam.
++        bool breakSounded;
++        public bool TakeBreakSound()
++        {
++            if (!laserUsed) return true;
++            if (breakSounded) return false;
++            return breakSounded = true;
++        }
++
+         void Claim(Item item)
+         {
+             if (item == null) return;
+@@ -361,6 +371,7 @@ void BeginLaser()
+             PowerUpArrivalMotion.Stop(this);
+             if (anim != null && !laserAnimSaved) { spinAnimatorWasEnabled = anim.enabled; anim.enabled = false; laserAnimSaved = true; }
+             laserUsed = true;
++            breakSounded = false;
+             laser = RoyalAves.Effects.LightBallLaser.Begin(iconRenderer, field.squareWidth);
+         }
+ 
+@@ -386,9 +397,10 @@ IEnumerator RunLaser(List<Item> items, Item partner, ItemsTypes convertTo)
+                     else item = created;
+                 }
+                 if (laser != null) laser.Fire(item.transform);
++                yield return new WaitForSeconds(reach);
++                // a nota sai quando o laser chega na peça
+                 var zap = RoyalAves.Effects.LightBallLaser.LaserClip(shot++);
+                 if (zap != null) SoundBase.Instance?.PlayOneShot(zap);
+-                yield return new WaitForSeconds(reach);
+                 MarkTarget(item);
+                 if (step > reach) yield return new WaitForSeconds(step - reach);
+             }

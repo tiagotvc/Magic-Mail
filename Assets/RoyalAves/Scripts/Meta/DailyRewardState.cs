@@ -67,6 +67,8 @@ namespace RoyalAves.Meta
 
         public static DateTime Today => Now.Date;
         static string Stamp(DateTime day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        /// Segunda-feira da semana atual (yyyy-MM-dd), para contadores semanais.
+        public static string WeekStamp => Stamp(Monday(Today));
         static DateTime Monday(DateTime day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7)).Date;
 
         /// Quanto falta para o dia acabar (meia-noite local).
@@ -172,36 +174,46 @@ namespace RoyalAves.Meta
         /// Abre o baú pronto: sorteia, credita e devolve o que saiu. Lista vazia se o baú não estava pronto.
         public static List<Grant> OpenChest(int index)
         {
-            var grants = new List<Grant>();
-            if (ChestAt(index) != Chest.Ready) return grants;
+            if (ChestAt(index) != Chest.Ready) return new List<Grant>();
             var m = DailyRewardSettings.Instance.milestones[index];
+            var grants = Roll(m.coinsMin, m.coinsMax, m.powerUps, m.infiniteMinutes, m.pool);
+            PlayerPrefs.SetInt(ChestsKey, PlayerPrefs.GetInt(ChestsKey, 0) | (1 << index));
+            PlayerPrefs.Save();
+            Changed?.Invoke();
+            return grants;
+        }
+
+        /// Sorteia e credita os prêmios de um baú (login do mês e caixas da semana). Devolve o que saiu.
+        internal static List<Grant> Roll(int coinsMin, int coinsMax, int powerUps, int infiniteMinutes, List<BoostType> pool)
+        {
+            var grants = new List<Grant>();
             var random = new System.Random();
 
-            var coins = random.Next(Mathf.Min(m.coinsMin, m.coinsMax), Mathf.Max(m.coinsMin, m.coinsMax) + 1);
+            var coins = random.Next(Mathf.Min(coinsMin, coinsMax), Mathf.Max(coinsMin, coinsMax) + 1);
             if (coins > 0) { GiveCoins(coins); grants.Add(new Grant { coins = true, amount = coins }); }
 
-            if (m.pool.Count > 0)
+            if (pool.Count > 0)
             {
                 var counts = new Dictionary<BoostType, int>();
-                for (var i = 0; i < m.powerUps; i++)
+                for (var i = 0; i < powerUps; i++)
                 {
-                    var type = m.pool[random.Next(m.pool.Count)];
+                    var type = pool[random.Next(pool.Count)];
                     counts[type] = counts.TryGetValue(type, out var n) ? n + 1 : 1;
                 }
                 foreach (var pair in counts) { GiveBoost(pair.Key, pair.Value); grants.Add(new Grant { type = pair.Key, amount = pair.Value }); }
             }
-            if (m.infiniteMinutes > 0)
+            if (infiniteMinutes > 0)
             {
                 var timed = new List<BoostType>();
-                foreach (var type in m.pool) if (DailyRewardSettings.InfiniteCapable(type)) timed.Add(type);
+                foreach (var type in pool) if (DailyRewardSettings.InfiniteCapable(type)) timed.Add(type);
+                // o tempo ilimitado corre desde já: prefere um modificador que o jogador já possa usar
+                var usable = timed.FindAll(type => PowerUpUnlocks.IsUnlocked(type, MetaProgress.NextLevel));
+                if (usable.Count > 0) timed = usable;
                 if (timed.Count == 0) timed.Add(BoostType.Stripes);
                 var pick = timed[random.Next(timed.Count)];
-                InfiniteBoosters.AddFor(pick, m.infiniteMinutes);
-                grants.Add(new Grant { type = pick, amount = 1, minutes = m.infiniteMinutes });
+                InfiniteBoosters.AddFor(pick, infiniteMinutes);
+                grants.Add(new Grant { type = pick, amount = 1, minutes = infiniteMinutes });
             }
-            PlayerPrefs.SetInt(ChestsKey, PlayerPrefs.GetInt(ChestsKey, 0) | (1 << index));
-            PlayerPrefs.Save();
-            Changed?.Invoke();
             return grants;
         }
 

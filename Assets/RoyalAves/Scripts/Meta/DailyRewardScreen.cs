@@ -170,8 +170,6 @@ namespace RoyalAves.Meta
             Wire("Window/Close", Close);
             if (claimButton != null) claimButton.onClick.AddListener(OnClaim);
             if (doubleButton != null) doubleButton.onClick.AddListener(OnDouble);
-            var popupDim = Child("ChestPopup/Dim")?.GetComponent<Button>();
-            if (popupDim != null) popupDim.onClick.AddListener(() => popupTapped = true);
             if (popup != null) popup.gameObject.SetActive(false);
 
             for (var i = 0; i < days.Length; i++) days[i] = BuildDay(i);
@@ -611,13 +609,11 @@ namespace RoyalAves.Meta
             return null;
         }
 
-        bool popupTapped;
-
         IEnumerator ChestAnimation(ChestView chest)
         {
             busy = true;
             var list = DailyRewardSettings.Instance.milestones;
-            var rarity = (int)list[chest.index].rarity;
+            var rarity = list[chest.index].rarity;
             // treme na barra
             for (float e = 0f; e < 0.35f; e += Time.unscaledDeltaTime)
             {
@@ -628,103 +624,11 @@ namespace RoyalAves.Meta
             var grants = DailyRewardState.OpenChest(chest.index);
             if (popup == null) { Refresh(); busy = false; yield break; }
 
-            var pt = LocalizedImage.Current == GameLanguage.Portuguese;
-            var popupChest = popup.Find("Chest") as RectTransform;
-            var popupImage = popupChest != null ? popupChest.GetComponent<Image>() : null;
-            var popupGlow = popup.Find("Glow")?.GetComponent<UIMagicGlow>();
-            var popupTitle = popup.Find("Title")?.GetComponent<TMP_Text>();
-            var hint = popup.Find("Hint")?.GetComponent<TMP_Text>();
-            var itemsRoot = popup.Find("Items") as RectTransform;
-            var itemTemplate = popup.Find("Items/Item") as RectTransform;
-            var popupGroup = popup.GetComponent<CanvasGroup>();
-            if (popupGroup == null) popupGroup = popup.gameObject.AddComponent<CanvasGroup>();
-            if (popupTitle != null)
-                popupTitle.text = rarity == 2 ? (pt ? "Baú de Ouro!" : "Gold Chest!") : rarity == 1 ? (pt ? "Baú de Prata!" : "Silver Chest!") : (pt ? "Baú de Bronze!" : "Bronze Chest!");
-            if (hint != null) { hint.text = pt ? "Toque para continuar" : "Tap to continue"; hint.gameObject.SetActive(false); }
-            if (popupImage != null) { popupImage.sprite = Pick(chestClosed, rarity); popupImage.preserveAspect = true; AddIconShadow(popupChest, 0.8f); }
-            if (popupGlow != null) popupGlow.intensity = 0.35f;
-            if (itemTemplate != null) itemTemplate.gameObject.SetActive(false);
-            if (itemsRoot != null)
-                for (var i = itemsRoot.childCount - 1; i >= 0; i--)
-                    if (itemsRoot.GetChild(i) != itemTemplate) Destroy(itemsRoot.GetChild(i).gameObject);
-            popup.gameObject.SetActive(true);
-            popup.SetAsLastSibling();
-            popupTapped = false;
-
-            // entra
-            for (float e = 0f; e < 0.3f; e += Time.unscaledDeltaTime)
-            {
-                var p = e / 0.3f;
-                popupGroup.alpha = p;
-                if (popupChest != null) popupChest.localScale = Vector3.one * Mathf.LerpUnclamped(0.5f, 1f, BackOut(p));
-                yield return null;
-            }
-            popupGroup.alpha = 1f;
-            // antecipação: treme cada vez mais forte
-            for (float e = 0f; e < 0.7f; e += Time.unscaledDeltaTime)
-            {
-                var p = e / 0.7f;
-                if (popupChest != null) popupChest.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(e * 55f) * 7f * p);
-                if (popupGlow != null) popupGlow.intensity = Mathf.Lerp(0.35f, 0.8f, p);
-                yield return null;
-            }
-            // abre com estouro de luz
-            if (popupChest != null) popupChest.localRotation = Quaternion.identity;
-            if (popupImage != null) popupImage.sprite = Pick(chestOpen, rarity);
-            if (SoundBase.Instance != null && SoundBase.Instance.star != null && SoundBase.Instance.star.Length > 0) SoundBase.Instance.PlayOneShot(SoundBase.Instance.star[SoundBase.Instance.star.Length - 1]);
-            for (float e = 0f; e < 0.25f; e += Time.unscaledDeltaTime)
-            {
-                var p = e / 0.25f;
-                if (popupChest != null) popupChest.localScale = Vector3.one * (1f + Mathf.Sin(p * Mathf.PI) * 0.18f);
-                if (popupGlow != null) { popupGlow.intensity = 1f; popupGlow.transform.localScale = Vector3.one * (1f + Mathf.Sin(p * Mathf.PI) * 0.5f); }
-                yield return null;
-            }
-            if (popupGlow != null) popupGlow.transform.localScale = Vector3.one;
-
-            // prêmios saem do baú em arco e pousam em fila
-            if (itemsRoot != null && itemTemplate != null)
-            {
-                var spacing = 230f;
-                var start = -(grants.Count - 1) * spacing * 0.5f;
-                var origin = popupChest != null ? (Vector2)itemsRoot.InverseTransformPoint(popupChest.position) : Vector2.zero;
-                for (var i = 0; i < grants.Count; i++)
-                {
-                    var g = grants[i];
-                    var go = Instantiate(itemTemplate.gameObject, itemsRoot, false);
-                    go.SetActive(true);
-                    var rt = (RectTransform)go.transform;
-                    var icon = go.transform.Find("Icon")?.GetComponent<Image>();
-                    var text = go.transform.Find("Text")?.GetComponent<TMP_Text>();
-                    if (icon != null) { icon.sprite = g.coins ? coinIcon : IconFor(g.type); icon.preserveAspect = true; AddIconShadow(icon.rectTransform); }
-                    if (text != null) { text.text = g.coins ? "+" + g.amount : g.minutes > 0 ? Minutes(g.minutes) : "x" + g.amount; ConfigScreen.ApplyShadow(text); }
-                    if (SoundBase.Instance != null && SoundBase.Instance.swish != null && SoundBase.Instance.swish.Length > 0) SoundBase.Instance.PlayOneShot(SoundBase.Instance.swish[0]);
-                    var target = new Vector2(start + i * spacing, 0f);
-                    for (float e = 0f; e < 0.42f; e += Time.unscaledDeltaTime)
-                    {
-                        var p = e / 0.42f;
-                        var q = 1f - (1f - p) * (1f - p);
-                        rt.anchoredPosition = Vector2.Lerp(origin, target, q) + Vector2.up * Mathf.Sin(p * Mathf.PI) * 160f;
-                        rt.localScale = Vector3.one * Mathf.Lerp(0.3f, 1f, q);
-                        yield return null;
-                    }
-                    rt.anchoredPosition = target; rt.localScale = Vector3.one;
-                    if (g.coins && SoundBase.Instance != null && SoundBase.Instance.cash != null) SoundBase.Instance.PlayOneShot(SoundBase.Instance.cash);
-                }
-            }
-            if (hint != null) hint.gameObject.SetActive(true);
-            Refresh();
-            popupTapped = false;
-            while (!popupTapped)
-            {
-                if (hint != null) hint.alpha = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 4f);
-                yield return null;
-            }
-            for (float e = 0f; e < 0.2f; e += Time.unscaledDeltaTime) { popupGroup.alpha = 1f - e / 0.2f; yield return null; }
-            popup.gameObject.SetActive(false);
+            yield return ChestRewardPopup.Play(popup, this, rarity, grants, Refresh);
             busy = false;
         }
 
-        static float BackOut(float t)
+        internal static float BackOut(float t)
         {
             const float s = 1.70158f;
             t -= 1f;
@@ -732,6 +636,9 @@ namespace RoyalAves.Meta
         }
 
         // ------------------------------------------------------------------------------------------ figuras
+
+        public Sprite ChestSprite(ChestRarity rarity, bool open) => Pick(open ? chestOpen : chestClosed, (int)rarity);
+        public Sprite CoinSprite => coinIcon;
 
         public Sprite IconFor(BoostType type)
         {
@@ -760,7 +667,7 @@ namespace RoyalAves.Meta
         }
 
         /// Sombra dos ícones: a sombra recortada do próprio desenho (deslocada para baixo) e uma mancha macia no "chão".
-        static void AddIconShadow(RectTransform icon, float groundWidth = 0.9f)
+        internal static void AddIconShadow(RectTransform icon, float groundWidth = 0.9f)
         {
             if (icon == null) return;
             var image = icon.GetComponent<Image>();
@@ -807,7 +714,7 @@ namespace RoyalAves.Meta
 
         static Sprite Pick(Sprite[] list, int index) => list != null && list.Length > 0 ? list[Mathf.Clamp(index, 0, list.Length - 1)] : null;
 
-        static string Minutes(int minutes) => minutes >= 60 && minutes % 60 == 0 ? minutes / 60 + "h" : minutes + "m";
+        internal static string Minutes(int minutes) => minutes >= 60 && minutes % 60 == 0 ? minutes / 60 + "h" : minutes + "m";
 
         // ------------------------------------------------------------------------------------------ util
 

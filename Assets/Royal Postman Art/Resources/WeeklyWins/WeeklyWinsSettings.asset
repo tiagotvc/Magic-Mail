@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: edb5c52f31c33c8438c513f3d669643a, type: 3}
+  m_Name: WeeklyWinsSettings
+  m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Meta.WeeklyWinsSettings
+  steps:
+  - rarity: 1
+    wins: 20
+    coinsMin: 100
+    coinsMax: 200
+    powerUps: 2
+    infiniteMinutes: 0
+    pool: 000000000400000006000000010000000500000008000000i
+  - rarity: 0
+    wins: 20
+    coinsMin: 200
+    coinsMax: 350
+    powerUps: 2
+    infiniteMinutes: 15
+    pool: 000000000400000006000000010000000500000008000000i
+  - rarity: 2
+    wins: 20
+    coinsMin: 400
+    coinsMax: 600
+    powerUps: 3
+    infiniteMinutes: 30
+    pool: 00000000040000000600000001000000050000000800000007000000i

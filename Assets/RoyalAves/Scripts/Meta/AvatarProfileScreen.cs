@@ -105,7 +105,7 @@ namespace RoyalAves.Meta
 
         internal void Close() => gameObject.SetActive(false);
 
-        internal void FitPage()
+        public void FitPage()
         {
             if (!gameObject.activeInHierarchy) return;
             var bounds = ((RectTransform)transform).rect;
@@ -115,6 +115,37 @@ namespace RoyalAves.Meta
             // a página é presa no topo: desce o quanto o notch cobre
             var at = ((RectTransform)layout).anchoredPosition;
             ((RectTransform)layout).anchoredPosition = new Vector2(at.x, -inset);
+            FitWindow(editor, editorTitle, true);
+            FitWindow(nameEditor, nameTitle, false);
+        }
+
+        // Altura da modal de jogar contando a faixa que passa do topo (PreGameModalView.aboveNormal).
+        const float RibbonAbove = 125f;
+
+        // "Editar perfil" e "Digite seu nome" com o mesmo tamanho na tela da modal de jogar (RoyalAves.UI.ModalFit).
+        // A página inteira é escalada, então o conteúdo acompanha a moldura. "centred" também põe no mesmo lugar; sem
+        // ele a janela mantém a altura dela (a do nome fica mais para cima por causa do teclado).
+        void FitWindow(GameObject page, TMP_Text title, bool centred)
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            if (page == null || title == null || canvas == null) return;
+            var window = (RectTransform)title.transform.parent;
+            var rt = (RectTransform)page.transform;
+            var screen = (RectTransform)canvas.rootCanvas.transform;
+            var area = RoyalAves.UI.ModalFit.SafeArea(screen);
+            if (area.width <= 0f || area.height <= 0f) return;
+            rt.localScale = Vector3.one;
+            rt.anchoredPosition = Vector2.zero;
+            var current = Mathf.Abs(window.lossyScale.x);
+            if (current < 0.00001f) return;
+            var scale = RoyalAves.UI.ModalFit.Scale(area, PreGameModalView.FrameWidth, PreGameModalView.PanelHeight + RibbonAbove);
+            var target = window.TransformPoint(window.rect.center);
+            if (centred)
+                target = screen.TransformPoint((Vector3)RoyalAves.UI.ModalFit.Centre(area) + Vector3.down * (RibbonAbove * 0.5f * scale));
+            var k = scale * Mathf.Abs(screen.lossyScale.x) / current;
+            rt.localScale = new Vector3(k, k, 1f);
+            var delta = target - window.TransformPoint(window.rect.center);
+            rt.position += new Vector3(delta.x, delta.y, 0f);
         }
 
         // Altura, em unidades desta tela, que fica atrás do notch ou da barra de status.

@@ -95,19 +95,11 @@ namespace RoyalAves.Meta
                 if (slot == null || slot.button == null) continue;
                 if (i >= backends.Length) { slot.button.gameObject.SetActive(false); continue; }
                 var backend = backends[i];
-                if (slot.icon != null)
-                {
-                    slot.icon.sprite = IconFor(backend.type);
-                    slot.icon.enabled = slot.icon.sprite != null;
-                    var size = backend.type == BoostType.Marmalade ? RocketIconSize : backend.type == BoostType.Packages ? BombIconSize : PotionIconSize;
-                    slot.icon.rectTransform.sizeDelta = new Vector2(size, size);
-                    var shadow = slot.icon.GetComponent<Shadow>();
-                    if (shadow == null) shadow = slot.icon.gameObject.AddComponent<Shadow>();
-                    shadow.effectDistance = IconShadowOffset; shadow.effectColor = IconShadowColor; shadow.useGraphicAlpha = true;
-                }
+                PreGameSlots.SetIcon(view, slot, backend.type);
                 // Com o modificador ilimitado o toque só liga e desliga (sem estoque, compra nem trava).
                 slot.button.onClick.AddListener(() =>
                 {
+                    if (!PowerUpUnlocks.IsUnlocked(backend.type, PlayerPrefs.GetInt("OpenLevel", 1))) return; // ainda não apresentado
                     if (InfiniteBoosters.RemainingFor(backend.type) <= System.TimeSpan.Zero) { backend.ActivateBoost(); return; }
                     InfiniteBoosters.Toggle(backend.type);
                     if (SoundBase.Instance != null) SoundBase.Instance.PlayOneShot(SoundBase.Instance.click);
@@ -146,14 +138,6 @@ namespace RoyalAves.Meta
                 if (backend.isActiveAndEnabled) { backend.enabled = false; backend.enabled = true; }
             }
             return picked.Where(b => b != null).ToArray();
-        }
-
-        Sprite IconFor(BoostType type)
-        {
-            if (type == BoostType.Packages) return view.bombIcon;
-            if (type == BoostType.Marmalade) return FireworkRocket.HasArt ? FireworkRocket.RestSprite : null;
-            if (type == BoostType.MulticolorCandy) return CosmicOrb.Active ? CosmicOrb.Icon : ColorPotion.HasArt ? ColorPotion.RestSprite : null;
-            return null;
         }
 
         void OnEnable() { if (view != null) StartCoroutine(RefreshAfterLoad()); }
@@ -201,28 +185,11 @@ namespace RoyalAves.Meta
             {
                 var backend = backends[i]; var slot = view.slots[i];
                 if (backend == null || slot == null) continue;
-                var left = InfiniteBoosters.RemainingFor(backend.type);
-                var infinite = left > System.TimeSpan.Zero;
                 var lockMark = backend.transform.Find("Lock");
-                // o ilimitado entra na fase mesmo que o modificador ainda esteja travado, então aparece liberado
-                var locked = !infinite && lockMark != null && lockMark.gameObject.activeSelf;
-                var selected = infinite ? InfiniteBoosters.IsChosen(backend.type) : !locked && backend.check != null && backend.check.activeSelf;
-                var amount = PlayerPrefs.GetInt(backend.type.ToString());
-
-                if (slot.center != null) slot.center.sprite = selected ? view.centerSelected : view.centerIdle;
-                if (slot.icon != null) slot.icon.color = locked ? new Color(0.45f, 0.45f, 0.45f, 0.75f) : Color.white;
-                if (slot.check != null) slot.check.SetActive(!infinite && selected); // no ilimitado só o miolo verde: o ✓ cairia sobre a faixa
-                if (slot.count != null) slot.count.SetActive(!infinite && !locked && !selected && amount > 0);
-                if (slot.plus != null) slot.plus.SetActive(!infinite && !locked && !selected && amount <= 0);
-                if (slot.countText != null) slot.countText.text = amount.ToString();
-                if (slot.infinite != null) slot.infinite.SetActive(infinite);
-                if (infinite && slot.timerText != null) slot.timerText.text = "<size=150%><color=#6BEA1E><b>∞</b></color></size>\n" + Clock(left);
+                PreGameSlots.Paint(view, slot, backend.type, number, lockMark != null && lockMark.gameObject.activeSelf,
+                    backend.check != null && backend.check.activeSelf, pt);
             }
         }
-
-        static string Clock(System.TimeSpan left) => left.TotalHours >= 1
-            ? $"{(int)left.TotalHours}:{left.Minutes:00}:{left.Seconds:00}"
-            : $"{left.Minutes:00}:{left.Seconds:00}";
 
         // Objetivos de bloqueador (caixote, grama...) só ganham a quantidade quando o tabuleiro é montado: antes disso
         // ela vem zerada, então aqui se contam as casas da fase que têm aquele bloco.

@@ -75,7 +75,7 @@ namespace RoyalAves.Meta
 
         [Header("Aura de fogo místico azul atrás da figura (a mesma do Machado Rompedor)")]
         [Tooltip("Ligado: troca o brilho dourado atrás da figura pelo fogo azul e deixa o contorno azul.")]
-        [SerializeField] bool mysticFire = true;
+        [SerializeField] bool mysticFire = false;      // desligado: volta o brilho dourado (UIMagicGlow) atrás da figura
         [Tooltip("Tamanho do fogo em múltiplos do ícone.")]
         [SerializeField] float fireSize = 1.7f;
         [SerializeField] float firePower = 1.15f;

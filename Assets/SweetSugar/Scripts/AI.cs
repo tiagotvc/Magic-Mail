@@ -647,6 +647,8 @@ namespace SweetSugar.Scripts
         private bool CheckMatrix(Square square, int[] array, int COLOR, int findIndex)
         {
             if(square==null) return false;
+            // Correio Mágico: sem a hélice apresentada, formar um quadrado não é jogada (o findIndex 0 é a limpeza do tabuleiro inicial)
+            if (findIndex != 0 && !RoyalAves.Meta.PowerUpUnlocks.IsUnlocked(ItemsTypes.MARMALADE)) return false;
             
             vDirection = GetDirection(4) - GetDirection(findIndex);
             for (int i = 0; i < array.Length; i++)

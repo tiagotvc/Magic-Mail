@@ -1,0 +1,223 @@
+﻿using SweetSugar.Scripts;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace RoyalAves.Meta
+{
+    [DisallowMultipleComponent]
+    public sealed class AvatarProfileScreen : MonoBehaviour
+    {
+        [SerializeField] AvatarProfileArt art;
+        [SerializeField] RectTransform layout;
+        [SerializeField] GameObject profile, editor, nameEditor;
+        [SerializeField] Image profileFrame, profilePortrait, previewFrame, previewPortrait;
+        [SerializeField] TMP_Text playerName, guildName, levelTitle, levelNumber, statisticsTitle;
+        [SerializeField] TMP_Text firstTryTitle, totalTitle, weeklyTitle, totalWins;
+        [SerializeField] TMP_Text editorTitle, nameTitle, namePrompt, namePreview, nameTabPreview;
+        [SerializeField] TMP_Text editorSaveLabel, nameSaveLabel;
+        [SerializeField] TMP_Text[] tabLabels;
+        [SerializeField] Button[] tabs, avatarOptions, frameOptions;
+        [SerializeField] GameObject[] tabPages, avatarChecks, frameChecks;
+        [SerializeField] Button profileClose, profileEdit, editorClose, previewEdit, nameTabEdit, editorSave, nameClose, nameSave;
+        [SerializeField] TMP_InputField nameInput;
+
+        Image hudFrame, hudPortrait;
+        string draftName;
+        int draftAvatar, draftFrame;
+
+        internal void Bind(Image hud)
+        {
+            hudFrame = hud;
+            var portrait = new GameObject("Profile portrait", typeof(RectTransform), typeof(Image)) { layer = hud.gameObject.layer };
+            var rect = (RectTransform)portrait.transform;
+            rect.SetParent(hud.transform, false);
+            rect.anchorMin = Vector2.one * .1f;
+            rect.anchorMax = Vector2.one * .9f;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            hudPortrait = portrait.GetComponent<Image>();
+            hudPortrait.preserveAspect = true;
+            hudPortrait.raycastTarget = false;
+
+            hud.raycastTarget = true;
+            var button = hud.GetComponent<Button>();
+            if (button == null) button = hud.gameObject.AddComponent<Button>();
+            button.targetGraphic = hud;
+            button.transition = Selectable.Transition.None;
+            Wire(button, Open);
+            if (hud.GetComponent<ButtonPopPress>() == null) hud.gameObject.AddComponent<ButtonPopPress>();
+
+            Wire(profileClose, Close);
+            Wire(profileEdit, BeginEdit);
+            Wire(editorClose, ShowProfile);
+            Wire(previewEdit, ShowNameEditor);
+            Wire(nameTabEdit, ShowNameEditor);
+            Wire(editorSave, SaveProfile);
+            Wire(nameClose, () => ShowEditor(1));
+            Wire(nameSave, SaveName);
+            nameInput.onValueChanged.AddListener(UpdateNameSave);
+
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                var index = i;
+                Wire(tabs[i], () => ShowEditor(index));
+            }
+            for (var i = 0; i < avatarOptions.Length; i++)
+            {
+                var index = i;
+                Wire(avatarOptions[i], () => { draftAvatar = index; RefreshPreview(); });
+            }
+            for (var i = 0; i < frameOptions.Length; i++)
+            {
+                var index = i;
+                Wire(frameOptions[i], () => { draftFrame = index; RefreshPreview(); });
+            }
+
+            Close();
+            RefreshHud();
+        }
+
+        void Open()
+        {
+            transform.SetAsLastSibling();
+            gameObject.SetActive(true);
+            FitPage();
+            ShowProfile();
+        }
+
+        internal void RefreshHud()
+        {
+            if (hudFrame == null) return;
+            hudFrame.sprite = Frame(MetaProgress.AvatarFrame);
+            hudPortrait.sprite = Portrait(MetaProgress.Avatar);
+        }
+
+        internal void Close() => gameObject.SetActive(false);
+
+        internal void FitPage()
+        {
+            if (!gameObject.activeInHierarchy) return;
+            var bounds = ((RectTransform)transform).rect;
+            var inset = NotchInset();
+            var scale = Mathf.Min(bounds.width / 1080f, (bounds.height - inset) / 1980f);
+            if (scale > 0f) layout.localScale = Vector3.one * scale;
+            // a página é presa no topo: desce o quanto o notch cobre
+            var at = ((RectTransform)layout).anchoredPosition;
+            ((RectTransform)layout).anchoredPosition = new Vector2(at.x, -inset);
+        }
+
+        // Altura, em unidades desta tela, que fica atrás do notch ou da barra de status.
+        float NotchInset()
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            var area = Screen.safeArea;
+            if (canvas == null || Screen.height - area.yMax < 1f) return 0f;
+            var root = canvas.rootCanvas;
+            var camera = root.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.worldCamera;
+            var rt = (RectTransform)transform;
+            Vector2 safe;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, new Vector2(area.center.x, area.yMax), camera, out safe)) return 0f;
+            return Mathf.Max(0f, rt.rect.yMax - safe.y);
+        }
+
+        void ShowProfile()
+        {
+            ShowPage(profile);
+            RefreshHud();
+            playerName.text = MetaProgress.ProfileName;
+            guildName.text = RoyalAves.Guilds.GuildService.Current?.name ?? MetaProgress.CurrentTeam?.name ?? L("Sem guilda", "No guild");
+            levelTitle.text = L("Nível", "Level");
+            levelNumber.text = HomeScreen.CurrentLevel().ToString();
+            statisticsTitle.text = L("Estatísticas Gerais", "General Statistics");
+            firstTryTitle.text = L("Vitória de Primeira", "First-try wins");
+            totalTitle.text = L("Vitórias Totais de Níveis", "Total levels won");
+            weeklyTitle.text = L("Maior Vitória Semanal", "Best weekly wins");
+            totalWins.text = MetaProgress.LevelsWon.ToString();
+            profileFrame.sprite = Frame(MetaProgress.AvatarFrame);
+            profilePortrait.sprite = Portrait(MetaProgress.Avatar);
+        }
+
+        void BeginEdit()
+        {
+            draftName = MetaProgress.ProfileName;
+            draftAvatar = MetaProgress.Avatar;
+            draftFrame = MetaProgress.AvatarFrame;
+            ShowEditor(0);
+        }
+
+        void ShowEditor(int tab)
+        {
+            ShowPage(editor);
+            editorTitle.text = L("Editar perfil", "Edit profile");
+            editorSaveLabel.text = L("Salvar", "Save");
+            tabLabels[1].text = L("Nome", "Name");
+            tabLabels[2].text = L("Moldura", "Frame");
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                tabs[i].image.sprite = i == tab ? art.activeTabs[i] : art.tabs[i];
+                tabPages[i].SetActive(i == tab);
+            }
+            RefreshPreview();
+        }
+
+        void RefreshPreview()
+        {
+            namePreview.text = nameTabPreview.text = draftName;
+            previewFrame.sprite = Frame(draftFrame);
+            previewPortrait.sprite = Portrait(draftAvatar);
+            for (var i = 0; i < avatarOptions.Length; i++)
+            {
+                var selected = i == draftAvatar;
+                avatarOptions[i].image.sprite = selected ? art.selectedFrame : art.optionFrame;
+                avatarChecks[i].SetActive(selected);
+            }
+            for (var i = 0; i < frameChecks.Length; i++) frameChecks[i].SetActive(i == draftFrame);
+        }
+
+        void ShowNameEditor()
+        {
+            ShowPage(nameEditor);
+            nameTitle.text = L("Alterar nome de usuário", "Change player name");
+            namePrompt.text = L("Digite o novo nome", "Enter your new name");
+            nameSaveLabel.text = L("Salvar", "Save");
+            nameInput.SetTextWithoutNotify(draftName);
+            UpdateNameSave(draftName);
+        }
+
+        void UpdateNameSave(string value) => nameSave.interactable = !string.IsNullOrWhiteSpace(value);
+
+        void SaveName()
+        {
+            var name = nameInput.text.Trim();
+            if (name.Length == 0) return;
+            draftName = name;
+            ShowEditor(1);
+        }
+
+        void SaveProfile()
+        {
+            MetaProgress.SetProfile(draftName, draftAvatar, draftFrame);
+            ShowProfile();
+        }
+
+        void ShowPage(GameObject page)
+        {
+            profile.SetActive(page == profile);
+            editor.SetActive(page == editor);
+            nameEditor.SetActive(page == nameEditor);
+        }
+
+        Sprite Portrait(int index) => art.portraits[index >= 0 && index < art.portraits.Length ? index : 0];
+        Sprite Frame(int index) => art.frames[index >= 0 && index < art.frames.Length ? index : 0];
+        static string L(string pt, string en) => LocalizedImage.Current == GameLanguage.Portuguese ? pt : en;
+
+        static void Wire(Button button, UnityEngine.Events.UnityAction action)
+        {
+            button.onClick.AddListener(() =>
+            {
+                if (SoundBase.Instance != null) SoundBase.Instance.PlayOneShot(SoundBase.Instance.click);
+                action();
+            });
+        }
+    }
+}

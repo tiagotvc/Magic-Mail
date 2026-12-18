@@ -72,8 +72,8 @@ namespace SweetSugar.Scripts.Items
         float appearanceTime;
         Vector3 appearanceScale;
         const float AppearanceDuration = .28f;
-        // Correio Mágico: uso novo do orbe (giro 3D, branco, quicadas, lasers um a um e estouro junto). Ver LightBallLaser.
-        RoyalAves.Effects.LightBallLaser laser;
+        // Correio Mágico: uso novo do orbe (giro 3D, branco, quicadas, lasers um a um e estouro junto). Ver LightBallLaserV2.
+        RoyalAves.Effects.LightBallLaserV2 laser;
         bool laserAnimSaved, laserUsed;
 
         public void PlayAppearance()
@@ -211,15 +211,25 @@ namespace SweetSugar.Scripts.Items
             bool cinematic = doubleBomb && partner is ItemMulticolor && PowerUpVfx.IsAvailable;
             doubleCombo = cinematic;
             if (cinematic) ((ItemMulticolor)partner).doubleCombo = true;
-            if (!doubleBomb && RoyalAves.Effects.LightBallLaser.Wants(iconRenderer)) BeginLaser();
+            if (!doubleBomb && RoyalAves.Effects.LightBallLaserV2.Wants(iconRenderer)) BeginLaser();
             else BeginSpin(cinematic?1f:doubleBomb?DoubleCombinationScale:1f);
             if(pairedMulticolor is ItemMulticolor paired)paired.BeginSpin(cinematic?1f:DoubleCombinationScale);
             Trace("Begin");
             var convertTo = partner != null && !doubleBomb ? partner.currentType : ItemsTypes.NONE;
             var castClip=CastSound!=null?CastSound:RoyalAves.Audio.GameSounds.TalismanCast;
-            if (laser != null && RoyalAves.Effects.LightBallLaser.ChargeClip != null) castClip = RoyalAves.Effects.LightBallLaser.ChargeClip;      // laser novo: carga subindo de tom
+            if (laser != null && RoyalAves.Effects.LightBallLaserV2.ChargeClip != null) castClip = RoyalAves.Effects.LightBallLaserV2.ChargeClip;      // laser novo: carga subindo de tom
             SoundBase.Instance?.PlayOneShot(castClip!=null?castClip:SoundBase.Instance.colorBombExpl);
             StartCoroutine(RunSelection(items, partner, convertTo, doubleBomb, barriers));
+        }
+
+        // Correio Mágico: no estouro do laser todas as peças quebram no mesmo instante. Um som de quebra basta: somados
+        // (um por peça) eles distorciam.
+        bool breakSounded;
+        public bool TakeBreakSound()
+        {
+            if (!laserUsed) return true;
+            if (breakSounded) return false;
+            return breakSounded = true;
         }
 
         void Claim(Item item)
@@ -296,7 +306,7 @@ namespace SweetSugar.Scripts.Items
                 }
                 Phase = SequencePhase.Detonating;
                 Trace("RaysOff");
-                if (laserUsed && RoyalAves.Effects.LightBallLaser.BurstClip != null) SoundBase.Instance?.PlayOneShot(RoyalAves.Effects.LightBallLaser.BurstClip);      // estouro de todas juntas
+                if (laserUsed && RoyalAves.Effects.LightBallLaserV2.BurstClip != null) SoundBase.Instance?.PlayOneShot(RoyalAves.Effects.LightBallLaserV2.BurstClip);      // estouro de todas juntas
                 ExplodeSourceVisual();
                 if (pairedMulticolor is ItemMulticolor paired) paired.ExplodeSourceVisual();
                 if (doubleBomb && LevelManager.THIS.AdditionalSettings.DoubleMulticolorDestroySquaresAndSpreadJelly)
@@ -361,14 +371,15 @@ namespace SweetSugar.Scripts.Items
             PowerUpArrivalMotion.Stop(this);
             if (anim != null && !laserAnimSaved) { spinAnimatorWasEnabled = anim.enabled; anim.enabled = false; laserAnimSaved = true; }
             laserUsed = true;
-            laser = RoyalAves.Effects.LightBallLaser.Begin(iconRenderer, field.squareWidth);
+            breakSounded = false;
+            laser = RoyalAves.Effects.LightBallLaserV2.Begin(iconRenderer, field.squareWidth);
         }
 
         IEnumerator RunLaser(List<Item> items, Item partner, ItemsTypes convertTo)
         {
-            yield return new WaitForSeconds(RoyalAves.Effects.LightBallLaser.Windup);
-            var step = RoyalAves.Effects.LightBallLaser.StepFor(items.Count);
-            var reach = Mathf.Min(step, RoyalAves.Effects.LightBallLaser.Reach);
+            yield return new WaitForSeconds(RoyalAves.Effects.LightBallLaserV2.Windup);
+            var step = RoyalAves.Effects.LightBallLaserV2.StepFor(items.Count);
+            var reach = Mathf.Min(step, RoyalAves.Effects.LightBallLaserV2.Reach);
             int shot = 0;
             foreach (var original in items)
             {
@@ -386,13 +397,13 @@ namespace SweetSugar.Scripts.Items
                     else item = created;
                 }
                 if (laser != null) laser.Fire(item.transform);
-                var zap = RoyalAves.Effects.LightBallLaser.LaserClip(shot++);
+                var zap = RoyalAves.Effects.LightBallLaserV2.LaserClip(shot++);
                 if (zap != null) SoundBase.Instance?.PlayOneShot(zap);
                 yield return new WaitForSeconds(reach);
                 MarkTarget(item);
                 if (step > reach) yield return new WaitForSeconds(step - reach);
             }
-            yield return new WaitForSeconds(RoyalAves.Effects.LightBallLaser.Hold);
+            yield return new WaitForSeconds(RoyalAves.Effects.LightBallLaserV2.Hold);
         }
 
         // Dois light balls: os globos giram um em volta do outro até colapsar no centro (posições dadas pelo roteiro do VFX),
@@ -565,7 +576,7 @@ namespace SweetSugar.Scripts.Items
 
         void MarkTarget(Item item)
         {
-            // laser novo: a peça acende pelo próprio LightBallLaser, sem o contorno amarelo
+            // laser novo: a peça acende pelo próprio LightBallLaserV2, sem o contorno amarelo
             var highlight=laser!=null?new SelectionHighlight():MakeHighlight(item);activeHighlights.Add(highlight);
             // com o laser novo a peça escolhida fica só acesa, sem as faíscas em volta
             markedTargets.Add(new MarkedTarget{Item=item,Highlight=highlight,Charge=laser!=null?null:ElectricChargeParticles.Charge(item.transform,field.squareWidth)});

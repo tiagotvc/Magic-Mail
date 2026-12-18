@@ -1,0 +1,12 @@
+diff --git a/Assets/RoyalAves/Editor/PowerUpVfxPreviewWindow.cs b/Assets/RoyalAves/Editor/PowerUpVfxPreviewWindow.cs
+index 5af25b3c..cdf9bab5 100644
+--- a/Assets/RoyalAves/Editor/PowerUpVfxPreviewWindow.cs
++++ b/Assets/RoyalAves/Editor/PowerUpVfxPreviewWindow.cs
+@@ -78,6 +78,7 @@ void OnEnable()
+ 
+         void OnDisable()
+         {
++            LightBallLaser.StopStraySounds();
+             EditorApplication.update -= OnUpdate;
+             Teardown();
+             StopPreviewSounds();

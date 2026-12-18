@@ -172,7 +172,7 @@ namespace SweetSugar.Scripts.System.Combiner
                 {
                     ItemTemplate[] foundBonusCombine;
                     comb.nextType = SetNextItemType(comb, out foundBonusCombine);
-                    if (comb.nextType != ItemsTypes.NONE && foundBonusCombine != null)
+                    if (foundBonusCombine != null) // Correio Mágico: com NONE é o formato de uma peça ainda não apresentada (some inteiro)
                     {
                         comb.items = foundBonusCombine.Where(i => i.item).Select(i => i.itemRef).ToList();
                         combines.Add(comb);
@@ -270,7 +270,20 @@ namespace SweetSugar.Scripts.System.Combiner
         {
             foundBonusCombine = null;
             var itemTemplates = bonusItemCombiner.ConvertCombine(combine);
-            return bonusItemCombiner.GetBonusCombine(bonusItemCombiner.SimplifyArray(itemTemplates).matrix.ToArray(), out foundBonusCombine, prioritiseItem);
+            var shape = bonusItemCombiner.SimplifyArray(itemTemplates).matrix.ToArray();
+            var type = bonusItemCombiner.GetBonusCombine(shape, out foundBonusCombine, prioritiseItem);
+            if (type == ItemsTypes.NONE || RoyalAves.Meta.PowerUpUnlocks.IsUnlocked(type)) return type;
+
+            // Correio Mágico: a peça especial deste formato ainda não foi apresentada. Nasce a melhor das já apresentadas
+            // (5 em linha antes do globo vira foguete) ou nenhuma, e o formato inteiro some como combinação comum.
+            var whole = foundBonusCombine;
+            ItemTemplate[] smaller;
+            var allowed = bonusItemCombiner.GetBonusCombine(shape, out smaller, prioritiseItem, true);
+            if (allowed != ItemsTypes.NONE && smaller != null)
+                foundBonusCombine = whole == null ? smaller : whole.Concat(smaller).GroupBy(i => i.position).Select(i => i.First()).ToArray();
+            else if (type == ItemsTypes.MARMALADE)
+                foundBonusCombine = null; // o quadrado de 4 só combina por causa da hélice: sem ela vale a regra das 3 em linha
+            return allowed;
         }
 
         public void CheckMatches(Item item, ref Combine combine, bool vChecking = false)

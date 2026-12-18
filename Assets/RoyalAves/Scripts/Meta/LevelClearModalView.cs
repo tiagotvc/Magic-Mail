@@ -30,6 +30,13 @@ namespace RoyalAves.Meta
         public RectTransform coinsItem;
         public TMP_Text coinsAmount;
 
+        [Header("Caixa da semana (20 vitórias)")]
+        [Tooltip("Preenchimento da barra: imagem em 9 fatias, presa à esquerda. A largura muda e as pontas ficam sempre redondas.")] public RectTransform weekFill;
+        [Tooltip("O 3/20 no meio da barra.")] public TMP_Text weekCount;
+        public TMP_Text weekLabel;
+        [Tooltip("O baú na ponta da barra.")] public Image weekChest;
+        [Tooltip("Largura do preenchimento com a barra cheia.")] public float weekFillWidth = 663f;
+
         [Header("Botões")]
         [Tooltip("Assistir anúncio para dobrar as moedas.")] public Button doubleButton;
         public TMP_Text doubleLabel;

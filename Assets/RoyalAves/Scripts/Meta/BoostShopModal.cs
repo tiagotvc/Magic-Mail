@@ -133,8 +133,18 @@ namespace RoyalAves.Meta
             if (type == BoostType.MulticolorCandy && CosmicOrb.Active) return CosmicOrb.Icon;
             if (type == BoostType.MulticolorCandy && ColorPotion.HasArt) return ColorPotion.RestSprite;
             if (type == BoostType.Stripes && LineV2Entry.TryGetArt(out var frames, out _) && frames != null && frames.Length > 0) return frames[0];
+            // Power-ups da barra: a mesma figura da tela "Novo power-up" (o catálogo e o produto antigos ainda têm arco e canhão).
+            var intro = IntroOf(type);
+            if (intro != null && intro.icon != null) return intro.icon;
             if (entry != null && entry.icon != null) return entry.icon;
             return product.icon;
+        }
+
+        // Apresentação do power-up da barra (Resources/BoosterIntros/BoosterIntroCatalog); null = não é da barra.
+        static BoosterIntroCatalog.Entry IntroOf(BoostType type)
+        {
+            var catalog = BoosterIntroCatalog.Instance;
+            return catalog == null ? null : catalog.entries.Find(e => e != null && e.type == type);
         }
 
         // Nome e descrição: o catálogo (Resources/BoostShop/BoostShopCatalog) prevalece quando estiver preenchido.
@@ -142,16 +152,19 @@ namespace RoyalAves.Meta
         {
             var fromCatalog = entry == null ? null : pt ? entry.displayNamePt : entry.displayNameEn;
             if (!string.IsNullOrEmpty(fromCatalog)) return fromCatalog;
+            var intro = IntroOf(type);
+            var title = intro == null ? null : pt ? intro.titlePt : intro.titleEn;
+            if (!string.IsNullOrEmpty(title)) return title;
             switch (type)
             {
                 case BoostType.Marmalade: return pt ? "Foguete" : "Firework";
                 case BoostType.Packages: return pt ? "Dinamite" : "Dynamite";
                 case BoostType.MulticolorCandy: return pt ? "Poção Multicor" : "Multicolor Potion";
                 case BoostType.Stripes: return pt ? "Limpa-linha" : "Line Cleaner";
-                case BoostType.Arrow: return pt ? "Arco Expresso" : "Express Bow";
+                case BoostType.Arrow: return pt ? "Machado Rompedor" : "Breaker Axe";
                 case BoostType.Hammer: return pt ? "Martelo" : "Hammer";
                 case BoostType.Cap: return pt ? "Ferradura Magnética" : "Magnetic Horseshoe";
-                case BoostType.Cannon: return pt ? "Canhão" : "Cannon";
+                case BoostType.Cannon: return pt ? "Cajado de Laser" : "Laser Staff";
                 case BoostType.ExtraTime: return pt ? "Tempo Extra" : "Extra Time";
                 default: return product.GetName();
             }
@@ -161,6 +174,9 @@ namespace RoyalAves.Meta
         {
             var fromCatalog = entry == null ? null : pt ? entry.descriptionPt : entry.descriptionEn;
             if (!string.IsNullOrEmpty(fromCatalog)) return fromCatalog;
+            var intro = IntroOf(type);
+            var text = intro == null ? null : pt ? intro.instructionPt : intro.instructionEn;
+            if (!string.IsNullOrEmpty(text)) return text.Replace("<hl>", "").Replace("</hl>", "");
             switch (type)
             {
                 case BoostType.Marmalade: return pt ? "Comece o nível com um foguete" : "Start the level with a firework";

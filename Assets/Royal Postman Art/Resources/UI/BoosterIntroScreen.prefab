@@ -361,6 +361,7 @@ MonoBehaviour:
   raySprite: {fileID: 21300000, guid: 63be59d3f3f754fbfb0fa19335155db1, type: 3}
   sparkleStar: {fileID: 21300000, guid: dc0af956b64bf83550b09f052c67e083, type: 3}
   sparkleDot: {fileID: 21300000, guid: 6dbf943177c9f40792f3e815628fe5a6, type: 3}
+  ringSprite: {fileID: 0}
   additive: {fileID: 2100000, guid: dcadfd0f700b8ee8ba30ce997c64834d, type: 2}
   glowColor: {r: 1, g: 0.74, b: 0.2, a: 1}
   rayColor: {r: 1, g: 0.88, b: 0.45, a: 1}
@@ -397,6 +398,12 @@ MonoBehaviour:
   dotAlpha: 0.8
   dotLife: 2
   dotRise: 0.35
+  ringCount: 0
+  ringAlpha: 0.6
+  ringPeriod: 2.4
+  ringSize: {x: 0.45, y: 1}
+  staticRingAlpha: 0
+  staticRingSize: 0.62
   speed: 1
   autoPlay: 1
   intensity: 1
@@ -492,6 +499,7 @@ MonoBehaviour:
   raySprite: {fileID: 21300000, guid: 63be59d3f3f754fbfb0fa19335155db1, type: 3}
   sparkleStar: {fileID: 21300000, guid: dc0af956b64bf83550b09f052c67e083, type: 3}
   sparkleDot: {fileID: 21300000, guid: 6dbf943177c9f40792f3e815628fe5a6, type: 3}
+  ringSprite: {fileID: 0}
   additive: {fileID: 2100000, guid: dcadfd0f700b8ee8ba30ce997c64834d, type: 2}
   glowColor: {r: 1, g: 0.74, b: 0.2, a: 1}
   rayColor: {r: 1, g: 0.88, b: 0.45, a: 1}
@@ -528,6 +536,12 @@ MonoBehaviour:
   dotAlpha: 0.8
   dotLife: 2
   dotRise: 0.35
+  ringCount: 0
+  ringAlpha: 0.6
+  ringPeriod: 2.4
+  ringSize: {x: 0.45, y: 1}
+  staticRingAlpha: 0
+  staticRingSize: 0.62
   speed: 1
   autoPlay: 1
   intensity: 1
@@ -600,7 +614,7 @@ MonoBehaviour:
   m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 866b4301ef1c73d4dbc8e392640e02c2, type: 2}
-  m_sharedMaterial: {fileID: 0}
+  m_sharedMaterial: {fileID: 4714089054803956116, guid: 866b4301ef1c73d4dbc8e392640e02c2, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -982,6 +996,16 @@ MonoBehaviour:
   buttonPopSeconds: 0.35
   buttonPopScale: 1.07
   buttonGlowScale: 1.8
+  iconRim: 1
+  iconRimColor: {r: 1, g: 0.66, b: 0.18, a: 1}
+  iconRimRadius: {x: 0.018, y: 0.04}
+  iconRimAlpha: 1
+  mysticFire: 0
+  fireSize: 1.7
+  firePower: 1.15
+  fireRise: 0.08
+  fireAlpha: 1
+  fireRimColor: {r: 0.45, g: 0.78, b: 1, a: 1}
   useOutline: 0
   outlineColor: {r: 1, g: 0.86, b: 0.22, a: 1}
   outlinePad: 0.04

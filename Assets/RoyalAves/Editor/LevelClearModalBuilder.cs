@@ -111,7 +111,7 @@ namespace RoyalAves.EditorTools
             view.scoreLabel = Label("ScoreLabel", panel, "Pontuação", 64, 700, 90); At(view.scoreLabel.rectTransform, 447, 150);
             view.score = Label("Score", panel, "9500", 150, 760, 190); At(view.score.rectTransform, 447, 292);
             Shrink(view.score, 150, 70);
-            view.rewardsLabel = Label("RewardsLabel", panel, failed ? "Não foi dessa vez" : "Coletas e recompensas", 62, 780, 90); At(view.rewardsLabel.rectTransform, 447, 486);
+            view.rewardsLabel = Label("RewardsLabel", panel, failed ? "Não foi dessa vez" : "Recompensas", 62, 780, 90); At(view.rewardsLabel.rectTransform, 447, 486);
             Shrink(view.rewardsLabel, 62, 38);
 
             // O quadro já vem pintado na arte da janela (73..817 x 555..948).
@@ -153,6 +153,112 @@ namespace RoyalAves.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
+            if (!failed) ApplyWeeklyLayout();
+        }
+
+        // ---- janela com a barra da semana: pontuação em cima, barra de 20 vitórias com o baú e o quadro das recompensas
+        const string Padrao = Modal + "Padrao/";
+        const string FillArt = Padrao + "FimDeFase/barra_semana_fill.png";
+
+        [MenuItem("Royal Magic/Modal de vitória/Aplicar layout com a barra da semana")]
+        public static void ApplyWeeklyLayout()
+        {
+            LoadTextStyle();
+            ImportFill();
+            SmoothChests();
+            var root = PrefabUtility.LoadPrefabContents(ClearPrefab);
+            try
+            {
+                var view = root.GetComponent<LevelClearModalView>();
+                var panel = view.panel;
+                foreach (var made in new[] { "Miolo", "RewardsFrame", "WeekBar", "WeekLabel", "WeekChest" })
+                {
+                    var before = panel.Find(made);
+                    if (before != null) Object.DestroyImmediate(before.gameObject);
+                }
+                panel.GetComponent<Image>().sprite = LoadArt(Padrao + "Grande/borda_grande.png");
+                var miolo = Picture("Miolo", panel, Padrao + "Grande/miolo_creme.png", 844, 1215); At(miolo, 446, 626.5f);
+                miolo.SetAsFirstSibling();
+
+                // conteúdo um pouco mais para cima e botões mais para baixo: folga maior entre o quadro das recompensas e os botões
+                At(view.scoreLabel.rectTransform, 447, 128);
+                At(view.score.rectTransform, 447, 258); view.score.rectTransform.sizeDelta = new Vector2(760, 150);
+                Shrink(view.score, 110, 60);
+
+                var bar = Picture("WeekBar", panel, Padrao + "FimDeFase/barra_semana.png", 693, 73); At(bar, 443, 418);
+                var fill = New("Fill", bar);
+                fill.anchorMin = fill.anchorMax = fill.pivot = new Vector2(0f, 0.5f);
+                fill.anchoredPosition = new Vector2((693f - 663f) * 0.5f, 0f); fill.sizeDelta = new Vector2(663, 48);
+                var fillImage = fill.gameObject.AddComponent<Image>();
+                fillImage.sprite = LoadArt(FillArt); fillImage.type = Image.Type.Sliced; fillImage.raycastTarget = false;
+                view.weekFill = fill; view.weekFillWidth = 663f;
+                view.weekCount = Label("Count", bar, "1/20", 46, 260, 64); Center(view.weekCount.rectTransform, 0, 2);
+                var chest = Picture("WeekChest", panel, "Assets/Royal Postman Art/Screens/DailyReward/chest_silver_closed.png", 136, 126); At(chest, 762, 402);
+                view.weekChest = chest.GetComponent<Image>();
+                view.weekLabel = Label("WeekLabel", panel, "Vença 20 níveis na semana e ganhe uma caixa.", 30, 620, 46); At(view.weekLabel.rectTransform, 415, 480);
+                view.weekLabel.fontSharedMaterial = PlainMaterial(view.weekLabel.fontSharedMaterial);      // sem contorno, como no mock
+                view.weekLabel.color = new Color32(196, 98, 72, 255);
+                Shrink(view.weekLabel, 30, 20);
+
+                At(view.rewardsLabel.rectTransform, 447, 580);
+                Shrink(view.rewardsLabel, 60, 38);
+                var frame = Picture("RewardsFrame", panel, Padrao + "FimDeFase/recompensas_creme.png", 753, 295); At(frame, 445, 770);
+                frame.SetSiblingIndex(view.starsItem.GetSiblingIndex());
+                Row(view.starsItem, 710, 108);
+                Row(view.coinsItem, 830, 100);
+
+                At((RectTransform)view.doubleButton.transform, 263, 1086);
+                At((RectTransform)view.continueButton.transform, 631, 1086);
+                PrefabUtility.SaveAsPrefabAsset(root, ClearPrefab);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+            AssetDatabase.SaveAssets();
+        }
+
+        static void Row(RectTransform item, float y, float icon)
+        {
+            At(item, 290, y); item.sizeDelta = new Vector2(360, 116);
+            ((RectTransform)item.Find("Icon")).sizeDelta = new Vector2(icon, icon);
+        }
+
+        // Texto liso: sem contorno nem sombra.
+        static Material PlainMaterial(Material source)
+        {
+            const string path = "Assets/RoyalAves/Fonts/LilitaOne Liso.mat";
+            var made = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (made != null) return made;
+            made = new Material(source) { name = "LilitaOne Liso" };
+            made.SetFloat("_OutlineWidth", 0f);
+            made.SetColor("_UnderlayColor", Color.clear);
+            made.DisableKeyword("UNDERLAY_ON");
+            made.DisableKeyword("OUTLINE_ON");
+            AssetDatabase.CreateAsset(made, path);
+            return made;
+        }
+
+        // Os baús aparecem pequenos na barra: sem mipmap saíam serrilhados.
+        static void SmoothChests()
+        {
+            foreach (var rarity in new[] { "bronze", "silver", "gold" })
+                foreach (var state in new[] { "closed", "open" })
+                {
+                    if (!(AssetImporter.GetAtPath($"Assets/Royal Postman Art/Screens/DailyReward/chest_{rarity}_{state}.png") is TextureImporter importer) || importer.mipmapEnabled) continue;
+                    importer.mipmapEnabled = true;
+                    importer.filterMode = FilterMode.Trilinear;
+                    importer.SaveAndReimport();
+                }
+        }
+
+        // Pontas redondas de 24 px preservadas em qualquer largura (9 fatias).
+        static void ImportFill()
+        {
+            LoadArt(FillArt);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(FillArt);
+            var border = new Vector4(24, 0, 24, 0);
+            if (importer.spriteBorder == border && importer.spriteImportMode == SpriteImportMode.Single) return;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spriteBorder = border;
+            importer.SaveAndReimport();
         }
 
         /// Linha de recompensa no quadro: ícone à esquerda e a quantidade ao lado, como no mock.

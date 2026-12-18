@@ -76,5 +76,9 @@ namespace RoyalAves.Meta
         [Tooltip("Mostra também o botão de sair da fase (com o aviso de perder a vida).")]
         public bool showExitButton = false;
         public Sprite exitIcon;
+        [Tooltip("Miolo do botão de sair (vermelho). Vazio = o mesmo miolo dos outros botões.")]
+        public Sprite exitCenter;
+        [Tooltip("Tamanho do ícone de sair em relação ao botão (zero = usa Icon Scale).")]
+        public Vector2 exitIconSize = new Vector2(0.54f, 0.478f);
     }
 }

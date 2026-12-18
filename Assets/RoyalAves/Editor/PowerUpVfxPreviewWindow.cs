@@ -78,6 +78,7 @@ namespace RoyalAves.EditorTools
 
         void OnDisable()
         {
+            LightBallLaserV2.StopStraySounds();
             EditorApplication.update -= OnUpdate;
             Teardown();
             StopPreviewSounds();
@@ -1022,8 +1023,8 @@ namespace RoyalAves.EditorTools
                 mockBall = ball.gameObject;
                 pieces[origin.x, origin.y].enabled = false;
                 var owner = ball.transform;
-                // orbe: o uso novo (LightBallLaser), o mesmo do jogo
-                if (!wholeBoard && LightBallLaser.Wants(ball))
+                // orbe: o uso novo (LightBallLaserV2), o mesmo do jogo
+                if (!wholeBoard && LightBallLaserV2.Wants(ball))
                 {
                     var chosenKind = pieceKinds[5, 3];
                     var picked = new List<Vector2Int>();
@@ -1081,31 +1082,31 @@ namespace RoyalAves.EditorTools
         }
 
         // Light ball (orbe) com o uso novo: carga, um laser por peça (ordem embaralhada, como se escolhesse), pausa e
-        // todas estouram juntas. Tempos do LightBallLaser, os mesmos do ItemMulticolor.
-        readonly List<LightBallLaser> laserCasts = new List<LightBallLaser>();
+        // todas estouram juntas. Tempos do LightBallLaserV2, os mesmos do ItemMulticolor.
+        readonly List<LightBallLaserV2> laserCasts = new List<LightBallLaserV2>();
         float laserClock = -1f;
 
         void FireLaserMock(SpriteRenderer ball, Vector2Int origin, List<Vector2Int> targets)
         {
-            Sfx(LightBallLaser.ChargeClip != null ? LightBallLaser.ChargeClip : CastClip);
+            Sfx(LightBallLaserV2.ChargeClip != null ? LightBallLaserV2.ChargeClip : CastClip);
             var rng = new System.Random(7);
             targets = targets.OrderBy(_ => rng.Next()).ToList();
-            var cast = LightBallLaser.Begin(ball, 1f, true, MaterialFor);
+            var cast = LightBallLaserV2.Begin(ball, 1f, true, MaterialFor);
             laserCasts.Add(cast); laserClock = clock;
-            var step = LightBallLaser.StepFor(targets.Count);
-            var start = LightBallLaser.Windup;
+            var step = LightBallLaserV2.StepFor(targets.Count);
+            var start = LightBallLaserV2.Windup;
             for (var i = 0; i < targets.Count; i++)
             {
                 var target = targets[i];
                 var shot = i;
-                After(start + step * i, () => { cast.Fire(pieces[target.x, target.y].transform); Sfx(LightBallLaser.LaserClip(shot), 0f); });
+                After(start + step * i, () => { cast.Fire(pieces[target.x, target.y].transform); Sfx(LightBallLaserV2.LaserClip(shot), 0f); });
             }
-            After(start + step * targets.Count + LightBallLaser.Hold, () =>
+            After(start + step * targets.Count + LightBallLaserV2.Hold, () =>
             {
                 cast.Finish();
                 player.PlayMatch(W(origin.x, origin.y), new Color(0.75f, 0.4f, 1f), 1.2f);
                 ball.enabled = false;
-                Sfx(LightBallLaser.BurstClip != null ? LightBallLaser.BurstClip : BoomClip);
+                Sfx(LightBallLaserV2.BurstClip != null ? LightBallLaserV2.BurstClip : BoomClip);
                 foreach (var target in targets)
                 {
                     Sfx(MatchClip, 0.05f);

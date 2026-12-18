@@ -40,6 +40,8 @@ namespace RoyalAves.Meta
         [Tooltip("Miolo do botão não escolhido e escolhido.")] public Sprite centerIdle, centerSelected;
         [Tooltip("Ícone da dinamite (os outros dois vêm da arte viva do power-up).")] public Sprite bombIcon;
 
+        [Tooltip("Cadeado do modificador que ainda não foi apresentado.")] public Sprite lockIcon;
+
         [Header("Fase difícil")]
         [Tooltip("Cabeçalho normal (faixa rosa com o título) e o da fase difícil (caveiras, faixa roxa, \"Difícil\" e título).")]
         public GameObject normalHeader, hardHeader;

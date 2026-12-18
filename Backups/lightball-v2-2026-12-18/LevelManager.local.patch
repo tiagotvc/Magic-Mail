@@ -1,0 +1,42 @@
+diff --git a/Assets/SweetSugar/Scripts/Core/LevelManager.cs b/Assets/SweetSugar/Scripts/Core/LevelManager.cs
+index c177bc4f..a59df91f 100644
+--- a/Assets/SweetSugar/Scripts/Core/LevelManager.cs
++++ b/Assets/SweetSugar/Scripts/Core/LevelManager.cs
+@@ -170,7 +170,10 @@ public BoostIcon ActivatedBoost
+             {
+                 if (value == null)
+                 {
+-                    if (activatedBoost != null && gameStatus == GameState.Playing)
++                    // Correio Mágico: toda fase começa em Tutorial e só vira Playing na primeira jogada. Exigir Playing
++                    // aqui deixava usar o power-up de graça, quantas vezes quisesse, antes dessa jogada. Só não desconta
++                    // quando a fase está sendo montada (PrepareGame) ou no mapa; cancelar usa o campo, não passa por aqui.
++                    if (activatedBoost != null && gameStatus != GameState.PrepareGame && gameStatus != GameState.Map)
+                     {
+                         InitScript.Instance.SpendBoost(activatedBoost.type);
+                         UnLockBoosts();
+@@ -363,8 +366,10 @@ public GameState gameStatus
+                         break;
+                     case GameState.PreFailed://chance to continue the game, shows menu PreFailed
+                         AdsManager.THIS.CacheRewarded();
+-                        LeanTween.Framework.LeanTween.delayedCall(1, ()=>FailedWord.SetActive(true));
+-                        LeanTween.Framework.LeanTween.delayedCall(3, () =>
++                        // Correio Mágico: com a modal nova (OutOfMovesModal) não passa a palavra antiga e a janela abre logo.
++                        var outOfMoves = RoyalAves.Meta.OutOfMovesModal.Ready;
++                        if (!outOfMoves) LeanTween.Framework.LeanTween.delayedCall(1, ()=>FailedWord.SetActive(true));
++                        LeanTween.Framework.LeanTween.delayedCall(outOfMoves ? RoyalAves.Meta.OutOfMovesModal.OpenDelay : 3, () =>
+                         {
+                             var preFailedObject = ReferenceRestorer.FindPreFailed();
+                             if (preFailedObject != null)
+@@ -1074,6 +1079,12 @@ private IEnumerator CampaignWinBonus()
+             ItemMonoBehaviour.finishBonusCounter = 0;
+             FindMatches();
+             yield return new WaitWhile(() => findMatchesStarted);
++            // Correio Mágico: antes de o foguete ser apresentado as jogadas que sobram viram só pontos.
++            if (levelData.limitType == LIMIT.MOVES && levelData.limit > 0 && !RoyalAves.Meta.PowerUpUnlocks.IsUnlocked(ItemsTypes.HORIZONTAL_STRIPED))
++            {
++                Score += levelData.limit * 100;
++                levelData.limit = 0;
++            }
+             // Timed levels do not convert seconds to moves, but still fire existing specials.
+             while (levelData.limitType == LIMIT.MOVES && levelData.limit > 0)
+             {

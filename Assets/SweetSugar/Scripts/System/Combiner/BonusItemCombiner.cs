@@ -72,7 +72,7 @@ namespace SweetSugar.Scripts.System.Combiner
             return row * maxCols + col;
         }
 
-        public ItemsTypes GetBonusCombine(ItemTemplate[] itemsFromField, out ItemTemplate[] foundItems, ItemsTypes prioritiseItem = ItemsTypes.NONE)
+        public ItemsTypes GetBonusCombine(ItemTemplate[] itemsFromField, out ItemTemplate[] foundItems, ItemsTypes prioritiseItem = ItemsTypes.NONE, bool onlyUnlocked = false)
         {
             if (bonusCombinesPatterns.Count < bonusCombineListCount) FillPatterns();
             foundItems = null;
@@ -85,6 +85,8 @@ namespace SweetSugar.Scripts.System.Combiner
 
             foreach (var typePattern in bonusCombinesPatterns)
             {
+                // Correio Mágico: pula a peça especial que ainda não foi apresentada ao jogador
+                if (onlyUnlocked && !RoyalAves.Meta.PowerUpUnlocks.IsUnlocked(typePattern.itemType)) continue;
                 foreach (var m in typePattern.matrices)
                 {
                     var pattern = m.DeepCopy().matrix;

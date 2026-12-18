@@ -59,7 +59,7 @@ namespace RoyalAves.Meta
                 var menus = MenuReference.THIS;
                 if (menus == null) return;
                 if (menus.MenuComplete != null && menus.MenuComplete != seenClear && Install(menus.MenuComplete, false)) seenClear = menus.MenuComplete;
-                if (menus.MenuFailed != null && menus.MenuFailed != seenFailed && Install(menus.MenuFailed, true)) seenFailed = menus.MenuFailed;
+                if (menus.MenuFailed != null && menus.MenuFailed != seenFailed && (MissionFailedModal.Install(menus.MenuFailed) || Install(menus.MenuFailed, true))) seenFailed = menus.MenuFailed;
             }
         }
 
@@ -142,6 +142,7 @@ namespace RoyalAves.Meta
             Enter();
             if (failed) return;
             CoinBankMini.Play(view.panel, view.coinsItem);   // as moedas da fase entram no Coin Bank (baú pequeno no canto da janela)
+            BeginWeek(game);
             UseVictorySounds();
             if (view.fireworks != null) view.fireworks.Play();   // recomeça de novo quando a janela começa a entrar
         }
@@ -257,7 +258,7 @@ namespace RoyalAves.Meta
             }
 
             if (view.title != null) view.title.text = pt ? "Nível concluído!" : "Level complete!";
-            if (view.rewardsLabel != null) view.rewardsLabel.text = pt ? "Coletas e recompensas" : "Loot and rewards";
+            if (view.rewardsLabel != null) view.rewardsLabel.text = pt ? "Recompensas" : "Rewards";
             if (view.continueLabel != null) view.continueLabel.text = pt ? "Continuar" : "Continue";
             if (view.doubleLabel != null) view.doubleLabel.text = "x2";
             // a pontuação sobe contando (ease-out) depois que a janela entrou; quanto maior, um pouco mais demorado
@@ -293,6 +294,7 @@ namespace RoyalAves.Meta
             // moedas: sempre o valor normal da fase; depois do anúncio do x2, o bônus aparece ao lado em roxo
             if (view.coinsAmount != null) view.coinsAmount.text = CoinFormat.Short(coins);
             SyncBonus();
+            SyncWeek(pt);
             if (view.coinsItem != null)
             {
                 view.coinsItem.gameObject.SetActive(coins > 0);
@@ -309,6 +311,89 @@ namespace RoyalAves.Meta
             }
         }
 
+
+        // ---- caixa da semana: cada vitória enche um pedaço da barra; cheia, o baú abre e a próxima caixa começa
+        /// Quando a barra começa a andar (s depois de a janela assentar) e quanto leva.
+        public static float WeekDelay = 0.9f, WeekSeconds = 0.6f;
+        WeeklyWinsState.Win week;
+        WeeklyWinsState.Progress weekShown;
+        float weekFrom, weekTo, weekStart, weekPopAt;
+        bool weekMoved;
+        DailyRewardScreen chestArt;
+
+        void BeginWeek(LevelManager game)
+        {
+            if (view.weekFill == null) return;
+            // só numa vitória de verdade; numa prévia da janela a barra aparece parada
+            var now = WeeklyWinsState.Current;
+            week = game != null && game.gameStatus == GameState.Win ? WeeklyWinsState.AddWin() : new WeeklyWinsState.Win { before = now, after = now, next = now };
+            weekShown = week.after;
+            weekFrom = week.before.wins; weekTo = week.after.wins;
+            weekStart = Entered + WeekDelay; weekPopAt = -1f; weekMoved = false;
+            SetWeekChest();
+        }
+
+        void SetWeekChest()
+        {
+            if (view.weekChest == null) return;
+            if (chestArt == null)
+            {
+                var prefab = Resources.Load<GameObject>(DailyRewardScreen.ResourcePath);
+                chestArt = prefab != null ? prefab.GetComponent<DailyRewardScreen>() : null;
+            }
+            if (chestArt != null) view.weekChest.sprite = chestArt.ChestSprite(weekShown.rarity, weekShown.allDone);
+            view.weekChest.rectTransform.localRotation = Quaternion.identity;
+        }
+
+        void SyncWeek(bool pt)
+        {
+            if (view.weekFill == null) return;
+            var k = Mathf.Clamp01((clock - weekStart) / Mathf.Max(0.01f, WeekSeconds));
+            SetWeekFill(view, Mathf.Lerp(weekFrom, weekTo, EaseOutCubic(k)) / Mathf.Max(1, weekShown.goal));
+            if (view.weekCount != null) view.weekCount.text = (k >= 0.5f ? (int)weekTo : (int)weekFrom) + "/" + weekShown.goal;
+            if (view.weekLabel != null) view.weekLabel.text = WeekText(weekShown, pt);
+            if (k >= 1f && !weekMoved)
+            {
+                weekMoved = true;
+                if (weekTo > weekFrom) weekPopAt = clock;
+                if (week.grants != null) StartCoroutine(OpenWeekChest());
+            }
+            if (view.weekChest != null)
+                view.weekChest.rectTransform.localScale = Vector3.one * (weekPopAt < 0f ? 1f : 1f + 0.22f * Mathf.Sin(Mathf.Clamp01((clock - weekPopAt) / 0.35f) * Mathf.PI));
+        }
+
+        public static string WeekText(WeeklyWinsState.Progress p, bool pt) =>
+            p.allDone ? (pt ? "Você ganhou todas as caixas da semana!" : "You won every box this week!")
+                : pt ? $"Vença {p.goal} níveis na semana e ganhe uma caixa." : $"Win {p.goal} levels this week to earn a box.";
+
+        /// Barra de pontas redondas em qualquer valor: nunca mais estreita que alta (um círculo); zerada, some.
+        public static void SetWeekFill(LevelClearModalView view, float share)
+        {
+            var size = view.weekFill.sizeDelta;
+            size.x = Mathf.Max(size.y, view.weekFillWidth * Mathf.Clamp01(share));
+            view.weekFill.sizeDelta = size;
+            var on = share > 0f;
+            if (view.weekFill.gameObject.activeSelf != on) view.weekFill.gameObject.SetActive(on);
+        }
+
+        System.Collections.IEnumerator OpenWeekChest()
+        {
+            var chest = view.weekChest != null ? view.weekChest.rectTransform : null;
+            for (var e = 0f; e < 0.55f; e += Time.unscaledDeltaTime)
+            {
+                if (chest != null) chest.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(e * 60f) * 9f);
+                yield return null;
+            }
+            if (chest != null) chest.localRotation = Quaternion.identity;
+            // o prêmio já foi creditado: aqui só aparece
+            var over = MenuReference.THIS != null ? MenuReference.THIS.transform : transform.parent;
+            yield return ChestRewardPopup.PlayOver(over, week.after.rarity, week.grants);
+            // começa a próxima caixa
+            weekShown = week.next;
+            weekFrom = weekTo = week.next.wins;
+            weekPopAt = clock;
+            SetWeekChest();
+        }
 
         /// Cor do bônus do anúncio (roxo dos modificadores).
         public static Color BonusColor = new Color(0.72f, 0.30f, 1f);
