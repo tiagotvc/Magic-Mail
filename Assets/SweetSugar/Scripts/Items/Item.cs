@@ -1322,6 +1322,13 @@ namespace SweetSugar.Scripts.Items
                 return;
             }
 
+            // Correio Mágico: peça coberta por folhagem. O golpe tira só a folhagem; a peça só sai num golpe seguinte.
+            // Não vale para a peça que está virando especial nesta combinação nem para o especial que o jogador dispara.
+            if (!playerActivated && NextType == ItemsTypes.NONE && RoyalAves.Gameplay.FoliageLayer.ShieldItem(square))
+            {
+                StopDestroy();
+                return;
+            }
 
             if (currentType == ItemsTypes.INGREDIENT && square.nextSquare != null) return;
 

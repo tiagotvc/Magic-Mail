@@ -145,7 +145,7 @@ namespace SweetSugar.Scripts.Level
          }
 
          static bool OpenForFlow(Square square) =>
-             square != null && !square.IsNone() && !square.IsUndestroyable() && square.GetSubSquare().CanGoInto() && square.GetSubSquare().CanGoOut();
+             square != null && !square.IsNone() && !square.IsUndestroyable() && square.GetSubSquare().CanGoInto() && square.GetSubSquare().CanGoOut() && !square.HasSolidLayer();
 
          /// A casa está no topo da coluna (nada acima, ou só buracos do formato do tabuleiro)?
          static bool IsColumnTop(Square square)
