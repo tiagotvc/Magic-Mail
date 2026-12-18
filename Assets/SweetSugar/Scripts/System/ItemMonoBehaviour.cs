@@ -60,11 +60,11 @@ namespace SweetSugar.Scripts.System
             if (LevelManager.THIS.DebugSettings.DestroyLog)
                 DebugLogKeeper.Log(name + " dontDestroyOnThisMove " + item.dontDestroyOnThisMove + " dontDestroyForThisCombine " + gameObject.GetComponent<Item>()
                                        .dontDestroyForThisCombine,  DebugLogKeeper.LogType.Destroying);
-            if (item.dontDestroyOnThisMove || gameObject.GetComponent<Item>().dontDestroyForThisCombine)
-            {
-                GetComponent<Item>().StopDestroy();
-                yield break;
-            }
+            // Correio Mágico: quem chega aqui já disparou e tem que sair do tabuleiro, mesmo recém-nascido. Antes a proteção
+            // de recém-nascido cancelava a saída: a bomba ficava invisível na casa, com o GameBlocker dela segurando a
+            // queda do tabuleiro para sempre.
+            item.dontDestroyOnThisMove = false;
+            item.dontDestroyForThisCombine = false;
             if (LevelManager.THIS.DebugSettings.DestroyLog)
                 DebugLogKeeper.Log(gameObject.GetObjectId() + " destroyed " + item.name + " " + item.GetObjectId(), DebugLogKeeper.LogType.Destroying);
             OnDestroyItem(item);
