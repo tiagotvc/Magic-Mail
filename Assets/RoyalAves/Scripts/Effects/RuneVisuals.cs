@@ -240,6 +240,7 @@ namespace RoyalAves.Effects
             var centre = source.bounds.center;
             Shards(field, source, unit);
             BlockerBits.Crumbs(field, centre, unit, 0.32f, 14, 1.1f, layer, RuneArt.Wood, false);
+            BreakAccent.Play(field, centre, unit, layer, RuneArt.Wood);
             var bits = new List<BlockerBits.Bit>();
             var flash = BlockerBits.New(field, RuneArt.SmokeSprite, Color.Lerp(RuneArt.Glow, Color.white, 0.5f), centre + Vector3.back * 0.08f, layer, 5);
             flash.life = 0.22f; flash.size = 1.1f; flash.grow = 0.5f;

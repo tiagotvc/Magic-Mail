@@ -330,8 +330,8 @@ namespace RoyalAves.EditorTools
                         var partner=source.square.GetNeighborRight()?.Item;
                         if(partner!=null)source.Check(source,partner);
                     }
-                if(GUILayout.Button("Coletar uma peça de objetivo — diagnóstico") && active && LevelManager.GetGameStatus()==GameState.Playing)
-                    LevelManager.THIS.field.GetItems().FirstOrDefault(i=>i.currentType==ItemsTypes.NONE && !i.IsMulticolorReserved && !i.destroying && i.HasActiveCollectionTarget())?.DestroyItem(true);
+                if(GUILayout.Button("Quebrar uma peça comum — diagnóstico") && active && LevelManager.GetGameStatus()==GameState.Playing)
+                    LevelManager.THIS.field.GetItems().FirstOrDefault(i=>i.currentType==ItemsTypes.NONE && !i.IsMulticolorReserved && !i.destroying)?.DestroyItem(true);
             }
             if(active)
             {

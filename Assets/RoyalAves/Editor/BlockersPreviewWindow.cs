@@ -686,6 +686,10 @@ namespace RoyalAves.EditorTools
             return board;
         }
 
+        // Igual ao jogo: o que quebra só quebra e conta, sem voar até o quadrinho (0 bambu, 1 folhagem, 2 grama).
+        static bool OnlyBreaks(int kind) => kind <= 2 || kind == VaseGoal || kind == CrateGoal || kind == PotionGoal ||
+            kind == ColorCrateGoal || kind == SlimeGoal || kind == RuneGoal;
+
         // from em casas do tabuleiro; delay em segundos.
         void Launch(int kind, Vector2 from, float delay, Sprite art = null)
         {
@@ -693,7 +697,7 @@ namespace RoyalAves.EditorTools
             var to = (new Vector2(goalBox.x + goalBox.height * 0.5f, goalBox.center.y) - lastBoard.position) / lastCell;
             flyers.Add(new Flyer
             {
-                kind = kind, art = art, from = from, to = to, age = -delay, life = 0.8f, spin = Random.value < 0.5f ? 720f : -720f,
+                kind = kind, art = art, from = from, to = to, age = -delay, life = OnlyBreaks(kind) ? 0f : 0.8f, spin = Random.value < 0.5f ? 720f : -720f,
                 bend = Vector2.Lerp(from, to, 0.5f) + new Vector2(Random.Range(-1.6f, 1.6f), Random.Range(-0.3f, 0.9f)),
             });
         }
@@ -730,7 +734,7 @@ namespace RoyalAves.EditorTools
         {
             foreach (var flyer in flyers)
             {
-                if (flyer.kind != kind || flyer.age < 0f) continue;
+                if (flyer.kind != kind || flyer.age < 0f || flyer.life <= 0f) continue;
                 var u = Mathf.Clamp01(flyer.age / flyer.life); var e = u * u * (3f - 2f * u);
                 // arco de saída até o quadrinho
                 var at = Vector2.Lerp(Vector2.Lerp(flyer.from, flyer.bend, e), Vector2.Lerp(flyer.bend, flyer.to, e), e);

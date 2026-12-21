@@ -140,7 +140,7 @@ namespace RoyalAves.Gameplay
             gone = true;
             BlockerSounds.Play(BlockerSounds.RuneBreak);
             if (built && cell != null) RuneBurst.Play(cell.field, body, unit);
-            if (cell != null) BlockerGoals.Collect(BlockerGoals.Runes, cell.transform.position, RuneArt.Whole);
+            if (cell != null) BlockerGoals.Collect(BlockerGoals.Runes);
             if (art != null) art.gameObject.SetActive(false);
         }
 

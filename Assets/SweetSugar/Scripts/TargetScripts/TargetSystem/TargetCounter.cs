@@ -199,6 +199,18 @@ namespace SweetSugar.Scripts.TargetScripts.TargetSystem
                 var animCompLinkObject = objects.OrderByDescending(i=>i.sortingOrder).First().gameObject;
                 var square = animCompLinkObject.GetComponent<Square>();
                 if (LevelManager.THIS.animateItems.Any(i => square != null && i.linkObjectHash == square.hashCode)) return;
+                // Correio Mágico: o que quebra só quebra e conta; voa até o painel apenas o que sai inteiro (ingrediente que
+                // chega embaixo). A mesma casa é conferida mais de uma vez por golpe, daí o intervalo.
+                if (collectingAction != CollectingTypes.ReachBottom)
+                {
+                    if (square != null)
+                    {
+                        if (brokenAt.TryGetValue(square, out var when) && Time.time - when < 0.7f) return;
+                        brokenAt[square] = Time.time;
+                    }
+                    CountBroken();
+                    return;
+                }
                 Vector3 pos = TargetGUI.GetTargetGUIPosition(extraObject.name);
                 var itemAnim = new GameObject();
                 var animComp = itemAnim.AddComponent<AnimateItems>();
@@ -216,6 +228,15 @@ namespace SweetSugar.Scripts.TargetScripts.TargetSystem
                 else count = Savecount - LevelManager.Score;
                 if (count < 0) count = 0;
             }
+        }
+
+        readonly global::System.Collections.Generic.Dictionary<Square, float> brokenAt = new global::System.Collections.Generic.Dictionary<Square, float>();
+
+        /// Correio Mágico: algo do objetivo quebrou: o ícone do painel dá um pulinho e o número desce um.
+        public void CountBroken()
+        {
+            if (boundGui != null && boundGui.gameObject.activeInHierarchy) boundGui.PlayCollectionArrival();
+            changeCount(-1);
         }
 
         public void changeCount(int i)

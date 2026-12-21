@@ -366,7 +366,20 @@ namespace SweetSugar.Scripts.Items
         void AnimAwake()
         {
             anim.enabled = true;
+            // Correio Mágico: isto roda 0,1 s depois de a peça sair do estoque, quase sempre com ela já caindo. O InitItem
+            // apagava "caindo" no meio da queda: a peça ganhava a casa de baixo, não ia até ela e segurava a coluna inteira.
+            if (destroying || IsMulticolorReserved) return;
+            var wasFalling = falling;
+            var wasFallingID = fallingID;
+            var wasPrevious = previousSquare;
+            var wasMatched = destroyNext;
+            var wasCombination = combinationID;
             InitItem();
+            falling = wasFalling;
+            fallingID = wasFallingID;
+            previousSquare = wasPrevious;
+            destroyNext = wasMatched;
+            combinationID = wasCombination;
         }
 
         public void CheckPlusFive()
@@ -446,11 +459,12 @@ namespace SweetSugar.Scripts.Items
             dragThis = false;
             usedItem = null;
             usedItemSecond = null;
-            transform.position = square.transform.position + Vector3.back * 0.2f;
+            if (!falling) transform.position = square.transform.position + Vector3.back * 0.2f;
             switchDirection = Vector3.zero;
             if (switchItem != null && neighborSquare != null)
             {
-                switchItem.transform.position = neighborSquare.transform.position + Vector3.back * 0.2f;
+                // Correio Mágico: só se ela ainda for a dona da casa; a que explodiu já voltou como peça nova em outra coluna.
+                if (StillOn(switchItem, neighborSquare) && !switchItem.falling) switchItem.transform.position = neighborSquare.transform.position + Vector3.back * 0.2f;
                 neighborSquare = null;
             }
 
@@ -507,6 +521,8 @@ namespace SweetSugar.Scripts.Items
                 }
 
                 if (switchItem != null && switchItem.IsMulticolorReserved) { ResetDrag(); return (null, null); }
+                // Correio Mágico: peça que está explodindo não entra em troca (ela some no meio do movimento).
+                if (destroying || switchItem != null && switchItem.destroying) { ResetDrag(); return (null, null); }
                 LevelManager.THIS.DragBlocked = true;
                 if (switchItem != null)
                 {
@@ -533,7 +549,9 @@ namespace SweetSugar.Scripts.Items
             if (switchDirection != Vector3.zero && neighborSquare)
             {
                 Square[] backupSquares = { square, neighborSquare };
-                Item[] switchingItems = { this, switchItem };
+                // Correio Mágico: guardada aqui porque a peça arrastada, se explodir, passa a apontar para quem a explodiu (ou para ninguém).
+                var partner = switchItem;
+                Item[] switchingItems = { this, partner };
                 SoundBase.PlayPieceSwap();
                 var backMove = false;
                 neighborSquare.Item = this;
@@ -547,6 +565,9 @@ namespace SweetSugar.Scripts.Items
                 float distCovered = 0;
                 while (distCovered < 1)
                 {
+                    // Correio Mágico: a peça que explode aqui volta como peça nova no topo; continuar movendo ela deixava a nova
+                    // fora do lugar, e a coluna dela parava de cair.
+                    if (switchItem != partner || !StillOn(this, backupSquares[1]) || !StillOn(partner, backupSquares[0])) break;
                     distCovered = (Time.time - startTime) * speed;
                     if(currentType == ItemsTypes.MULTICOLOR || switchItem.currentType == ItemsTypes.MULTICOLOR)
                         transform.position = Vector3.Lerp(startPos, neighborSquare.transform.position + Vector3.back * 0.3f,
@@ -559,6 +580,16 @@ namespace SweetSugar.Scripts.Items
                             startPos, distCovered);
                     }
                     yield return new WaitForFixedUpdate();
+                }
+                // Correio Mágico: uma das duas saiu do tabuleiro durante a troca (explosão ao lado). Desfazer a troca devolvia
+                // a peça já guardada no estoque para a casa: ela ficava ocupada por algo invisível e nunca mais enchia.
+                if (switchItem != partner || !StillOn(this, backupSquares[1]) || !StillOn(partner, backupSquares[0]))
+                {
+                    if (StillOn(this, backupSquares[1])) SettleAfterBrokenSwap(this);
+                    if (StillOn(partner, backupSquares[0])) SettleAfterBrokenSwap(partner);
+                    usedItem = usedItemSecond = null;
+                    LevelManager.THIS.FindMatches();      // no fim dela o tabuleiro volta a aceitar jogada
+                    yield break;
                 }
                 var list = new[] {this, switchItem};
 
@@ -661,6 +692,7 @@ namespace SweetSugar.Scripts.Items
                 distCovered = 0;
                 while (distCovered < 1 && backMove)
                 {
+                    if (switchItem != partner || !StillOn(this, backupSquares[0]) || !StillOn(partner, backupSquares[1])) break;
                     distCovered = (Time.time - startTime) * speed;
                     transform.position = Vector3.Lerp(neighborSquare.transform.position + Vector3.back * 0.3f, startPos,
                         distCovered);
@@ -670,10 +702,23 @@ namespace SweetSugar.Scripts.Items
                 }
 
                 if (backMove)
+                {
+                    if (StillOn(partner, backupSquares[1])) SettleAfterBrokenSwap(partner);
                     ResetDrag();
+                }
             }
             if(switchDirection == Vector3.zero && !neighborSquare)
                 ResetDrag();
+        }
+
+        static bool StillOn(Item item, Square cell) =>
+            item != null && item.gameObject.activeSelf && cell != null && item.square == cell && cell.Item == item;
+
+        static void SettleAfterBrokenSwap(Item item)
+        {
+            item.dragThis = false;
+            item.switchDirection = Vector3.zero;
+            if (!item.falling) item.transform.position = item.square.transform.position + Vector3.back * 0.2f;
         }
 
         private bool NotContainsBoth(ItemsTypes type1, ItemsTypes type2) => (currentType != type1 && switchItem.currentType != type2);
@@ -818,6 +863,10 @@ namespace SweetSugar.Scripts.Items
         public void CheckSquareBelow()
         {
             if (IsMulticolorReserved) return;
+            // Correio Mágico: só a dona da casa pede a queda. A peça que a light ball transforma volta ao estoque lembrando da
+            // casa antiga; ao ser reaproveitada, ela mandava cair a peça que estava lá agora (já caindo). Essa ganhava a
+            // casa de baixo sem nunca chegar nela, e a coluna parava de encher.
+            if (square.Item != this) return;
             if (!falling)
                 square.CheckFallOut();
             if (!needFall && !falling) CheckNearEmptySquares();
@@ -1376,8 +1425,7 @@ namespace SweetSugar.Scripts.Items
             {
                 if (currentType == ItemsTypes.NONE)
                 {
-                    // Objective pieces leave as the collection sprite created by CheckItems below.
-                    // Non-objective pieces break locally; objective pieces leave intact for the HUD.
+                    // Correio Mágico: peça de objetivo também quebra aqui; só o que sai inteiro (ingrediente) voa até o painel.
                     bool collectInstead = HasActiveCollectionTarget();
                     // Correio Magico: match normal ganha o efeito magico (anel unico, 3 estrelinhas, confetes na cor da peca)
                     // alem dos cacos de sempre. So visual: nada aqui decide pontuacao ou remocao.
@@ -1430,7 +1478,7 @@ namespace SweetSugar.Scripts.Items
         {
             var renderers = GetSpriteRenderers();
             return LevelManager.THIS.levelData.TargetCounters.Any(target => target.count > 0 &&
-                (target.collectingAction != CollectingTypes.ReachBottom || IsBottom()) &&
+                target.collectingAction == CollectingTypes.ReachBottom && IsBottom() &&
                 target.extraObjects != null && renderers.Any(renderer => renderer.sprite != null &&
                     target.extraObjects.Contains(renderer.sprite)));
         }

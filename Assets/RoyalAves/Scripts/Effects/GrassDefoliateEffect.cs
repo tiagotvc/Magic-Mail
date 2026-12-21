@@ -89,6 +89,7 @@ namespace RoyalAves.Effects
 
             BuildLeaves(source, finalLayer);
             BuildSlash(source);
+            if (finalLayer) BreakAccent.Soft(source, new Color(0.62f, 0.92f, 0.22f));
             StartCoroutine(Animate());
         }
 

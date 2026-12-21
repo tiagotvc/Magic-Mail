@@ -140,7 +140,43 @@ namespace SweetSugar.Scripts.Level
              while (true)
              {
                  yield return wait;
-                 if (LevelManager.THIS != null && LevelManager.THIS.field == this && LevelManager.GetGameStatus() == GameState.Playing) RefreshEnterPoints();
+                 if (LevelManager.THIS != null && LevelManager.THIS.field == this && LevelManager.GetGameStatus() == GameState.Playing)
+                 {
+                     RefreshEnterPoints();
+                     HealCells();
+                 }
+                 else suspects.Clear();
+             }
+         }
+
+         // Correio Mágico: casa presa por duas verificações seguidas. Ou ela aponta para uma peça que já saiu do tabuleiro
+         // (parece vazia, mas nada cai nela), ou é uma entrada vazia que parou de gerar peças, ou a peça dela está parada
+         // fora do lugar (longe da casa ela não cai, ver Square.CheckFallOut, e segura a coluna inteira).
+         readonly HashSet<Square> suspects = new HashSet<Square>();
+         void HealCells()
+         {
+             foreach (var cell in squaresArray)
+             {
+                 if (cell == null) continue;
+                 var piece = cell.Item;
+                 var ghost = piece != null && (!piece.gameObject.activeSelf || piece.square != cell);
+                 var stopped = piece == null && cell.isEnterPoint && !LevelManager.THIS.StopFall && OpenForFlow(cell);
+                 var idle = !LevelManager.THIS.DragBlocked && !LevelManager.THIS.findMatchesStarted && !LevelManager.THIS.StopFall;
+                 var astray = piece != null && !ghost && idle && !piece.falling && !piece.destroying && !piece.IsMulticolorReserved && !piece.dragThis &&
+                              Vector2.Distance(cell.transform.position, piece.transform.position) > 0.3f;
+                 if (!ghost && !stopped && !astray) { suspects.Remove(cell); continue; }
+                 if (suspects.Add(cell)) continue;
+                 suspects.Remove(cell);
+#if UNITY_EDITOR
+                 Debug.LogWarning($"[Tabuleiro] casa ({cell.col},{cell.row}) presa: {(ghost ? "apontava para uma peça que já saiu" : astray ? "peça parada fora do lugar" : "entrada sem gerar peças")}. Liberada.");
+#endif
+                 if (ghost) cell.Item = null;      // a própria casa volta a gerar, se for entrada
+                 else if (astray)
+                 {
+                     piece.needFall = false;
+                     piece.transform.position = cell.transform.position + Vector3.back * 0.2f;
+                 }
+                 else cell.KickSpawn();
              }
          }
 

@@ -51,6 +51,8 @@ namespace RoyalAves.Gameplay
             visual.enabled = !removed && cell.subSquares.LastOrDefault(s => s.GetComponent<IceLayer>() != null) == GetComponent<Square>();
         }
 
+        static readonly Color[] IceTones = { new Color(0.45f, 0.78f, 0.98f), new Color(0.68f, 0.90f, 1f), new Color(0.92f, 0.98f, 1f) };
+
         public void HandleHit(Square boardCell)
         {
             if (removed) return;
@@ -66,6 +68,7 @@ namespace RoyalAves.Gameplay
             if (remainingLayers == 1)
             {
                 IceBreakEffect.Play(source, true);
+                BreakAccent.Play(source, IceTones);
             }
             source.enabled = false;
             // Use the shared removal path to restore cell permissions without touching its item.

@@ -15,6 +15,8 @@ namespace RoyalAves.Effects
             public Transform at; public SpriteRenderer drawn; public Vector2 speed;
             /// age negativo = ainda não saiu; size em casas; aspect = altura / largura; grow > 0 = cresce (pó).
             public float age, life, size, turn, spin, grow, gravity, aspect = 1f, fade = 1f, flutter;
+            /// Clarão e onda: abre rápido no começo e some a vida inteira (e não só no fim).
+            public bool soft;
         }
 
         static Texture2D leafTexture, petalTexture, dustTexture, crumbTexture;
@@ -223,14 +225,14 @@ namespace RoyalAves.Effects
                     var sway = bit.flutter > 0f ? Mathf.Sin(bit.age * 9f + bit.turn) * bit.flutter : 0f;
                     bit.at.position += new Vector3(bit.speed.x + sway, bit.speed.y, 0f) * (dt * unit);
                     var k = bit.age / bit.life;
-                    var size = bit.size * unit * (bit.grow > 0f ? 1f + bit.grow * k * 2f : 1f - 0.35f * k);
+                    var size = bit.size * unit * (bit.grow > 0f ? 1f + bit.grow * (bit.soft ? k * (2f - k) : k) * 2f : 1f - 0.35f * k);
                     bit.at.localScale = Vector3.one;
                     var world = bit.at.lossyScale;
                     // a folha "vira" no ar: a altura abre e fecha
                     var flip = bit.flutter > 0f ? 0.35f + 0.65f * Mathf.Abs(Mathf.Cos(bit.age * 7f + bit.turn)) : 1f;
                     bit.at.localScale = new Vector3(size / Mathf.Max(0.0001f, Mathf.Abs(world.x)), size * bit.aspect * flip / Mathf.Max(0.0001f, Mathf.Abs(world.y)), 1f);
                     bit.at.rotation = Quaternion.Euler(0f, 0f, bit.turn + bit.spin * bit.age);
-                    var color = bit.drawn.color; color.a = bit.fade * (1f - Mathf.Clamp01((k - 0.6f) / 0.4f));
+                    var color = bit.drawn.color; color.a = bit.fade * (bit.soft ? (1f - k) * (1f - k * 0.5f) : 1f - Mathf.Clamp01((k - 0.6f) / 0.4f));
                     bit.drawn.color = color; bit.drawn.enabled = true;
                 }
                 yield return null;
