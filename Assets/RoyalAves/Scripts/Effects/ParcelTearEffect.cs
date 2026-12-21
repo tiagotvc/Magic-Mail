@@ -53,6 +53,8 @@ namespace RoyalAves.Effects
             StartCoroutine(Animate());
         }
 
+        static readonly Color[] CrateTones = { WoodShards.WoodDark, WoodShards.WoodLight, WoodShards.WoodCore };
+
         IEnumerator Animate()
         {
             float elapsed = 0f;
@@ -76,6 +78,7 @@ namespace RoyalAves.Effects
                     else if(soft3D)Soft3DElementEffect.Burst(visual,new Color(.77f,.43f,.16f));
                     else if (cabinet) FallingBoardDebris.ShatterCabinet(visual);
                     else FallingBoardDebris.ShatterWood(visual, 1);
+                    BreakAccent.Play(visual, CrateTones, cabinet ? 2f : 1f);
                     if (cabinet) ParcelSoundEffects.Play(1);
                     if(!soft3D && !BoxBreakEffect.Handles(visual))ParcelSparkEffect.Play(visual, true);
                     visual.enabled = false;

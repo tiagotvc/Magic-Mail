@@ -488,7 +488,7 @@ namespace RoyalAves.Gameplay
             if (hits <= bambooCells)
             {
                 var freed = members[hits - 1];
-                if (freed != null && freed.cell != null) BlockerGoals.Collect(BlockerGoals.Bamboo, freed.cell.transform.position, middle);
+                if (freed != null && freed.cell != null) BlockerGoals.Collect(BlockerGoals.Bamboo);
                 Free(freed);
             }
             if (last) { removed = true; StartCoroutine(Leave()); }

@@ -108,8 +108,8 @@ namespace RoyalAves.EditorTools
                     int collecting = known.Count(item => item != null && item.currentType == ItemsTypes.NONE && item.HasActiveCollectionTarget());
                     int flights = LevelManager.THIS.animateItems.Count(effect => effect != null && effect.target && effect.GetComponent<SpriteRenderer>() != null);
                     expectedFlights=collecting;
-                    Check(collecting > 0 && flights == collecting, $"Objective flights mismatch: expected {collecting}, got {flights}.");
-                    if (caseIndex == 6) Check(collecting < ordinary, "Double fixture must include non-objective pieces that break locally.");
+                    // Peça de objetivo quebra no lugar: nada voa até o painel.
+                    Check(ordinary > 0 && collecting == 0 && flights == 0, $"Objective pieces must break locally: collecting {collecting}, flights {flights}.");
                 }
                 if (action == "SourceDetonate") Check(actualCount == releasedCount, "Some marked targets did not begin destruction in the batch.");
             }
@@ -179,7 +179,7 @@ namespace RoyalAves.EditorTools
                 if(stage==4)
                 {
                     if(UnityEngine.Object.FindObjectsByType<AnimateItems>(FindObjectsSortMode.None).Any(f=>f.IsCollectionFlight))return;
-                    Check(manager.levelData.TargetCounters[0].count==998,"Ordinary match arrival did not count exactly once.");
+                    Check(manager.levelData.TargetCounters[0].count==998,"Ordinary match did not count exactly once.");
                     CompleteCase();return;
                 }
                 if (stage == 2)
@@ -188,8 +188,8 @@ namespace RoyalAves.EditorTools
                     {
                         var ordinary=manager.field.GetItems().First(i=>i.currentType==ItemsTypes.NONE && i.color==0);
                         ordinary.DestroyItem(true);
-                        Check(manager.levelData.TargetCounters[0].count==999,"Ordinary match counted before arrival.");
-                        Check(UnityEngine.Object.FindObjectsByType<AnimateItems>(FindObjectsSortMode.None).Count(f=>f.IsCollectionFlight)==1,"Ordinary match did not create one flight.");
+                        Check(manager.levelData.TargetCounters[0].count==998,"Ordinary match did not count on its break.");
+                        Check(UnityEngine.Object.FindObjectsByType<AnimateItems>(FindObjectsSortMode.None).Count(f=>f.IsCollectionFlight)==0,"Ordinary match must not create a flight.");
                         stage=4;return;
                     }
                     var partner = caseIndex == 0 ? null : manager.field.GetSquare(4,3).Item;

@@ -1425,8 +1425,7 @@ namespace SweetSugar.Scripts.Items
             {
                 if (currentType == ItemsTypes.NONE)
                 {
-                    // Objective pieces leave as the collection sprite created by CheckItems below.
-                    // Non-objective pieces break locally; objective pieces leave intact for the HUD.
+                    // Correio Mágico: peça de objetivo também quebra aqui; só o que sai inteiro (ingrediente) voa até o painel.
                     bool collectInstead = HasActiveCollectionTarget();
                     // Correio Magico: match normal ganha o efeito magico (anel unico, 3 estrelinhas, confetes na cor da peca)
                     // alem dos cacos de sempre. So visual: nada aqui decide pontuacao ou remocao.
@@ -1479,7 +1478,7 @@ namespace SweetSugar.Scripts.Items
         {
             var renderers = GetSpriteRenderers();
             return LevelManager.THIS.levelData.TargetCounters.Any(target => target.count > 0 &&
-                (target.collectingAction != CollectingTypes.ReachBottom || IsBottom()) &&
+                target.collectingAction == CollectingTypes.ReachBottom && IsBottom() &&
                 target.extraObjects != null && renderers.Any(renderer => renderer.sprite != null &&
                     target.extraObjects.Contains(renderer.sprite)));
         }

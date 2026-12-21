@@ -243,7 +243,7 @@ namespace RoyalAves.Gameplay
                 bottle.alive = false;
                 field.StartCoroutine(Pop(field, bottle, slots[targets[i]], unit, i * 0.05f));
                 // cada poção conta para o objetivo, saindo quando estoura
-                if (bottle.view != null) BlockerGoals.Collect(BlockerGoals.Potions, bottle.view.transform.position, bottle.view.sprite, i * 0.05f + PopSeconds);
+                if (bottle.view != null) BlockerGoals.Collect(BlockerGoals.Potions, i * 0.05f + PopSeconds);
             }
             var left = false;
             foreach (var slot in pair) left |= bottles[slot] != null && bottles[slot].alive;

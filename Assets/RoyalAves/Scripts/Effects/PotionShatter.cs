@@ -167,6 +167,7 @@ namespace RoyalAves.Effects
             }
             BlockerBits.Fly(field, bits, unit);
             BlockerBits.Crumbs(field, centre, unit, 0.15f, 7, 0.9f, layer, Glass, false);
+            BreakAccent.Play(field, centre, unit, layer, new[] { color, Color.Lerp(color, Color.white, 0.5f), Glass[0] }, 0.8f);
         }
 
         /// O móvel se desmonta em ripas e farpas.

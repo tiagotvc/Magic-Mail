@@ -4,8 +4,8 @@
 // abelhas (quem decide é quem monta a fase), a quantidade vem do tabuleiro: Count devolve o número, o editor de fases
 // grava sozinho e, por segurança, o jogo confere de novo ao começar (Sync).
 //
-// Cada bloqueador avisa aqui quando sai (Collect): o ícone voa até o painel do objetivo e só então o número desce. A
-// partida espera o voo terminar antes de decidir vitória ou derrota (mesma trava que o motor usa nos voos dele).
+// Cada bloqueador avisa aqui quando quebra (Collect): o número desce na hora, sem nada voar até o painel. Só voa o que
+// não quebra (as abelhas, em HiveLayer).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -25,9 +25,6 @@ namespace RoyalAves.Gameplay
         // Nomes dos objetivos: iguais aos da lista de objetivos e às classes em SweetSugar.Scripts.TargetScripts.
         public const string Vases = "Vases", Bushes = "Bushes", Bamboo = "Bamboo", Bees = "Bees", Potions = "Potions",
             ColorCrates = "ColorCrates", Runes = "Runes";
-
-        /// Voo do ícone até o painel (segundos) e tamanho dele na saída (fração da casa).
-        public static float FlySeconds = 0.6f, FlySize = 0.8f;
 
         /// A quantidade deste objetivo é a que está no tabuleiro (ninguém digita).
         public static bool CountsFromBoard(string name) =>
@@ -198,9 +195,10 @@ namespace RoyalAves.Gameplay
             }
         }
 
-        /// Um bloqueador saiu: o ícone voa de "from" (mundo) até o painel e o objetivo desce um. Sem esse objetivo na
-        /// fase, não faz nada.
-        public static void Collect(string name, Vector3 from, Sprite icon, float delay = 0f)
+        /// Um bloqueador quebrou: o objetivo desce um e o painel dá um pulinho. Nada voa até o painel: só sobe o que não
+        /// quebra (abelhas, cartas, pergaminhos), e esses cuidam do próprio voo. delay = espera a quebra aparecer.
+        /// Sem esse objetivo na fase, não faz nada.
+        public static void Collect(string name, float delay = 0f)
         {
             Sync();
             var manager = LevelManager.THIS;
@@ -208,73 +206,19 @@ namespace RoyalAves.Gameplay
             if (data == null || data.TargetCounters == null) return;
             var counter = data.TargetCounters.FirstOrDefault(c => c != null && c.targetLevel != null && c.targetLevel.name == name);
             if (counter == null || counter.count <= 0) return;
-            manager.StartCoroutine(Flight(manager, data, counter, from, icon, delay));
+            if (delay > 0f) manager.StartCoroutine(CountLater(manager, data, counter, delay));
+            else counter.CountBroken();
         }
 
-        static IEnumerator Flight(LevelManager manager, LevelData data, TargetCounter counter, Vector3 from, Sprite icon, float delay)
+        static IEnumerator CountLater(LevelManager manager, LevelData data, TargetCounter counter, float delay)
         {
-            var gui = UnityEngine.Object.FindObjectsByType<TargetGUI>(FindObjectsSortMode.None)
-                .FirstOrDefault(g => g.subTargetContainer == counter && g.image != null);
-            var field = manager.field;
-            GameObject holder = null;
-            AnimateItems barrier = null;
-            if (icon != null && gui != null && field != null)
-            {
-                holder = new GameObject("Objetivo coletado") { layer = field.gameObject.layer };
-                holder.transform.position = from + Vector3.back * 0.1f;
-                var drawn = holder.AddComponent<SpriteRenderer>();
-                drawn.sprite = icon; drawn.enabled = false;
-                drawn.sortingLayerName = PowerUpEffectOrder.SortingLayer; drawn.sortingOrder = PowerUpEffectOrder.Value + 7;
-                // trava: a partida não decide vitória/derrota com coleta no ar
-                barrier = holder.AddComponent<AnimateItems>(); barrier.target = true; manager.animateItems.Add(barrier);
-                if (delay > 0f) yield return new WaitForSeconds(delay);
-                if (holder != null)
-                {
-                    var unit = field != null ? field.squareWidth * Mathf.Abs(field.transform.lossyScale.x) : 1f;
-                    var size = unit * FlySize / Mathf.Max(0.0001f, Mathf.Max(icon.bounds.size.x, icon.bounds.size.y));
-                    var start = holder.transform.position;
-                    var end = Destination(gui, start);
-                    var side = UnityEngine.Random.value < 0.5f ? -1f : 1f;
-                    var bend = Vector3.Lerp(start, end, 0.35f) + new Vector3(side * unit * UnityEngine.Random.Range(0.8f, 1.6f), -unit * 0.4f, 0f);
-                    var spin = side * UnityEngine.Random.Range(160f, 300f);
-                    drawn.enabled = true;
-                    for (var t = 0f; t < FlySeconds && holder != null; t += Time.deltaTime)
-                    {
-                        var u = t / FlySeconds;
-                        var e = u * u * (3f - 2f * u);
-                        holder.transform.position = Vector3.Lerp(Vector3.Lerp(start, bend, e), Vector3.Lerp(bend, end, e), e);
-                        // salta ao sair e encolhe chegando
-                        var pop = 1f + 0.25f * Mathf.Sin(Mathf.Clamp01(u * 4f) * Mathf.PI);
-                        holder.transform.localScale = Vector3.one * (size * pop * Mathf.Lerp(1f, 0.55f, e));
-                        holder.transform.rotation = Quaternion.Euler(0f, 0f, spin * e);
-                        yield return null;
-                    }
-                }
-            }
-            else if (delay > 0f) yield return new WaitForSeconds(delay);
-
-            if (barrier != null && manager != null) manager.animateItems.Remove(barrier);
+            // trava: a partida não decide vitória/derrota com uma quebra ainda por contar
+            var holder = new GameObject("Quebra por contar");
+            var barrier = holder.AddComponent<AnimateItems>(); barrier.target = true; manager.animateItems.Add(barrier);
+            yield return new WaitForSeconds(delay);
+            if (manager != null) manager.animateItems.Remove(barrier);
             if (holder != null) UnityEngine.Object.Destroy(holder);
-            if (manager == null || manager.levelData != data) yield break;
-            if (gui != null) gui.PlayCollectionArrival();
-            if (counter.count > 0) counter.changeCount(-1);
-        }
-
-        // Onde o painel do objetivo fica no mundo.
-        static Vector3 Destination(TargetGUI gui, Vector3 from)
-        {
-            var camera = Camera.main;
-            if (camera == null) return from + Vector3.up * 5f;
-            var depth = Mathf.Abs(camera.transform.position.z - from.z);
-            var canvas = gui.GetComponentInParent<Canvas>();
-            var world = gui.image.rectTransform.TransformPoint(gui.image.rectTransform.rect.center);
-            if (canvas != null && canvas.renderMode != RenderMode.WorldSpace)
-            {
-                var screen = RectTransformUtility.WorldToScreenPoint(canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera, world);
-                world = camera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, depth));
-            }
-            world.z = from.z;
-            return world;
+            if (manager != null && manager.levelData == data && counter.count > 0) counter.CountBroken();
         }
     }
 }

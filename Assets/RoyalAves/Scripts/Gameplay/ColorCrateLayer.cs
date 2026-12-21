@@ -162,6 +162,7 @@ namespace RoyalAves.Gameplay
             {
                 BlockerSounds.Play(BlockerSounds.CrateBreak, 1f, 0.03f);
                 WoodShards.BreakCrate(view, tones);
+                BreakAccent.Play(cell.field, centre, size.x, gameObject.layer, tones);
             }
             view.enabled = false;
             if (shadow != null) Destroy(shadow.gameObject);
@@ -169,7 +170,7 @@ namespace RoyalAves.Gameplay
             var below = cell.subSquares.LastOrDefault(s => s != null && s != layer && s.type == layer.type);
             if (below != null) below.GetComponent<ColorCrateLayer>()?.Shake(1f);
             // era a última camada: o caixote conta para o objetivo
-            else BlockerGoals.Collect(BlockerGoals.ColorCrates, cell.transform.position, states.Length > 0 ? states[0] : null);
+            else BlockerGoals.Collect(BlockerGoals.ColorCrates);
             cell.CompleteLayerRemoval(layer);
         }
 

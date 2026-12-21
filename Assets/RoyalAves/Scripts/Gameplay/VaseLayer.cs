@@ -178,9 +178,10 @@ namespace RoyalAves.Gameplay
                 Show(art);
                 VaseShards.Burst(field, view, art, unit);
                 BlockerBits.Crumbs(field, view.bounds.center, unit, 0.34f, BreakCrumbs, 1.15f, gameObject.layer, Ceramic, true);
+                BreakAccent.Play(field, view.bounds.center, unit, gameObject.layer, Ceramic);
                 view.enabled = false;
             }
-            BlockerGoals.Collect(BlockerGoals.Vases, cell.transform.position, whole);
+            BlockerGoals.Collect(BlockerGoals.Vases);
             cell.CompleteLayerRemoval(layer);
         }
 
