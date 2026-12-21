@@ -30,8 +30,8 @@ namespace RoyalAves.Guilds
         }
 
         [Header("Acesso")]
-        [Tooltip("Fases vencidas para poder entrar ou criar uma guilda (Royal Match: 21).")]
-        [Min(0)] public int unlockLevel = 21;
+        [Tooltip("Fases vencidas para poder entrar ou criar uma guilda (Royal Match: 21; aqui a tela de equipes abre na 51).")]
+        [Min(0)] public int unlockLevel = 51;
         [Tooltip("Moedas para criar uma guilda (Royal Match: 100).")]
         [Min(0)] public int createCost = 100;
         [Min(2)] public int capacity = 50;

@@ -15,7 +15,7 @@ namespace RoyalAves.Guilds
         Task<List<Guild>> SearchAsync(GuildPlayer actor, string query);
         Task<List<Guild>> RankingAsync(GuildRanking ranking, int count);
 
-        Task<GuildResult> CreateAsync(GuildPlayer actor, string name, string description, int emblem, GuildAccess access, int minLevel);
+        Task<GuildResult> CreateAsync(GuildPlayer actor, string name, string description, int emblem, GuildAccess access, int minLevel, int league = 0);
         /// Guilda aberta: entra na hora. Fechada: vira pedido (result.pending).
         Task<GuildResult> JoinAsync(GuildPlayer actor, string guildId);
         Task<GuildResult> CancelJoinRequestAsync(GuildPlayer actor, string guildId);

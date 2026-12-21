@@ -88,6 +88,7 @@ namespace RoyalAves.Guilds
         public GuildAccess access;
         public int minLevel;
         public int capacity;
+        public int league;          // liga escolhida na criação (índice na lista de ligas da tela de equipes)
         public long createdAt;
         public List<GuildMember> members = new List<GuildMember>();
         public List<GuildJoinRequest> joinRequests = new List<GuildJoinRequest>();

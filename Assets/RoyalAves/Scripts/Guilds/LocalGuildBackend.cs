@@ -157,7 +157,7 @@ namespace RoyalAves.Guilds
 
         // ------------------------------------------------------------------------------------------ entrar e sair
 
-        public Task<GuildResult> CreateAsync(GuildPlayer actor, string name, string description, int emblem, GuildAccess access, int minLevel)
+        public Task<GuildResult> CreateAsync(GuildPlayer actor, string name, string description, int emblem, GuildAccess access, int minLevel, int league = 0)
         {
             if (actor.level < R.unlockLevel) return Fail($"As guildas abrem na fase {R.unlockLevel}.");
             if (Of(actor.id) != null) return Fail("Saia da sua guilda antes de criar outra.");
@@ -168,7 +168,7 @@ namespace RoyalAves.Guilds
             var guild = new Guild
             {
                 id = NewId("guild"), name = name, description = Clip(description, R.descriptionMaxLength), emblem = Mathf.Max(0, emblem),
-                access = access, minLevel = minLevel, capacity = R.capacity, createdAt = GuildClock.Now, weekKey = GuildClock.WeekKey(GuildClock.Now),
+                access = access, minLevel = minLevel, league = Mathf.Max(0, league), capacity = R.capacity, createdAt = GuildClock.Now, weekKey = GuildClock.WeekKey(GuildClock.Now),
             };
             guild.members.Add(NewMember(actor.id, actor.name, actor.avatar, actor.level, actor.stars, GuildRole.Leader));
             foreach (var other in Data.guilds) other.joinRequests.RemoveAll(r => r.playerId == actor.id);

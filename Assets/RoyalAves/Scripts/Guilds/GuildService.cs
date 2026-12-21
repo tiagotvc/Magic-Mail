@@ -151,11 +151,14 @@ namespace RoyalAves.Guilds
 
         // ------------------------------------------------------------------------------------------ entrar e sair
 
-        public static async Task<GuildResult> Create(string name, string description, int emblem, GuildAccess access, int minLevel)
+        public static Task<GuildResult> Create(string name, string description, int emblem, GuildAccess access, int minLevel) =>
+            Create(name, description, emblem, access, minLevel, 0);
+
+        public static async Task<GuildResult> Create(string name, string description, int emblem, GuildAccess access, int minLevel, int league)
         {
             var cost = Rules.createCost;
             if (Coins < cost) return GuildResult.Fail($"Você precisa de {CoinFormat.Short(cost)} moedas para criar uma guilda.");
-            var result = await Backend.CreateAsync(Me, name, description, emblem, access, minLevel);
+            var result = await Backend.CreateAsync(Me, name, description, emblem, access, minLevel, league);
             if (result.ok && cost > 0 && InitScript.Instance != null) InitScript.Instance.SpendGems(cost);
             return Apply(result);
         }
