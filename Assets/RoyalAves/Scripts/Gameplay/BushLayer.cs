@@ -1,9 +1,10 @@
 // Arbusto (tipo "em camadas"): escultura de folhas 2x2 dentro de um nicho de porcelana. Ocupa as quatro casas, sem peça
 // embaixo, e tem 5 estados: cada combinação numa casa vizinha ou power-up que acerte uma das casas poda um pouco, do
 // arbusto cheio até a coruja esculpida. No quinto golpe ele se desfaz em folhas, o nicho some e nasce GRAMA nas casas
-// dele e em volta (4x4). São duas metas: "Bushes" conta os arbustos (desce quando cada um quebra, depois que a grama dele
-// nasce) e a meta de grama (SugarSquare) conta, desde o começo, a grama que os arbustos vão plantar (BlockerGoals.GrassLeft);
-// a fase não acaba com grama dele no tabuleiro. Fase com quatro metas fica só com a de grama.
+// dele e em volta (4x4). A meta é a grama (SugarSquare): conta, desde o começo, a grama que os arbustos vão plantar
+// (BlockerGoals.GrassLeft), e a fase não acaba com grama dele no tabuleiro. Como a grama só nasce quando ele quebra,
+// quebrar o arbusto é obrigatório. As fases não usam a meta "Bushes" (o ícone se confunde com a folhagem); se uma fase
+// a tiver, ela desce quando o arbusto quebra, depois que a grama dele nasce.
 // Nenhuma peça entra nas casas dele, nem com folhagem por cima (Square.CanGoInto consulta HasSolidLayer).
 // Não é a Folhagem (FoliageLayer): ela é uma cobertura de cima (top layer), de um golpe só, e pode ficar por cima do
 // arbusto; enquanto houver cobertura por cima, o golpe é dela.

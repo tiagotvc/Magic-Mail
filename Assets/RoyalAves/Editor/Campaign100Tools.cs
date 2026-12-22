@@ -1413,7 +1413,7 @@ namespace RoyalAves.EditorTools
             if (map.IndexOfAny(new[] { 'c', 'd', 'C', 'D' }) >= 0) goals.Add("SolidBlock");
             if (map.IndexOfAny(new[] { 'v', 'V' }) >= 0) goals.Add(BlockerGoals.Vases);
             if (map.IndexOf('h') >= 0) goals.Add(BlockerGoals.Bees);
-            if (map.IndexOf('B') >= 0) goals.Add(BlockerGoals.Bushes);
+            // o arbusto não é meta (o ícone dele se confunde com a folhagem): a meta é a grama que ele planta, logo abaixo
             if (map.IndexOfAny(Crates.ToCharArray()) >= 0) goals.Add(BlockerGoals.ColorCrates);
             if (map.IndexOfAny(Shelves.ToCharArray()) >= 0) goals.Add(BlockerGoals.Potions);
             if (map.IndexOf('b') >= 0) goals.Add(BlockerGoals.Bamboo);
@@ -1425,9 +1425,7 @@ namespace RoyalAves.EditorTools
             var covers = map + (recipe.cover == null ? "" : string.Concat(recipe.cover));
             if (goals.Count == 0 && covers.IndexOf('s') >= 0) goals.Add("Moss");
             if (covers.IndexOf('f') >= 0) goals.Add("Foliage");
-            // o painel de objetivos mostra até quatro; sem espaço, o arbusto fica só com a meta de grama (ela só nasce quando
-            // ele quebra, então quebrar o arbusto continua obrigatório)
-            if (goals.Count > 4 && goals.Contains(BlockerGoals.Bushes) && goals.Contains("SugarSquare")) goals.Remove(BlockerGoals.Bushes);
+            // o painel de objetivos mostra até quatro
             if (goals.Count > 4) throw new InvalidOperationException("Fase " + number + " com mais de quatro objetivos.");
             if (goals.Count == 0) throw new InvalidOperationException("Fase " + number + " sem objetivo.");
 
