@@ -147,7 +147,7 @@ namespace SweetSugar.Scripts.GUI
 
             if (name == "FailedPrice")
             {
-                txt.text = RoyalAves.Meta.CoinFormat.Short(LevelManager.THIS.FailedCost); // Correio Mágico: 10k from 10,000
+                txt.text = RoyalAves.Meta.CoinFormat.Short(LevelManager.THIS.ContinueCost); // Correio Mágico: 10k from 10,000
             }
 
             if (name == "FailedDescription")

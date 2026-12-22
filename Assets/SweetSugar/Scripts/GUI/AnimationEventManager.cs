@@ -646,9 +646,10 @@ namespace SweetSugar.Scripts.GUI
 
         public void BuyFailed(GameObject button)
         {
-            if (InitScript.Gems >= LevelManager.THIS.FailedCost)
+            if (InitScript.Gems >= LevelManager.THIS.ContinueCost)
             {
-                InitScript.Instance.SpendGems(LevelManager.THIS.FailedCost);
+                InitScript.Instance.SpendGems(LevelManager.THIS.ContinueCost);
+                LevelManager.THIS.ContinuesBought++;
                 button.GetComponent<Button>().interactable = false;
                 GoOnFailed();
                 GetComponent<Animation>()["bannerFailed"].speed = 1;

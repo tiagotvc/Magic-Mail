@@ -108,6 +108,9 @@ namespace SweetSugar.Scripts.Core
         public FieldBoard field => fieldBoards.Count > 0? fieldBoards[CurrentSubLevel - 1]: null;
         //EDITOR: cost of continue after failing 
         public int FailedCost;
+        // Correio Mágico: cada continuação comprada com moedas na mesma tentativa dobra o preço da próxima (900, 1800, 3600...).
+        public int ContinuesBought;
+        public int ContinueCost => (int)global::System.Math.Min(int.MaxValue, (long)FailedCost << Mathf.Min(ContinuesBought, 30));
         //EDITOR: moves gived to continue
         public int ExtraFailedMoves = 5;
         //EDITOR: time gived to continue
@@ -341,6 +344,7 @@ namespace SweetSugar.Scripts.Core
                     case GameState.PrepareGame://preparing and initializing  the game
                         StartCoroutine(AI.THIS.CheckPossibleCombines());
                         CrosssceneData.passLevelCounter++;
+                        ContinuesBought = 0;
                         PrepareGame();
                         _colorGenerator = new ColorGenerator();
                         GenerateLevel(_colorGenerator);
