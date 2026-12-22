@@ -78,7 +78,7 @@ namespace RoyalAves.Effects
                     if (sq == null || sq.IsNone()) continue;
                     var it = sq.Item;
                     if (it == null || !it.isActiveAndEnabled || it.falling || it.destroying || it.square != sq ||
-                        !it.Combinable || it.IsMulticolorReserved) continue;
+                        !it.CanMatchByColor || it.IsMulticolorReserved) continue; // power-up guarda a cor de origem, mas não faz match por cor
                     items[c, r] = it;
                     color[c, r] = it.color;
                     movable[c, r] = sq.CanGoOut() && sq.CanGoInto() && !sq.IsItemLocked;
