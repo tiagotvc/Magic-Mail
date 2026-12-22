@@ -1419,10 +1419,11 @@ namespace RoyalAves.EditorTools
             if (map.IndexOf('b') >= 0) goals.Add(BlockerGoals.Bamboo);
             if (map.IndexOf('r') >= 0) goals.Add(BlockerGoals.Runes);
             if (map.IndexOfAny(new[] { 'g', 'C', 'D', 'V' }) >= 0) goals.Add("SugarSquare");
-            // folhagem e slime escondem o objetivo; só são o objetivo quando a fase não tem mais nada para limpar
+            // o slime esconde o objetivo e só é objetivo quando a fase não tem mais nada para limpar; a folhagem é sempre
+            // objetivo (a fase não termina com folhagem no tabuleiro)
             var covers = map + (recipe.cover == null ? "" : string.Concat(recipe.cover));
             if (goals.Count == 0 && covers.IndexOf('s') >= 0) goals.Add("Moss");
-            if (goals.Count == 0 && covers.IndexOf('f') >= 0) goals.Add("Foliage");
+            if (covers.IndexOf('f') >= 0) goals.Add("Foliage");
             // o painel de objetivos mostra até quatro
             if (goals.Count > 4) throw new InvalidOperationException("Fase " + number + " com mais de quatro objetivos.");
             if (goals.Count == 0) throw new InvalidOperationException("Fase " + number + " sem objetivo.");

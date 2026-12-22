@@ -199,6 +199,9 @@ namespace RoyalAves.Meta
             var name = target.GetTargetName();
             var fromBoard = RoyalAves.Gameplay.BlockerGoals.Count(level, name);
             if (fromBoard > 0) return fromBoard;
+            // folhagem e slime contam as casas cobertas (o tipo deles não tem nome na lista de blocos)
+            if (name == "Foliage") return RoyalAves.Gameplay.FoliageLayer.CountCells(level);
+            if (name == "Moss") return RoyalAves.Gameplay.MossLayer.CountCells(level);
             if (!System.Enum.TryParse(name, out SweetSugar.Scripts.Blocks.SquareTypes block)) return target.count;
             var cells = 0;
             foreach (var field in level.fields)
