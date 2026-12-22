@@ -1109,7 +1109,12 @@ namespace SweetSugar.Scripts.Items
                     var cascadeMatch = selectMany.Distinct().ToList();
                     if (cascadeMatch.Any(x => x != null && x.NextType != ItemsTypes.NONE))
                         yield return new WaitWhileDestroyPipeline(cascadeMatch, new Delays());
-                    else cascadeMatch.ForEach(x => x?.DestroyItem());
+                    else
+                    {
+                        DestroyingByMatch = true;
+                        try { cascadeMatch.ForEach(x => x?.DestroyItem()); }
+                        finally { DestroyingByMatch = false; }
+                    }
                     if(square != null && square.type == SquareTypes.JellyBlock)
                         LevelManager.THIS.levelData.GetTargetObject().CheckSquares(selectMany.Select(i => i.square).ToArray());
                 }
@@ -1201,7 +1206,7 @@ namespace SweetSugar.Scripts.Items
         private bool CheckNearSquare(bool nearEmptySquareDetected, Square checkingSquare)
         {
             if (!square.CanFallDiagonallyTo(checkingSquare)) return nearEmptySquareDetected;
-            if (!checkingSquare.IsNone() && checkingSquare.CanGoInto() && checkingSquare.Item == null && !falling)
+            if (!checkingSquare.IsNone() && checkingSquare.CanGoInto() && checkingSquare.Item == null && !checkingSquare.RefillHeld && !falling)
             {
                 if ((checkingSquare.Item == null || (bool)checkingSquare.Item?.destroying ||
                      (bool)checkingSquare.Item?.falling) && checkingSquare.GetItemAbove() == null)
@@ -1350,6 +1355,11 @@ namespace SweetSugar.Scripts.Items
             destroying = false;
         }
 
+        /// Correio Mágico: quanto a casa que um power-up/booster esvaziou espera, a partir da quebra, para receber peça.
+        public static float PowerUpRefillHold = 0.35f;
+        /// Ligado enquanto as peças de um match são quebradas (essas não seguram a casa).
+        public static bool DestroyingByMatch;
+
         public void DestroyItem(bool showScore = false, bool particles = true, Item explodedItem = null, bool explEffect = false, bool playerActivated = false)
         {
             if (IsMulticolorReserved) return;
@@ -1401,6 +1411,9 @@ namespace SweetSugar.Scripts.Items
             if (this == null) return;
             RestoreBoardScale();
             destroying = true;
+            // Correio Mágico: quebra por power-up ou booster (não por match): a casa demora um pouco mais para receber
+            // peça nova, para a explosão ser vista com a casa vazia.
+            if (!DestroyingByMatch && square != null) square.HoldRefill(PowerUpRefillHold);
             LevelManager.THIS.FindMatches();
 
             if (LevelManager.THIS.DebugSettings.DestroyLog)

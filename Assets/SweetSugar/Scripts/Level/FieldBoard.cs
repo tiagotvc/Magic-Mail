@@ -165,7 +165,7 @@ namespace SweetSugar.Scripts.Level
                  var astray = piece != null && !ghost && idle && !piece.falling && !piece.destroying && !piece.IsMulticolorReserved && !piece.dragThis &&
                               Vector2.Distance(cell.transform.position, piece.transform.position) > 0.3f;
                  // casa vazia (não é entrada) com a peça de cima parada, sem cair nela
-                 var above = piece == null && idle && !cell.isEnterPoint && OpenForFlow(cell) ? cell.GetPreviousSquare() : null;
+                 var above = piece == null && idle && !cell.isEnterPoint && !cell.RefillHeld && OpenForFlow(cell) ? cell.GetPreviousSquare() : null;
                  var hungry = above != null && above.Item != null && above.CanGoOut() && Resting(above.Item, above);
                  if (!ghost && !stopped && !astray && !hungry) { suspects.Remove(cell); continue; }
                  if (suspects.Add(cell)) continue;

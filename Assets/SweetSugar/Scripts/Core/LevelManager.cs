@@ -1693,6 +1693,14 @@ namespace SweetSugar.Scripts.Core
             yield return new WaitWhile(()=>StopFall);
             yield return new WaitWhileFall();
             yield return new WaitWhileCollect();
+            // Correio Mágico: casas esvaziadas por power-up seguram a reposição um pouco (Square.HoldRefill). A jogada só
+            // termina depois que elas recebem as peças.
+            if (Time.time < Square.RefillHoldUntilAny)
+            {
+                for (var held = 0f; held < 3f && Time.time < Square.RefillHoldUntilAny; held += Time.deltaTime) yield return null;
+                yield return new WaitForSeconds(0.15f);
+                yield return new WaitWhileFall();
+            }
             // Correio Mágico: a light ball solta as peças só no fim da sequência dela, quando as esperas acima já passaram.
             // Sem isto a jogada era liberada com peças e bombas ainda explodindo. Tem limite para nunca prender o jogo.
             for (var waited = 0f; waited < 6f && (StopFall || field.GetItems(false, null, false).Any(i => i != null && (i.destroying || i.IsMulticolorReserved))); waited += Time.deltaTime)
