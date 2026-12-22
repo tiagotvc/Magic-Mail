@@ -532,10 +532,19 @@ namespace SweetSugar.Scripts.Items
                              switchItem.square.GetSubSquare().CanGoOut())
                         LevelManager.THIS.StartCoroutine(Switching());
                     else
+                    {
                         ResetDrag();
+                        return (null, null);
+                    }
                 }
                 else
+                {
+                    // Correio Mágico: troca recusada (casa vazia, bloqueio, borda). O ResetDrag já soltou a jogada; devolver esta
+                    // peça fazia quem chamou marcá-la de novo como usedItem, e peça marcada não olha a casa de baixo: ela parava
+                    // em cima de um buraco até a próxima jogada (fase 34).
                     ResetDrag();
+                    return (null, null);
+                }
 
                 return (this, switchItem);
             }

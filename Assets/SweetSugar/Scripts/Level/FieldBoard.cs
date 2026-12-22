@@ -164,13 +164,22 @@ namespace SweetSugar.Scripts.Level
                  var idle = !LevelManager.THIS.DragBlocked && !LevelManager.THIS.findMatchesStarted && !LevelManager.THIS.StopFall;
                  var astray = piece != null && !ghost && idle && !piece.falling && !piece.destroying && !piece.IsMulticolorReserved && !piece.dragThis &&
                               Vector2.Distance(cell.transform.position, piece.transform.position) > 0.3f;
-                 if (!ghost && !stopped && !astray) { suspects.Remove(cell); continue; }
+                 // casa vazia (não é entrada) com a peça de cima parada, sem cair nela
+                 var above = piece == null && idle && !cell.isEnterPoint && OpenForFlow(cell) ? cell.GetPreviousSquare() : null;
+                 var hungry = above != null && above.Item != null && above.CanGoOut() && Resting(above.Item, above);
+                 if (!ghost && !stopped && !astray && !hungry) { suspects.Remove(cell); continue; }
                  if (suspects.Add(cell)) continue;
                  suspects.Remove(cell);
 #if UNITY_EDITOR
-                 Debug.LogWarning($"[Tabuleiro] casa ({cell.col},{cell.row}) presa: {(ghost ? "apontava para uma peça que já saiu" : astray ? "peça parada fora do lugar" : "entrada sem gerar peças")}. Liberada.");
+                 Debug.LogWarning($"[Tabuleiro] casa ({cell.col},{cell.row}) presa: {(ghost ? "apontava para uma peça que já saiu" : astray ? "peça parada fora do lugar" : hungry ? $"vazia e a peça de cima ({above.col},{above.row}) não caía{(Item.usedItem == above.Item || Item.usedItemSecond == above.Item ? ", marcada como peça da troca" : "")}" : "entrada sem gerar peças")}. Liberada.");
 #endif
                  if (ghost) cell.Item = null;      // a própria casa volta a gerar, se for entrada
+                 else if (hungry)
+                 {
+                     // peça marcada como a da troca não olha a casa de baixo (Item.Update)
+                     if (Item.usedItem == above.Item || Item.usedItemSecond == above.Item) Item.usedItem = Item.usedItemSecond = null;
+                     above.Item.CheckSquareBelow();
+                 }
                  else if (astray)
                  {
                      piece.needFall = false;
@@ -179,6 +188,10 @@ namespace SweetSugar.Scripts.Level
                  else cell.KickSpawn();
              }
          }
+
+         static bool Resting(Item piece, Square cell) =>
+             piece.gameObject.activeSelf && piece.square == cell && !piece.falling && !piece.needFall && !piece.destroying &&
+             !piece.IsMulticolorReserved && !piece.dragThis && piece.NextType == ItemsTypes.NONE;
 
          static bool OpenForFlow(Square square) =>
              square != null && !square.IsNone() && !square.IsUndestroyable() && square.GetSubSquare().CanGoInto() && square.GetSubSquare().CanGoOut() && !square.HasSolidLayer();
