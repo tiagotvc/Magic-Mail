@@ -195,6 +195,9 @@ namespace RoyalAves.Meta
         // ela vem zerada, então aqui se contam as casas da fase que têm aquele bloco.
         static int GoalAmount(LevelData level, SweetSugar.Scripts.TargetScripts.TargetSystem.TargetCounter target)
         {
+            if (level != null && target.targetLevel != null && target.GetTargetName() == "SugarSquare" &&
+                RoyalAves.Gameplay.BlockerGoals.HasBushGrass(level))
+                return RoyalAves.Gameplay.BlockerGoals.GrassLeft(level);   // inclui a grama que os arbustos vão plantar
             if (target.count > 0 || level == null || level.fields == null || target.targetLevel == null) return target.count;
             var name = target.GetTargetName();
             var fromBoard = RoyalAves.Gameplay.BlockerGoals.Count(level, name);

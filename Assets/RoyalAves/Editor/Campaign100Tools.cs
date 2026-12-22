@@ -1418,13 +1418,16 @@ namespace RoyalAves.EditorTools
             if (map.IndexOfAny(Shelves.ToCharArray()) >= 0) goals.Add(BlockerGoals.Potions);
             if (map.IndexOf('b') >= 0) goals.Add(BlockerGoals.Bamboo);
             if (map.IndexOf('r') >= 0) goals.Add(BlockerGoals.Runes);
-            if (map.IndexOfAny(new[] { 'g', 'C', 'D', 'V' }) >= 0) goals.Add("SugarSquare");
+            // o arbusto planta grama ao quebrar: a grama dele é meta também
+            if (map.IndexOfAny(new[] { 'g', 'C', 'D', 'V', 'B' }) >= 0) goals.Add("SugarSquare");
             // o slime esconde o objetivo e só é objetivo quando a fase não tem mais nada para limpar; a folhagem é sempre
             // objetivo (a fase não termina com folhagem no tabuleiro)
             var covers = map + (recipe.cover == null ? "" : string.Concat(recipe.cover));
             if (goals.Count == 0 && covers.IndexOf('s') >= 0) goals.Add("Moss");
             if (covers.IndexOf('f') >= 0) goals.Add("Foliage");
-            // o painel de objetivos mostra até quatro
+            // o painel de objetivos mostra até quatro; sem espaço, o arbusto fica só com a meta de grama (ela só nasce quando
+            // ele quebra, então quebrar o arbusto continua obrigatório)
+            if (goals.Count > 4 && goals.Contains(BlockerGoals.Bushes) && goals.Contains("SugarSquare")) goals.Remove(BlockerGoals.Bushes);
             if (goals.Count > 4) throw new InvalidOperationException("Fase " + number + " com mais de quatro objetivos.");
             if (goals.Count == 0) throw new InvalidOperationException("Fase " + number + " sem objetivo.");
 

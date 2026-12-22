@@ -1,8 +1,9 @@
 // Arbusto (tipo "em camadas"): escultura de folhas 2x2 dentro de um nicho de porcelana. Ocupa as quatro casas, sem peça
 // embaixo, e tem 5 estados: cada combinação numa casa vizinha ou power-up que acerte uma das casas poda um pouco, do
 // arbusto cheio até a coruja esculpida. No quinto golpe ele se desfaz em folhas, o nicho some e nasce GRAMA nas casas
-// dele e em volta (4x4). O objetivo dele é a grama: a meta "Bushes" conta, desde o começo, a grama que os arbustos vão
-// plantar (BlockerGoals.BushGrass) e só desce quando essa grama é destruída; a fase não acaba com grama dele no tabuleiro.
+// dele e em volta (4x4). São duas metas: "Bushes" conta os arbustos (desce quando cada um quebra, depois que a grama dele
+// nasce) e a meta de grama (SugarSquare) conta, desde o começo, a grama que os arbustos vão plantar (BlockerGoals.GrassLeft);
+// a fase não acaba com grama dele no tabuleiro. Fase com quatro metas fica só com a de grama.
 // Nenhuma peça entra nas casas dele, nem com folhagem por cima (Square.CanGoInto consulta HasSolidLayer).
 // Não é a Folhagem (FoliageLayer): ela é uma cobertura de cima (top layer), de um golpe só, e pode ficar por cima do
 // arbusto; enquanto houver cobertura por cima, o golpe é dela.
@@ -247,7 +248,7 @@ namespace RoyalAves.Gameplay
             var data = manager != null ? manager.levelData : null;
             var field = cell.field;
             if (bushView != null) bushView.enabled = false;
-            // a meta não desce aqui: ela é a grama que nasce agora, e desce quando cada uma for destruída
+            // a meta do arbusto desce depois que a grama dele nascer (Aftermath), para a fase não acabar antes da grama
             int minCol = int.MaxValue, maxCol = int.MinValue, minRow = int.MaxValue, maxRow = int.MinValue;
             foreach (var member in members)
             {
@@ -289,14 +290,20 @@ namespace RoyalAves.Gameplay
                         if (col < 0 || row < 0 || col >= field.fieldData.maxCols || row >= field.fieldData.maxRows) continue;
                         var square = field.GetSquare(col, row);
                         if (!PlantGrass(square)) continue;
-                        // nasceu onde a conta do começo não previa (a casa ficou livre depois): a meta sobe na hora
-                        if (!expected.Remove(new Vector2Int(col, row))) BlockerGoals.Adjust(BlockerGoals.Bushes, 1);
-                        field.StartCoroutine(WatchGrass(field, manager, data, square));
+                        // prevista: sai da parte "por nascer" da meta de grama. Fora da previsão (a casa ficou livre depois)
+                        // ela já entra na conta por estar no tabuleiro.
+                        if (expected.Remove(new Vector2Int(col, row))) BlockerGoals.GrassPlanted(data, 1);
                     }
                 if (GrassStep > 0f) yield return new WaitForSeconds(GrassStep);
             }
-            // previstas que não receberam grama (bloqueador no caminho, grama de outro arbusto): saem da meta
-            if (manager != null && manager.levelData == data) BlockerGoals.Adjust(BlockerGoals.Bushes, -expected.Count);
+            // previstas que não receberam grama (bloqueador no caminho, grama de outro arbusto): saem da meta de grama;
+            // e agora, com a grama no tabuleiro, o arbusto conta como quebrado
+            if (manager != null && manager.levelData == data)
+            {
+                BlockerGoals.GrassPlanted(data, expected.Count);
+                BlockerGoals.Collect(BlockerGoals.Bushes);
+                if (!manager.DragBlocked && BlockerGoals.GrassLeft(data) == 0) manager.CheckWinLose();
+            }
             // o nicho encolhe e some
             if (frame != null)
             {
@@ -318,23 +325,6 @@ namespace RoyalAves.Gameplay
             if (square == null || square.IsNone() || square.type != SquareTypes.EmptySquare) return false;
             square.SetType(SquareTypes.SugarSquare, Mathf.Max(1, GrassLayers), SquareTypes.NONE, 0);
             return true;
-        }
-
-        static bool HasGrass(Square square)
-        {
-            if (square == null || square.subSquares == null) return false;
-            for (var i = 0; i < square.subSquares.Count; i++)
-                if (square.subSquares[i] != null && square.subSquares[i].type == SquareTypes.SugarSquare) return true;
-            return false;
-        }
-
-        // A grama plantada por um arbusto conta na meta dele: quando ela sai, a meta desce.
-        // (Coberta por slime ela continua lá embaixo, então ainda conta.)
-        static IEnumerator WatchGrass(FieldBoard field, LevelManager manager, LevelData data, Square square)
-        {
-            while (field != null && square != null && manager != null && manager.levelData == data && HasGrass(square)) yield return null;
-            if (field == null || square == null || manager == null || manager.levelData != data) yield break;
-            BlockerGoals.Collect(BlockerGoals.Bushes);
         }
 
         void OnDestroy()

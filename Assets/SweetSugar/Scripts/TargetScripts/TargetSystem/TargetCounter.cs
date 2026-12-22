@@ -76,7 +76,9 @@ namespace SweetSugar.Scripts.TargetScripts.TargetSystem
                 : targetLevel.name == "FlyingLetters" && owner != null
                 ? RoyalAves.Gameplay.ItemFlyingLetter.CountLetters(owner)
                 : targetLevel.name == "Mailbags" && owner != null
-                ? RoyalAves.Gameplay.ItemMailbag.CountBags(owner) : GetCountForSquares(false);
+                ? RoyalAves.Gameplay.ItemMailbag.CountBags(owner)
+                : targetLevel.name == "SugarSquare" && RoyalAves.Gameplay.BlockerGoals.HasBushGrass(owner)
+                ? RoyalAves.Gameplay.BlockerGoals.GrassLeft(owner) : GetCountForSquares(false);
             NotFinishUntilMoveOut = _NotFinishUntilMoveOut;
             Savecount = count;
             this.color = color;
@@ -85,6 +87,14 @@ namespace SweetSugar.Scripts.TargetScripts.TargetSystem
 
         private int GetCountForSquares(bool subLevel)
         {
+            // Correio Mágico: com arbusto na fase, a grama conta também a que ele ainda vai plantar (e é contada direto no
+            // tabuleiro, porque a que nasce no meio da partida não entra na lista de TargetComponent).
+            if (targetLevel.name == "SugarSquare")
+            {
+                var playing = LevelManager.THIS != null ? LevelManager.THIS.levelData : null;
+                if (RoyalAves.Gameplay.BlockerGoals.HasBushGrass(playing))
+                    return count = RoyalAves.Gameplay.BlockerGoals.GrassLeft(playing);
+            }
             if (targetLevel.name == "RoutePotions")
                 return subLevel && LevelManager.THIS != null && LevelManager.THIS.field != null
                     ? LevelManager.THIS.field.GetComponentsInChildren<RoyalAves.Gameplay.RouteCentralCell>().Sum(c => 4-c.BrokenCount)/4 : count;
