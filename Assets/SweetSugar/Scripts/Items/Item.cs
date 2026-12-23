@@ -198,6 +198,8 @@ namespace SweetSugar.Scripts.Items
         public GameObject plusTimeObj;
 
         [HideInInspector] public Item explodedItem;
+        /// Correio Mágico: a peça foi quebrada pelo line cleaner; a quebra dela não golpeia as casas vizinhas.
+        [global::System.NonSerialized] public bool hitByLineCleaner;
         private bool destroycoroutineStarted;
         [HideInInspector] public bool powerUpFormationMatch;
         bool fallingDebrisVisual;
@@ -216,6 +218,7 @@ namespace SweetSugar.Scripts.Items
             if (powerUpFormationMatch || fallingDebrisVisual) HideSprites(false);
             fallingDebrisVisual = false;
             powerUpFormationMatch = false;
+            hitByLineCleaner = false;
             switch (currentType)
             {
                 case ItemsTypes.INGREDIENT:
@@ -1385,6 +1388,7 @@ namespace SweetSugar.Scripts.Items
             }
 
             this.explodedItem = explodedItem;
+            hitByLineCleaner = Square.LineCleanerImpact > 0;
             if (!playerActivated && ((!explodedItem && (!marmaladeTarget || (!marmaladeTarget?.activeSelf ?? false)) &&
                 (combinationID == explodedItem?.GetHashCode() || dontDestroyOnThisMove || needFall)) || !Explodable))
             {

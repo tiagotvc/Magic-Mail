@@ -2012,8 +2012,11 @@ namespace SweetSugar.Scripts.Core
                 {
                     var sq = ordered[index];
                     if (sq.type == SquareTypes.JellyBlock) levelData.GetTargetObject().CheckSquares(new[] { sq });
-                    if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
-                    sq.DestroyBlock();
+                    using (Square.LineCleanerScope())
+                    {
+                        if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
+                        sq.DestroyBlock();
+                    }
                 });
                 if (axeWait > 0f)
                 {
@@ -2027,8 +2030,11 @@ namespace SweetSugar.Scripts.Core
                 var arrowWait = RoyalAves.Effects.ArrowFlightEffect.Play(squares.ToList(), sq =>
                 {
                     if (sq.type == SquareTypes.JellyBlock) levelData.GetTargetObject().CheckSquares(new[] { sq });
-                    if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
-                    sq.DestroyBlock();
+                    using (Square.LineCleanerScope())
+                    {
+                        if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
+                        sq.DestroyBlock();
+                    }
                 });
                 ActivatedBoost = null;
                 StartCoroutine(FindMatchDelay(arrowWait));
@@ -2037,8 +2043,11 @@ namespace SweetSugar.Scripts.Core
             var wait = StripedShowPass(source != null ? source : square.gameObject, horizontal, squares, sq =>
             {
                 if(sq.type==SquareTypes.JellyBlock)levelData.GetTargetObject().CheckSquares(new[]{sq});
-                if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
-                sq.DestroyBlock();
+                using (Square.LineCleanerScope())
+                {
+                    if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
+                    sq.DestroyBlock();
+                }
             });
             ActivatedBoost = null;
             StartCoroutine(FindMatchDelay(wait));
@@ -2063,14 +2072,20 @@ namespace SweetSugar.Scripts.Core
                 ordered.Select(sq => sq.Item != null ? PieceColors.Of(sq.Item) : Color.clear).ToList(), index =>
             {
                 var sq = ordered[index];
-                if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
-                sq.DestroyBlock();
+                using (Square.LineCleanerScope())
+                {
+                    if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
+                    sq.DestroyBlock();
+                }
             });
             // O som do cajado (o raio) toca dentro do efeito (BoosterSounds.StaffBeam); o do canhão, dentro do CannonFireEffect.
             if (wait <= 0f) wait = CannonFireEffect.Play(squares, sq =>
             {
-                if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
-                sq.DestroyBlock();
+                using (Square.LineCleanerScope())
+                {
+                    if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
+                    sq.DestroyBlock();
+                }
             });
             if (squares.Any(i => i.type == SquareTypes.JellyBlock))
                 levelData.GetTargetObject().CheckSquares(squares.ToArray());

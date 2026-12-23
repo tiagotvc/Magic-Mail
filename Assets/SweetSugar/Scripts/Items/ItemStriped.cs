@@ -62,7 +62,7 @@ namespace SweetSugar.Scripts.Items
         private IEnumerator DestroyCor(Item item1, Item item2)
         {
             bool wasLocked = GetItem.square.IsItemLocked;
-            GetItem.square.DestroyBlock();
+            using (Square.LineCleanerScope()) GetItem.square.DestroyBlock();
             if (wasLocked)
             {
                 GetItem.StopDestroy();
@@ -98,15 +98,18 @@ namespace SweetSugar.Scripts.Items
                 {
                     if(sq.type==SquareTypes.JellyBlock)
                         LevelManager.THIS.levelData.GetTargetObject().CheckSquares(new[]{sq});
-                    if (itemsAtCell[sq] != null)
-                        itemsAtCell[sq].DestroyItem(true, GetItem, this);
-                    sq.DestroyBlock();
+                    using (Square.LineCleanerScope())
+                    {
+                        if (itemsAtCell[sq] != null)
+                            itemsAtCell[sq].DestroyItem(true, GetItem, this);
+                        sq.DestroyBlock();
+                    }
                 };
             float wait;
             if (crossX)
             {
                 wait = RoyalAves.Effects.CrossXBlast.Play(square, sqL, passed);
-                square.DestroyBlock();
+                using (Square.LineCleanerScope()) square.DestroyBlock();
             }
             else wait = LevelManager.THIS.StripedShowPass(gameObject, item1.currentType == ItemsTypes.HORIZONTAL_STRIPED, sqL, passed);
             yield return new WaitForSeconds(0.2f + wait);
@@ -174,6 +177,7 @@ namespace SweetSugar.Scripts.Items
                 item1.destroying = item2.destroying = true;
                 void Hit(Square cell)
                 {
+                    using var lineCleaner = Square.LineCleanerScope();
                     if (!originals.ContainsKey(cell) || !passed.Add(cell)) return;
                     if(cell.type==SquareTypes.JellyBlock)
                         manager.levelData.GetTargetObject().CheckSquares(new[]{cell});
@@ -250,6 +254,7 @@ namespace SweetSugar.Scripts.Items
             var passed = new HashSet<Square>();
             void Hit(Square cell)
             {
+                using var lineCleaner = Square.LineCleanerScope();
                 if (!passed.Add(cell)) return;
                 if(cell.type==SquareTypes.JellyBlock)
                     manager.levelData.GetTargetObject().CheckSquares(new[]{cell});
@@ -262,7 +267,7 @@ namespace SweetSugar.Scripts.Items
             if (evolved)
             {
                 wait = RoyalAves.Effects.CrossXBlast.Play(origin, blast, Hit);
-                origin.DestroyBlock();
+                using (Square.LineCleanerScope()) origin.DestroyBlock();
             }
             else
             {

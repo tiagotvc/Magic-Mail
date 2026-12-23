@@ -159,7 +159,7 @@ namespace RoyalAves.Meta
             {
                 case BoostType.Marmalade: return pt ? "Foguete" : "Firework";
                 case BoostType.Packages: return pt ? "Dinamite" : "Dynamite";
-                case BoostType.MulticolorCandy: return pt ? "Poção Multicor" : "Multicolor Potion";
+                case BoostType.MulticolorCandy: return pt ? "Globo de Luz" : "Light Ball";
                 case BoostType.Stripes: return pt ? "Limpa-linha" : "Line Cleaner";
                 case BoostType.Arrow: return pt ? "Machado Rompedor" : "Breaker Axe";
                 case BoostType.Hammer: return pt ? "Martelo" : "Hammer";
@@ -181,7 +181,7 @@ namespace RoyalAves.Meta
             {
                 case BoostType.Marmalade: return pt ? "Comece o nível com um foguete" : "Start the level with a firework";
                 case BoostType.Packages: return pt ? "Comece o nível com uma dinamite" : "Start the level with a dynamite";
-                case BoostType.MulticolorCandy: return pt ? "Comece o nível com uma poção multicor" : "Start the level with a multicolor potion";
+                case BoostType.MulticolorCandy: return pt ? "Comece o nível com um globo de luz" : "Start the level with a light ball";
                 case BoostType.Stripes: return pt ? "Comece o nível com um limpa-linha" : "Start the level with a line cleaner";
                 case BoostType.ExtraTime: return pt ? "Ganhe mais tempo na fase" : "Get more time in the level";
                 default: return pt ? "Use durante a fase" : "Use it during the level";

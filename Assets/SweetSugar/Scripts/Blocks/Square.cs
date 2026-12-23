@@ -1356,7 +1356,8 @@ namespace SweetSugar.Scripts.Blocks
                 return;
             if (LevelManager.THIS.DebugSettings.DestroyLog)
                 DebugLogKeeper.Log("DestroyBlock " + " " + type + " " + this.GetObjectId(), DebugLogKeeper.LogType.Destroying);
-            if (GetSubSquare().CanGoInto() && !HasSolidLayer())
+            // Correio Mágico: o golpe nas casas vizinhas é só de combinação. O line cleaner acerta só a linha/coluna dele.
+            if (GetSubSquare().CanGoInto() && !HasSolidLayer() && LineCleanerImpact == 0 && !(Item?.hitByLineCleaner ?? false))
             {
                 var sqList = GetAllNeghborsCross();
                 foreach (var sq in sqList)
@@ -1714,6 +1715,15 @@ namespace SweetSugar.Scripts.Blocks
         public int orderInSequence; //latest square has 0, enter square has last number
         public List<Square> sequence = new List<Square>();
         [HideInInspector]public int destroyIteration;
+        /// Correio Mágico: ligado (contador) enquanto o line cleaner golpeia as casas dele; aí o golpe não passa para as
+        /// casas vizinhas (colmeia, vaso, caixa... ao lado da linha não quebram).
+        public static int LineCleanerImpact;
+        public static global::System.IDisposable LineCleanerScope() { LineCleanerImpact++; return new LineCleanerScopeEnd(); }
+        sealed class LineCleanerScopeEnd : global::System.IDisposable
+        {
+            bool done;
+            public void Dispose() { if (done) return; done = true; LineCleanerImpact = Mathf.Max(0, LineCleanerImpact - 1); }
+        }
         /// Camada que estava no topo quando o golpe atual começou (vale enquanto destroyIteration != 0).
         [HideInInspector]public Square hitLayer;
         //private bool dontDestroyOnThisMove;
