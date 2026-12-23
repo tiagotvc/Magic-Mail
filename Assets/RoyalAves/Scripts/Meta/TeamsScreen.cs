@@ -203,9 +203,16 @@ namespace RoyalAves.Meta
                 if (tab.selected != null) tab.selected.SetActive(on);
                 if (tab.unselected != null) tab.unselected.SetActive(!on);
                 if (tab.label != null) tab.label.color = on ? selectedLabelColor : unselectedLabelColor;
-                if (tab.panel != null) tab.panel.SetActive(on && !infoOpen);
             }
+            ApplyPanels();
             if (current == 0 && !searched && isActiveAndEnabled) _ = SearchAsync(searchInput != null ? searchInput.text : "");
+        }
+
+        /// Só o painel da aba escolhida fica ligado (e nenhum com a ficha da equipe aberta).
+        void ApplyPanels()
+        {
+            for (var i = 0; i < tabs.Length; i++)
+                if (tabs[i].panel != null) tabs[i].panel.SetActive(i == current && !infoOpen);
         }
 
         // ---------- textos ----------
@@ -246,6 +253,8 @@ namespace RoyalAves.Meta
             if (lockPanel != null) lockPanel.SetActive(locked);
             if (hiddenWhenLocked != null)
                 foreach (var go in hiddenWhenLocked) if (go != null) go.SetActive(!locked && !infoOpen);
+            // hiddenWhenLocked inclui os painéis das duas abas: religar tudo mostraria Procurar e Criar juntos.
+            if (!locked && !infoOpen && tabs != null && tabs.Length > 0) ApplyPanels();
         }
 
         void RefreshForm()

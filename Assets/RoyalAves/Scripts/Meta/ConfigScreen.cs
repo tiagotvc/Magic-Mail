@@ -178,6 +178,9 @@ namespace RoyalAves.Meta
             if (termsModal != null) termsModal.SetActive(false);
             Refresh(true);
             PlaceFollowRow();
+            // Console de códigos de trapaça: 7 toques rápidos no painel (fora dos botões) abrem o CheatConsole.
+            var main = Child("Main");
+            CheatTrigger.Attach(main != null ? main.gameObject : gameObject);
         }
 
         void OnRectTransformDimensionsChange() => PlaceFollowRow();
