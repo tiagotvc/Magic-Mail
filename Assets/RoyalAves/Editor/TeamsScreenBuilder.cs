@@ -26,13 +26,16 @@ namespace RoyalAves.EditorTools
         // Mock, em pixels.
         const float MockW = 1080f, MockH = 1975f;
         // Card do formulário no mock.
-        const float CardW = 1054f, CardH = 1292f, CardL = 13f, CardT = 418f;
+        const float CardW = 1054f, CardH = 1292f, CardL = 13f, CardT = 528f;
         // As peças do formulário foram medidas no mock com o card no topo 340; InCard converte a partir daí.
         const float CardMockT = 340f;
         // Base das abas (tabs-base 1080x174, encostada embaixo das abas: guarda a busca na aba Procurar) e topo da lista.
-        const float BandCy = 331f, BandH = 174f, ListTop = 470f;
-        // Header: barra roxa com listra dourada (header-bar, a mesma do ranking, degradê chapado: estica) e o título nela.
-        const float HeaderH = 150f;
+        const float BandCy = 441f, BandH = 174f, ListTop = 580f;
+        // A aba escolhida (por cima da base) desce até as laterais douradas encostarem na listra do topo da base e o pé creme
+        // entrar no corpo dela; a aba inativa fica ATRÁS da base e só mostra o que sobe acima da listra.
+        const float TabSelectedOverlap = 46f, TabIdleOverlap = 22f;
+        // Header no tamanho normal das telas (a barra do ranking, 1218x293 -> 260 de altura no mock, subida 30): aparecem 230, com a listra dourada visível acima das abas.
+        const float HeaderBarH = 260f, HeaderLift = 30f, HeaderH = 230f, HeaderTitleCy = 135f;
         // Lista: margens em px do mock e a escala aproximada do mock para unidades do canvas (1536 de referência).
         const float RowSide = 18f, RowGap = 15f, RowGapTop = 24f, UiScale = 1536f / MockW;
 
@@ -44,9 +47,31 @@ namespace RoyalAves.EditorTools
         static readonly Color GoldNameColor = new Color32(140, 80, 30, 255);
         static readonly Color GoldLabelColor = new Color32(170, 110, 50, 255);
 
+        /// Abre o CanvasGlobal em modo prefab e seleciona a tela de equipes, para ajustar tudo à mão no editor.
+        [MenuItem("Royal Magic/Tela de equipes/Abrir para editar à mão")]
+        static void OpenForEditing()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            if (prefab == null) return;
+            AssetDatabase.OpenAsset(prefab);
+            var stage = UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage == null) return;
+            var home = stage.prefabContentsRoot.GetComponentInChildren<HomeScreen>(true);
+            var content = home != null ? FindDeep(home.transform, "Content") : null;
+            var screen = content != null ? content.Find(TeamsScreen.ObjectName) : null;
+            var page = screen != null ? screen.Find("Page") : null;
+            if (page == null) { Debug.LogWarning("Royal Magic: não achei Teams/Page no CanvasGlobal."); return; }
+            Selection.activeGameObject = page.gameObject;
+            EditorGUIUtility.PingObject(page.gameObject);
+            Debug.Log("Royal Magic: tela de equipes selecionada (Home > Content > Teams > Page). Se a Scene view estiver vazia, marque o checkbox dos pais que estiverem desligados. Salve com Ctrl+S.");
+        }
+
         [MenuItem("Royal Magic/Tela de equipes/Criar no CanvasGlobal")]
         static void BuildMenu()
         {
+            if (!EditorUtility.DisplayDialog("Refazer a tela de equipes",
+                "Isto apaga e recria a tela de equipes do zero e DESFAZ qualquer ajuste feito à mão no editor. Um backup do CanvasGlobal vai para Backups/teams-<data>. Para só ajustar posições, use 'Abrir para editar à mão'.",
+                "Refazer tudo", "Cancelar")) return;
             Backup();
             var root = PrefabUtility.LoadPrefabContents(PrefabPath);
             try
@@ -105,12 +130,12 @@ namespace RoyalAves.EditorTools
             pageFitter.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
             pageFitter.aspectRatio = MockW / MockH;
 
-            // Header pequeno: a barra e, nela, o título por idioma (Equipes 279x77 / Teams 231x61).
+            // Header normal: a barra (subida HeaderLift para fora da tela) e, nela, o título por idioma (Equipes 279x77 / Teams 231x61).
             var headerBar = Flat("TopBar", page, Art + "header-bar.png");
             headerBar.GetComponent<Image>().preserveAspect = false;
-            Place(headerBar, 540f, HeaderH / 2f, MockW, HeaderH, 0f, 0f, MockW, MockH);
+            Place(headerBar, 540f, HeaderBarH / 2f - HeaderLift, MockW, HeaderBarH, 0f, 0f, MockW, MockH);
             var title = Flat("Title", page, Art + "title-pt.png");
-            Place(title, 540f, HeaderH / 2f, 279f, 77f, 0f, 0f, MockW, MockH);
+            Place(title, 540f, HeaderTitleCy, 279f, 77f, 0f, 0f, MockW, MockH);
             var titleLocalized = title.gameObject.AddComponent<LocalizedImage>();
             titleLocalized.SetSprite(GameLanguage.Portuguese, LoadSprite(Art + "title-pt.png"));
             titleLocalized.SetSprite(GameLanguage.English, LoadSprite(Art + "title-en.png"));
@@ -118,11 +143,13 @@ namespace RoyalAves.EditorTools
             // ---------- abas ----------
             var tabsProp = so.FindProperty("tabs");
             tabsProp.arraySize = 2;
-            var searchTab = TabPiece(page, font, "TabSearch", 386f, "Procurar", "Search");
-            var createTab = TabPiece(page, font, "TabCreate", 744f, "Criar", "Create");
-
+            // Ordem: abas inativas (atras) -> base -> aba escolhida e rotulos (por cima).
+            var tabsIdle = New("TabsIdle", page);
+            Stretch(tabsIdle);
             var tabsBase = Flat("TabsBase", page, Art + "tabs-base.png");
             Place(tabsBase, 540f, BandCy, MockW, BandH, 0f, 0f, MockW, MockH);
+            var searchTab = TabPiece(page, tabsIdle, font, "TabSearch", 386f, "Procurar", "Search");
+            var createTab = TabPiece(page, tabsIdle, font, "TabCreate", 744f, "Criar", "Create");
 
             // ---------- card ----------
             var card = Flat("Card", page, Art + "card-base.png");
@@ -238,11 +265,13 @@ namespace RoyalAves.EditorTools
             var vs = Flat("Vs", lockPanel, Art + "vs-text.png");
 
             var lockText = Text("Message", lockPanel, font, "Alcance o <color=#FFD54A>Nível 51</color> para entrar em uma equipe!", 70f, TextAlignmentOptions.Center, Color.white);
-            if (buttonMaterial != null) lockText.fontSharedMaterial = buttonMaterial;
+            // Sombra preta deslocada (3D), sem contorno: material LilitaOne Sombra 000000.
+            var lockShadow = ShadowMaterial(font, "000000") ?? buttonMaterial;
+            if (lockShadow != null) lockText.fontSharedMaterial = lockShadow;
             lockText.richText = true;
             lockText.textWrappingMode = TextWrappingModes.Normal;
-            var lockHint = RewardLine(lockPanel, font, buttonMaterial, "LifeLine", "Ganhe vidas", "icon-life.png");
-            var lockHint2 = RewardLine(lockPanel, font, buttonMaterial, "CoinLine", "E outras recompensas", "icon-coin.png");
+            var lockHint = RewardLine(lockPanel, font, lockShadow, "LifeLine", "Ganhe vidas", "icon-life.png");
+            var lockHint2 = RewardLine(lockPanel, font, lockShadow, "CoinLine", "E outras recompensas", "icon-coin.png");
 
             var lockLayout = lockPanel.gameObject.AddComponent<LockedTeamsLayout>();
             var layoutSo = new SerializedObject(lockLayout);
@@ -333,16 +362,18 @@ namespace RoyalAves.EditorTools
         sealed class TabBits { public Button button; public GameObject selected, unselected; public TMP_Text label; public string pt, en; }
 
         /// Uma aba: caixa do tamanho da arte selecionada (357x140), com as duas artes encostadas embaixo e o texto por cima.
-        static TabBits TabPiece(RectTransform page, TMP_FontAsset font, string name, float centerX, string pt, string en)
+        static TabBits TabPiece(RectTransform page, RectTransform idleParent, TMP_FontAsset font, string name, float centerX, string pt, string en)
         {
-            const float W = 357f, H = 140f, Bottom = 238f;
+            const float W = 357f, H = 140f, Bottom = BandCy - BandH / 2f + TabSelectedOverlap;
             var box = New(name, page);
             Place(box, centerX, Bottom - H / 2f, W, H, 0f, 0f, MockW, MockH);
 
             var selected = Flat("Selected", box, Art + "tab-selected.png");
             Stretch(selected);
-            var unselected = Flat("Unselected", box, Art + "tab-not-selected.png");
-            Box(unselected, (1f - 330f / W) / 2f, 1f - (1f - 330f / W) / 2f, 1f - 122f / H, 1f);
+            // A inativa (330x122) fica junto das outras inativas, antes da base: a base cobre o pe dela.
+            const float IdleW = 330f, IdleH = 122f, IdleBottom = BandCy - BandH / 2f + TabIdleOverlap;
+            var unselected = Flat(name + "Idle", idleParent, Art + "tab-not-selected.png");
+            Place(unselected, centerX, IdleBottom - IdleH / 2f, IdleW, IdleH, 0f, 0f, MockW, MockH);
 
             var label = Text("Label", box, font, pt, 52f);
             Box(label.rectTransform, 0.08f, 0.92f, 0.12f, 0.80f);
@@ -888,6 +919,9 @@ namespace RoyalAves.EditorTools
             Box(text.rectTransform, 0f, 0.58f, 0f, 1f);
             var icon = Flat("Icon", row, Art + iconFile);
             Box(icon, 0.6f, 0.6f + 0.09f, 0f, 1f);
+            var iconShadow = icon.gameObject.AddComponent<Shadow>();   // sombra leve no ícone
+            iconShadow.effectColor = new Color(0f, 0f, 0f, 0.35f);
+            iconShadow.effectDistance = new Vector2(4f, -5f);
             return text;
         }
 
