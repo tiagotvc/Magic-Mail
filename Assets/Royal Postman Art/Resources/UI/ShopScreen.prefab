@@ -5400,6 +5400,7 @@ GameObject:
   - component: {fileID: 7042685859658793241}
   - component: {fileID: 7004273895549582458}
   - component: {fileID: 6056825912614470337}
+  - component: {fileID: 2714763518919390791}
   m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
@@ -5454,7 +5455,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: e3f9b8c26ed803c4dacec73c5f62dbfc, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 4ceee26a31639a2a4c807cfc013f3931, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -5478,6 +5479,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Meta.TitleBelowNotch
   margin: 8
   barBottom: 0.12
+--- !u!114 &2714763518919390791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2133282442127541570}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad345f6322f11ab4b9391361c055727f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Meta.LocalizedImage
+  images:
+  - language: 2
+    sprite: {fileID: 0}
+  - language: 1
+    sprite: {fileID: 21300000, guid: eb8d775b90a38e85daf6f34d5a0e8749, type: 3}
+  - language: 0
+    sprite: {fileID: 21300000, guid: 4ceee26a31639a2a4c807cfc013f3931, type: 3}
+  fallbackLanguage: 0
+  setNativeSize: 0
+  previewInEditor: 0
+  previewLanguage: 1
 --- !u!1 &2143871340636603099
 GameObject:
   m_ObjectHideFlags: 0

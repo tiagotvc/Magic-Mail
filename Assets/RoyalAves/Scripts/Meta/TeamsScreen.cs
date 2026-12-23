@@ -1,8 +1,11 @@
 // Tela de equipes (aba "Teams" do menu inicial), em cima da lógica de guildas de Scripts/Guilds.
 //
 // - Duas abas no topo: Procurar e Criar. A de Criar é o formulário do mock (nome, emblema, descrição, nível
-//   obrigatório, tipo de equipe e tipo de liga) e chama GuildService.Create. A de Procurar ainda não tem arte: mostra
-//   só um aviso.
+//   obrigatório, tipo de equipe e tipo de liga) e chama GuildService.Create. A de Procurar tem a busca por nome e a
+//   lista de equipes (GuildService.Search) em rolagem com paginação: entram pageSize linhas por vez e as próximas
+//   quando a rolagem chega ao fim. Linha da liga Lunar sai roxa com prata, da Solar dourada (TeamRow).
+// - "Info da Equipe" abre a ficha (TeamInfoScreen) por cima: abas, card e menu de baixo somem, entra o fundo preto a 80%.
+//   Quem já está em uma equipe vê direto a ficha dela na aba (sem fechar, menu visível).
 // - A tela só libera a partir da fase GuildRules.unlockLevel (51): antes disso as abas e o card somem e entra o card
 //   dos vilões (card-locked) com o aviso da fase e o rodapé de vidas e recompensas.
 // - O botão "Escolher" do emblema ainda não tem a modal: por enquanto passa para o próximo emblema da lista.
@@ -11,6 +14,7 @@
 // Montada pelo menu Royal Magic > Tela de equipes > Criar no CanvasGlobal (TeamsScreenBuilder), dentro de
 // CanvasGlobal/Home/Content/Teams, e ligada à aba TabTeams do HomeScreen.
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using RoyalAves.Guilds;
 using TMPro;
@@ -79,24 +83,51 @@ namespace RoyalAves.Meta
         [Tooltip("Passo do nível obrigatório (0, 5, 10... até o nível do jogador).")]
         [Min(1)] [SerializeField] int levelStep = 5;
         [Tooltip("Nomes das ligas (o índice escolhido vai em Guild.league).")]
-        [SerializeField] string[] leaguesPt = { "Sombria", "Lunar", "Solar", "Arcana" };
-        [SerializeField] string[] leaguesEn = { "Shadow", "Lunar", "Solar", "Arcane" };
+        [SerializeField] string[] leaguesPt = { "Lunar", "Solar" };
+        [SerializeField] string[] leaguesEn = { "Lunar", "Solar" };
         [Tooltip("Emblemas que o jogador pode escolher. Vazio = lista teamEmblems de Resources/" + LobbyFeaturesConfig.ResourcePath + ".")]
         [SerializeField] Sprite[] emblems = new Sprite[0];
 
         [Header("Procurar")]
+        [SerializeField] TMP_InputField searchInput;
+        [SerializeField] TMP_Text searchPlaceholder;
+        [SerializeField] Button clearSearchButton;
+        [SerializeField] Button searchButton;
+        [SerializeField] TMP_Text searchButtonText;
+        [SerializeField] ScrollRect listScroll;
+        [SerializeField] RectTransform listContent;
+        [Tooltip("Linha modelo (desativada) clonada para cada equipe.")]
+        [SerializeField] TeamRow rowTemplate;
+        [Tooltip("Aviso em cima da lista (procurando, nada encontrado, ficha em breve).")]
         [SerializeField] TMP_Text searchMessage;
+        [Tooltip("Quantas linhas entram por vez; as próximas entram quando a rolagem chega ao fim.")]
+        [Min(1)] [SerializeField] int pageSize = 6;
+        [Tooltip("Índice da liga Lunar em leaguesPt: equipes dela usam o card roxo com prata, as outras o dourado.")]
+        [Min(0)] [SerializeField] int lunarLeague = 0;
+
+        [Header("Ficha da equipe")]
+        [SerializeField] TeamInfoScreen infoScreen;
+        [Tooltip("Some enquanto a ficha está aberta por cima (o menu de baixo do HomeScreen).")]
+        [SerializeField] GameObject[] hiddenWhileInfoOpen;
 
         [Header("Bloqueio por fase")]
         [SerializeField] GameObject lockPanel;
         [SerializeField] TMP_Text lockText;
+        [Tooltip("Linhas de recompensa embaixo do aviso: vidas e outras recompensas (cada uma com o ícone ao lado).")]
         [SerializeField] TMP_Text lockHint;
+        [SerializeField] TMP_Text lockHint2;
         [Tooltip("Abas, base das abas e card: somem enquanto a tela está bloqueada.")]
         [SerializeField] GameObject[] hiddenWhenLocked;
 
+        readonly List<Guild> results = new List<Guild>();
+        readonly List<TeamRow> rows = new List<TeamRow>();
+        int shown;
+        bool searched, searching;
+        string lastQuery = "";
+
         int current = -1;
         int emblem, levelIndex, accessIndex, leagueIndex;
-        bool wired, busy, textsApplied;
+        bool wired, busy, textsApplied, infoOpen;
         GameLanguage shownLanguage;
 
         bool Pt => shownLanguage == GameLanguage.Portuguese;
@@ -119,7 +150,11 @@ namespace RoyalAves.Meta
             _ = GuildService.RefreshAsync();
         }
 
-        void OnDisable() => GuildService.Changed -= RefreshForm;
+        void OnDisable()
+        {
+            GuildService.Changed -= RefreshForm;
+            if (infoOpen) HideInfo();
+        }
 
         void LateUpdate()
         {
@@ -141,6 +176,11 @@ namespace RoyalAves.Meta
             if (chooseEmblemButton != null) chooseEmblemButton.onClick.AddListener(ChooseEmblem);
             if (createButton != null) createButton.onClick.AddListener(() => _ = CreateAsync());
             if (nameInput != null) nameInput.onValueChanged.AddListener(_ => SetStatus("", false));
+            if (searchButton != null) searchButton.onClick.AddListener(() => _ = SearchAsync(searchInput != null ? searchInput.text : ""));
+            if (searchInput != null) searchInput.onSubmit.AddListener(query => _ = SearchAsync(query));
+            if (clearSearchButton != null) clearSearchButton.onClick.AddListener(ClearSearch);
+            if (listScroll != null) listScroll.onValueChanged.AddListener(OnScrolled);
+            if (infoScreen != null) infoScreen.Closed += OnInfoClosed;
         }
 
         static void Bind(Stepper stepper, Action previous, Action next)
@@ -163,8 +203,9 @@ namespace RoyalAves.Meta
                 if (tab.selected != null) tab.selected.SetActive(on);
                 if (tab.unselected != null) tab.unselected.SetActive(!on);
                 if (tab.label != null) tab.label.color = on ? selectedLabelColor : unselectedLabelColor;
-                if (tab.panel != null) tab.panel.SetActive(on);
+                if (tab.panel != null) tab.panel.SetActive(on && !infoOpen);
             }
+            if (current == 0 && !searched && isActiveAndEnabled) _ = SearchAsync(searchInput != null ? searchInput.text : "");
         }
 
         // ---------- textos ----------
@@ -186,10 +227,13 @@ namespace RoyalAves.Meta
             Set(descriptionPlaceholder, pt ? "Digite a descrição da equipe..." : "Type the team description...");
             Set(chooseEmblemText, pt ? "Escolher" : "Choose");
             Set(createText, pt ? "Criar" : "Create");
-            Set(searchMessage, pt ? "A busca de equipes chega em breve." : "Team search is coming soon.");
+            Set(searchPlaceholder, pt ? "Digite o nome da Equipe..." : "Type the team name...");
+            Set(searchButtonText, pt ? "Procurar" : "Search");
+            RefreshRows();
             var unlock = GuildService.Rules.unlockLevel;
-            Set(lockText, pt ? $"Alcance o Nível {unlock} para entrar em uma equipe!" : $"Reach Level {unlock} to join a team!");
-            Set(lockHint, pt ? "Reúna sua equipe, jogue com amigos e ganhe vidas e recompensas!" : "Team up, play with friends and earn lives and rewards!");
+            Set(lockText, pt ? $"Alcance o <color=#FFD54A>Nível {unlock}</color> para entrar em uma equipe!" : $"Reach <color=#FFD54A>Level {unlock}</color> to join a team!");
+            Set(lockHint, pt ? "Ganhe vidas" : "Earn lives");
+            Set(lockHint2, pt ? "E outras recompensas" : "And other rewards");
         }
 
         static void Set(TMP_Text text, string value) { if (text != null) text.text = value; }
@@ -201,12 +245,13 @@ namespace RoyalAves.Meta
             var locked = !GuildService.Unlocked;
             if (lockPanel != null) lockPanel.SetActive(locked);
             if (hiddenWhenLocked != null)
-                foreach (var go in hiddenWhenLocked) if (go != null) go.SetActive(!locked);
+                foreach (var go in hiddenWhenLocked) if (go != null) go.SetActive(!locked && !infoOpen);
         }
 
         void RefreshForm()
         {
             if (!isActiveAndEnabled) return;
+            RefreshMine();
             RefreshLock();
             var pt = Pt;
             var list = Emblems;
@@ -295,6 +340,155 @@ namespace RoyalAves.Meta
                 if (descriptionInput != null) descriptionInput.text = "";
             }
             else SetStatus(result.error, true);
+        }
+
+        // ---------- procurar ----------
+
+        async Task SearchAsync(string query)
+        {
+            if (searching) return;
+            searching = true;
+            searched = true;
+            lastQuery = (query ?? "").Trim();
+            var pt = Pt;
+            SetSearchMessage(pt ? "Procurando..." : "Searching...");
+            List<Guild> found;
+            try { found = await GuildService.Search(lastQuery); }
+            catch (Exception e) { Debug.LogException(e, this); found = null; }
+            searching = false;
+            if (this == null) return;
+            results.Clear();
+            if (found != null) results.AddRange(found);
+            shown = 0;
+            foreach (var row in rows) row.gameObject.SetActive(false);
+            if (listScroll != null) listScroll.verticalNormalizedPosition = 1f;
+            if (found == null) SetSearchMessage(pt ? "Não deu para procurar agora." : "Could not search right now.");
+            else if (results.Count == 0)
+                SetSearchMessage(lastQuery.Length > 0 ? (pt ? "Nenhuma equipe com esse nome." : "No team with that name.")
+                                                      : (pt ? "Nenhuma equipe para mostrar." : "No teams to show."));
+            else SetSearchMessage("");
+            AppendPage();
+        }
+
+        /// Rolagem infinita: chegou perto do fim, entra a próxima página.
+        void OnScrolled(Vector2 _)
+        {
+            if (listScroll == null || searching || shown >= results.Count) return;
+            if (listScroll.verticalNormalizedPosition <= 0.02f) AppendPage();
+        }
+
+        void AppendPage()
+        {
+            var end = Mathf.Min(results.Count, shown + pageSize);
+            for (; shown < end; shown++)
+            {
+                var row = RowAt(shown);
+                if (row == null) break;
+                row.gameObject.SetActive(true);
+                row.transform.SetAsLastSibling();
+                ShowRow(row, results[shown]);
+            }
+        }
+
+        void ShowRow(TeamRow row, Guild guild)
+        {
+            var list = Emblems;
+            var sprite = list.Length > 0 ? list[Mathf.Clamp(guild.emblem, 0, list.Length - 1)] : null;
+            row.Show(guild, guild.league != lunarLeague, sprite, Pt);
+        }
+
+        /// Reaplica idioma e artes nas linhas já visíveis.
+        void RefreshRows()
+        {
+            for (var i = 0; i < shown && i < rows.Count; i++) ShowRow(rows[i], results[i]);
+        }
+
+        TeamRow RowAt(int index)
+        {
+            if (index < rows.Count) return rows[index];
+            if (rowTemplate == null) return null;
+            var parent = listContent != null ? listContent : rowTemplate.transform.parent as RectTransform;
+            var row = Instantiate(rowTemplate, parent);
+            row.name = "Row " + (index + 1);
+            row.InfoRequested += OpenInfo;
+            rows.Add(row);
+            return row;
+        }
+
+        void OpenInfo(Guild guild)
+        {
+            if (infoScreen == null)
+            {
+                SetSearchMessage(Pt ? $"A ficha da equipe {guild.name} chega em breve." : $"Team info for {guild.name} is coming soon.");
+                return;
+            }
+            ShowInfo(guild, true);
+        }
+
+        // ---------- ficha da equipe ----------
+
+        /// Abre a ficha: por cima (closable, sem o menu de baixo) ou fixa (a própria equipe do jogador).
+        void ShowInfo(Guild guild, bool closable)
+        {
+            infoOpen = true;
+            if (hiddenWhileInfoOpen != null)
+                foreach (var go in hiddenWhileInfoOpen) if (go != null) go.SetActive(!closable);
+            RefreshLock();
+            Select(current);
+            infoScreen.Open(guild, closable);
+        }
+
+        void HideInfo()
+        {
+            infoOpen = false;
+            if (hiddenWhileInfoOpen != null)
+                foreach (var go in hiddenWhileInfoOpen) if (go != null) go.SetActive(true);
+            if (infoScreen != null && infoScreen.IsOpen) infoScreen.Close();
+        }
+
+        void OnInfoClosed()
+        {
+            if (!infoOpen) return;
+            infoOpen = false;
+            if (hiddenWhileInfoOpen != null)
+                foreach (var go in hiddenWhileInfoOpen) if (go != null) go.SetActive(true);
+            if (!isActiveAndEnabled) return;
+            RefreshLock();
+            Select(current);
+            RefreshMine();
+        }
+
+        /// Jogador em uma equipe: a aba mostra direto a ficha dela. Saiu: volta para as abas.
+        void RefreshMine()
+        {
+            if (infoScreen == null || !isActiveAndEnabled) return;
+            var mine = GuildService.Current;
+            if (mine != null && GuildService.Unlocked)
+            {
+                if (infoOpen && infoScreen.Closable) return;   // olhando outra equipe: não atropela
+                if (!infoOpen || infoScreen.Guild == null || infoScreen.Guild.id != mine.id) ShowInfo(mine, false);
+                else infoScreen.Show(mine);
+            }
+            else if (infoOpen && !infoScreen.Closable)
+            {
+                infoOpen = false;
+                infoScreen.Close();
+                RefreshLock();
+                Select(current);
+            }
+        }
+
+        void ClearSearch()
+        {
+            if (searchInput != null) searchInput.text = "";
+            _ = SearchAsync("");
+        }
+
+        void SetSearchMessage(string message)
+        {
+            if (searchMessage == null) return;
+            searchMessage.text = message ?? "";
+            searchMessage.gameObject.SetActive(!string.IsNullOrEmpty(message));
         }
 
         void SetStatus(string message, bool error, bool ok = false)

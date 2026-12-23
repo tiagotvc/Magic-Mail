@@ -403,8 +403,9 @@ namespace RoyalAves.Meta
                 if (onMap) RoyalLoadingScreen.PlayHomeMusic();
             }
             // a tela inicial pode nascer já visível (volta da fase recarrega a cena): a troca acima não acontece, então
-            // a música da home é garantida uma vez sempre que ela aparece
-            if (onMap && !homeMusic) { RoyalLoadingScreen.PlayHomeMusic(); homeMusic = true; }
+            // a música da home é garantida uma vez sempre que ela aparece. Com a trilha da home desligada
+            // (RoyalLoadingScreen.HomeMusic), confere todo quadro: o motor pode mandar tocar a faixa 0 depois de nós.
+            if (onMap && (!homeMusic || !RoyalLoadingScreen.HomeMusic)) { RoyalLoadingScreen.PlayHomeMusic(); homeMusic = true; }
             if (!onMap) homeMusic = false;
             if (!onMap) return;
 
