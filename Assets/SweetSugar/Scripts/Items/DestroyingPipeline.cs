@@ -81,7 +81,9 @@ namespace SweetSugar.Scripts.Items
                         if (item != null)
                         {
                             item.combinationID = bunch.GetHashCode();
-                            item.DestroyItem(true, !item.powerUpFormationMatch);
+                            Item.DestroyingByMatch = true;
+                            try { item.DestroyItem(true, !item.powerUpFormationMatch); }
+                            finally { Item.DestroyingByMatch = false; }
                         }
                         if (bunch.delays.afterevery != null)
                         {

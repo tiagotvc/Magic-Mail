@@ -108,6 +108,9 @@ namespace SweetSugar.Scripts.Core
         public FieldBoard field => fieldBoards.Count > 0? fieldBoards[CurrentSubLevel - 1]: null;
         //EDITOR: cost of continue after failing 
         public int FailedCost;
+        // Correio Mágico: cada continuação comprada com moedas na mesma tentativa dobra o preço da próxima (900, 1800, 3600...).
+        public int ContinuesBought;
+        public int ContinueCost => (int)global::System.Math.Min(int.MaxValue, (long)FailedCost << Mathf.Min(ContinuesBought, 30));
         //EDITOR: moves gived to continue
         public int ExtraFailedMoves = 5;
         //EDITOR: time gived to continue
@@ -341,6 +344,7 @@ namespace SweetSugar.Scripts.Core
                     case GameState.PrepareGame://preparing and initializing  the game
                         StartCoroutine(AI.THIS.CheckPossibleCombines());
                         CrosssceneData.passLevelCounter++;
+                        ContinuesBought = 0;
                         PrepareGame();
                         _colorGenerator = new ColorGenerator();
                         GenerateLevel(_colorGenerator);
@@ -1346,6 +1350,20 @@ namespace SweetSugar.Scripts.Core
                     }
                 }
             }
+            // Correio Mágico: com machado, cajado/canhão ou martelo armado, tocar numa casa sem peça (caixa, vaso, grama...)
+            // também usa o power-up nela, como já acontece quando a casa entra na linha/coluna de uma peça tocada.
+            if (hit == null && !tutorialTime && !THIS.DragBlocked && IsAimedBoost(THIS.ActivatedBoost.type))
+            {
+                var aimed = SquareAt(pos);
+                if (aimed != null)
+                {
+                    OnStartPlay?.Invoke();
+                    if (THIS.ActivatedBoost.type == BoostType.Cannon) THIS.DestroyColumnWithCannon(aimed);
+                    else if (THIS.ActivatedBoost.type == BoostType.Arrow) THIS.DestroyLine(aimed, true);
+                    else THIS.DestroySquareWithHammer(aimed, null);
+                    return;
+                }
+            }
             if (hit != null)
             {
                 var o = hit.gameObject;
@@ -1405,6 +1423,23 @@ namespace SweetSugar.Scripts.Core
                 if (tapped)
                     ActivateTappedBonus(lastTouchedItem);
             }
+        }
+
+        static bool IsAimedBoost(BoostType type) => type == BoostType.Cannon || type == BoostType.Arrow || type == BoostType.Hammer;
+
+        /// A casa do tabuleiro embaixo do ponto (a mais próxima, até meia casa de distância); null fora do tabuleiro.
+        Square SquareAt(Vector2 pos)
+        {
+            if (field == null || field.squaresArray == null) return null;
+            var step = field.squareWidth * Mathf.Abs(field.transform.lossyScale.x);
+            Square best = null; var bestDistance = float.MaxValue;
+            foreach (var square in field.squaresArray)
+            {
+                if (square == null || square.IsNone()) continue;
+                var distance = Vector2.Distance(square.transform.position, pos);
+                if (distance < bestDistance) { bestDistance = distance; best = square; }
+            }
+            return best != null && bestDistance <= step * 0.55f ? best : null;
         }
 
         static Item ItemAt(Vector2 pos)
@@ -1693,6 +1728,14 @@ namespace SweetSugar.Scripts.Core
             yield return new WaitWhile(()=>StopFall);
             yield return new WaitWhileFall();
             yield return new WaitWhileCollect();
+            // Correio Mágico: casas esvaziadas por power-up seguram a reposição um pouco (Square.HoldRefill). A jogada só
+            // termina depois que elas recebem as peças.
+            if (Time.time < Square.RefillHoldUntilAny)
+            {
+                for (var held = 0f; held < 3f && Time.time < Square.RefillHoldUntilAny; held += Time.deltaTime) yield return null;
+                yield return new WaitForSeconds(0.15f);
+                yield return new WaitWhileFall();
+            }
             // Correio Mágico: a light ball solta as peças só no fim da sequência dela, quando as esperas acima já passaram.
             // Sem isto a jogada era liberada com peças e bombas ainda explodindo. Tem limite para nunca prender o jogo.
             for (var waited = 0f; waited < 6f && (StopFall || field.GetItems(false, null, false).Any(i => i != null && (i.destroying || i.IsMulticolorReserved))); waited += Time.deltaTime)
@@ -1946,11 +1989,12 @@ namespace SweetSugar.Scripts.Core
         // Correio Mágico: flecha (linha) e canhão (coluna) - reaproveita o efeito visual e as listas de
         // linha/coluna que os itens listrados (ItemStriped) já usam, só que disparado pelo toque no tabuleiro
         // em vez de um match.
-        public void DestroyLine(Item target, bool horizontal)
+        public void DestroyLine(Item target, bool horizontal) => DestroyLine(target.square, horizontal, target.gameObject);
+
+        public void DestroyLine(Square square, bool horizontal, GameObject source = null)
         {
             DragBlocked = true;
             SoundBase.Instance?.PlayOneShot(SoundBase.Instance.strippedExplosion);
-            var square = target.square;
             var squares = RoyalAves.Gameplay.ImpactBarrierSnapshot.Capture(square.field).Filter(square,
                 horizontal ? GetRowSquare(square.row) : GetColumnSquare(square.col));
             // Correio Mágico: cada peça só estoura quando a metade do foguete passa por ela (ver StripedShowPass).
@@ -1990,7 +2034,7 @@ namespace SweetSugar.Scripts.Core
                 StartCoroutine(FindMatchDelay(arrowWait));
                 return;
             }
-            var wait = StripedShowPass(target.gameObject, horizontal, squares, sq =>
+            var wait = StripedShowPass(source != null ? source : square.gameObject, horizontal, squares, sq =>
             {
                 if(sq.type==SquareTypes.JellyBlock)levelData.GetTargetObject().CheckSquares(new[]{sq});
                 if (itemsAtCell[sq] != null) itemsAtCell[sq].DestroyItem(true);
@@ -2004,12 +2048,14 @@ namespace SweetSugar.Scripts.Core
         // (CannonFireEffect: aparece na base da coluna, queima o pavio, dispara com coice e a bala em chamas atravessa a
         // coluna) em vez do foguete partido ao meio. Cada peça estoura quando a bala chega nela; o som do tiro agora
         // toca no instante do disparo, dentro do efeito. Mesma destruição de peça de sempre.
-        public void DestroyColumnWithCannon(Item target)
+        public void DestroyColumnWithCannon(Item target) => DestroyColumnWithCannon(target.square);
+
+        public void DestroyColumnWithCannon(Square aimed)
         {
             DragBlocked = true;
-            var barriers = RoyalAves.Gameplay.ImpactBarrierSnapshot.Capture(target.square.field);
-            var squares = GetColumnSquare(target.square.col).Where(s =>
-                barriers.CanReach(target.square.col, field.fieldData.maxRows, s.col, s.row)).ToList();
+            var barriers = RoyalAves.Gameplay.ImpactBarrierSnapshot.Capture(aimed.field);
+            var squares = GetColumnSquare(aimed.col).Where(s =>
+                barriers.CanReach(aimed.col, field.fieldData.maxRows, s.col, s.row)).ToList();
             var itemsAtCell = squares.ToDictionary(sq => sq, sq => sq.Item);
             // Cajado Arcano (coluna de magia): substitui o canhão. Sem a arte dele, o canhão antigo.
             var ordered = squares.OrderBy(sq => sq.transform.position.y).ToList();
@@ -2035,24 +2081,27 @@ namespace SweetSugar.Scripts.Core
         // Correio Mágico: martelo (boost Bomb) - destrói só a peça tocada. Antes só encolhia uma arte parada em
         // cima dela (simple_explosion/BoostAnimation); agora o martelo aparece, gira pegando impulso e desce
         // golpeando (HammerSmashEffect), com a peça estourando no instante exato do impacto.
-        public void DestroySquareWithHammer(Item target)
+        public void DestroySquareWithHammer(Item target) => DestroySquareWithHammer(target.square, target);
+
+        /// target = a peça tocada; null quando o toque foi numa casa sem peça (aí o golpe vai no bloqueio da casa).
+        public void DestroySquareWithHammer(Square square, Item target)
         {
             DragBlocked = true;
             SoundBase.Instance?.PlayOneShot(SoundBase.Instance.boostColorReplace);
-            var square = target.square;
             var spreadTarget = levelData.TargetCounters.Any(i => i.collectingAction == CollectingTypes.Spread);
             // Correio Mágico: a marreta golpeia pra direita (ver spritesheet), então nasce uma casa à esquerda da
             // peça em vez de em cima dela - sobre a própria peça, o golpe pra direita não lia bem. Numa peça da
             // última coluna isso nasce fora do tabuleiro, o que não tem problema (a arte só precisa alcançar a peça).
-            var hammerPos = target.transform.position + Vector3.left * squareWidth;
+            var hammerPos = square.transform.position + Vector3.left * squareWidth;
             void Smash()
             {
                 SoundBase.Instance.PlayOneShot(SoundBase.Instance.destroyPackage);
                 if (spreadTarget) square.SetType(SquareTypes.JellyBlock, 1, SquareTypes.NONE, 1);
                 if (square.Item != null) square.Item.DestroyItem(true);
+                else square.DestroyBlock();
             }
             // Martelo do Trovão (martelo eletrificado, raio do céu, rachadura na casa); sem a arte dele, o martelo antigo.
-            var wait = PowerUpVfx.PlayThor(target.transform.position, PieceColors.Of(target), Smash);
+            var wait = PowerUpVfx.PlayThor(square.transform.position, PieceColors.Of(target), Smash);
             if (wait <= 0f) wait = HammerSmashEffect.Play(hammerPos, Smash);
             ActivatedBoost = null;
             StartCoroutine(FindMatchDelay(wait));

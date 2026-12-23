@@ -242,6 +242,18 @@ namespace SweetSugar.Scripts.Blocks
         /// </summary>
         /// <returns></returns>
         /// Royal Aves: começa a gerar peças nesta casa se ela é entrada e está vazia (entrada promovida em jogo).
+        // Correio Mágico: casa esvaziada por power-up espera um pouco antes de receber peça (Item.PowerUpRefillHold).
+        float refillHoldUntil;
+        /// Até quando alguma casa do jogo está segurando a reposição (a jogada só termina depois disso).
+        public static float RefillHoldUntilAny;
+        public bool RefillHeld => Time.time < refillHoldUntil;
+        public void HoldRefill(float seconds)
+        {
+            if (seconds <= 0f) return;
+            refillHoldUntil = Mathf.Max(refillHoldUntil, Time.time + seconds);
+            RefillHoldUntilAny = Mathf.Max(RefillHoldUntilAny, refillHoldUntil);
+        }
+
         public void KickSpawn()
         {
             if (item == null && gameObject.activeInHierarchy && isEnterPoint && LevelManager.GetGameStatus() != GameState.RegenLevel) StartCoroutine(CheckNullItem());
@@ -252,7 +264,7 @@ namespace SweetSugar.Scripts.Blocks
             while (item == null)
             {
 
-                if (!LevelManager.THIS.StopFall && !IsHaveSolidAbove() && !IsHaveItemsAbove() && isEnterPoint && item == null)
+                if (!LevelManager.THIS.StopFall && !RefillHeld && !IsHaveSolidAbove() && !IsHaveItemsAbove() && isEnterPoint && item == null)
                 {
                     if (isSpawnerPoint && !LevelManager.THIS.levelData.IsTotalTargetReached())
                     {
@@ -1192,7 +1204,7 @@ namespace SweetSugar.Scripts.Blocks
             {
                 if (sq.IsNone())
                     return this;
-                if (sq.Item != null || !sq.CanGoInto() || (Vector2.Distance(sq.GetPosition(), GetPosition())>=2 && originSquare.orderInSequence-sq.orderInSequence>1 ))
+                if (sq.Item != null || !sq.CanGoInto() || sq.RefillHeld || (Vector2.Distance(sq.GetPosition(), GetPosition())>=2 && originSquare.orderInSequence-sq.orderInSequence>1 ))
                     return this;
                 sq = sq.GetNextSquareRecursively(originSquare);
             }

@@ -83,6 +83,7 @@ namespace RoyalAves.Effects
         readonly int[] counts = new int[4];
         bool waiting, running, holding;
         readonly bool[] free = new bool[4];       // ilimitado valendo (por tipo) quando a fase abriu
+        readonly int[] gift = new int[4];         // brinde da fase em que a peça é apresentada: não sai do estoque
         float readySince = -1f;
         LevelData waitingLevel;
         GameObject root, wind;
@@ -97,11 +98,29 @@ namespace RoyalAves.Effects
             var level = LevelManager.THIS;
             if (level == null || !Enabled || !HasArt || running) return;
             counts[0] = level.BoostStriped; counts[1] = level.BoostPackage; counts[2] = level.BoostColorfullBomb; counts[3] = level.BoostMarmalade;
+            AddGift(level);
+            for (var i = 0; i < 4; i++) counts[i] += gift[i];
             if (counts.Sum() <= 0) return;
             level.BoostStriped = 0; level.BoostPackage = 0; level.BoostColorfullBomb = 0; level.BoostMarmalade = 0;
             free[0] = InfiniteBoosters.RemainingFor(BoostType.Stripes) > TimeSpan.Zero; free[1] = InfiniteBoosters.RemainingFor(BoostType.Packages) > TimeSpan.Zero;
             free[2] = InfiniteBoosters.RemainingFor(BoostType.MulticolorCandy) > TimeSpan.Zero; free[3] = InfiniteBoosters.RemainingFor(BoostType.Marmalade) > TimeSpan.Zero;
             waiting = true; readySince = -1f; waitingLevel = level.levelData;
+        }
+
+        static readonly BoostType[] Kinds = { BoostType.Stripes, BoostType.Packages, BoostType.MulticolorCandy, BoostType.Marmalade };
+
+        /// Correio Mágico: na fase em que a tela "Novo item desbloqueado!" apresenta a peça (foguete, dinamite, globo, hélice),
+        /// o jogador ganha uma de brinde, que o baú entrega depois da tela. Vale a cada tentativa, como a própria tela.
+        void AddGift(LevelManager level)
+        {
+            for (var i = 0; i < 4; i++) gift[i] = 0;
+            var number = level.levelData != null ? level.levelData.levelNum : level.currentLevel;
+#if UNITY_EDITOR
+            // fase de teste do editor de fases: sem apresentação, sem brinde
+            if (RoyalAves.Gameplay.Playground.IsActive && RoyalAves.Gameplay.Playground.IsTestLevel) return;
+#endif
+            for (var i = 0; i < 4; i++)
+                if (number > 0 && PowerUpUnlocks.LevelOf(Kinds[i]) == number) gift[i] = 1;
         }
 
         void LateUpdate()
@@ -294,10 +313,18 @@ namespace RoyalAves.Effects
             return list;
         }
 
-        // O motor desconta um do estoque por tipo (não por peça); o tipo que está ilimitado (loja ou recompensa) não desconta.
+        // O motor desconta um do estoque por tipo (não por peça); o tipo que está ilimitado (loja ou recompensa) não desconta,
+        // nem o brinde da fase de apresentação.
         void Spend()
         {
             if (InitScript.Instance == null) return;
+            for (var i = 0; i < 4; i++) counts[i] -= gift[i];
+            try { SpendChosen(); }
+            finally { for (var i = 0; i < 4; i++) counts[i] += gift[i]; }
+        }
+
+        void SpendChosen()
+        {
             if (counts[0] > 0 && !free[0]) InitScript.Instance.SpendBoost(BoostType.Stripes);
             if (counts[1] > 0 && !free[1]) InitScript.Instance.SpendBoost(BoostType.Packages);
             if (counts[2] > 0 && !free[2]) InitScript.Instance.SpendBoost(BoostType.MulticolorCandy);

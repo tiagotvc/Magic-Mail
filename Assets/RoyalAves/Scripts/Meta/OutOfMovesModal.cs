@@ -113,7 +113,7 @@ namespace RoyalAves.Meta
         void Buy()
         {
             if (!CanChoose || LevelManager.THIS == null || engine == null) return;
-            if (InitScript.Gems < LevelManager.THIS.FailedCost)
+            if (InitScript.Gems < LevelManager.THIS.ContinueCost)
             {
                 Click();
                 var shop = MenuReference.THIS.GemsShop;
@@ -229,7 +229,7 @@ namespace RoyalAves.Meta
             view.question.text = pt ? "Continuar?" : "Continue?";
             view.ballText.text = "+" + amount;
             view.message.text = Message(amount, bomb, time, pt);
-            view.buyLabel.text = CoinFormat.Short(level.FailedCost);
+            view.buyLabel.text = CoinFormat.Short(level.ContinueCost);
             view.watchLabel.text = pt ? "Grátis" : "Free";
 
             var ad = AdAvailable();

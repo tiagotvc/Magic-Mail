@@ -165,7 +165,7 @@ namespace RoyalAves.Gameplay
             if (field != null) field.StartCoroutine(Pop(Ghost(field)));
             // esta camada é destruída aqui: o resto corre no tabuleiro
             if (!cell.CompleteLayerRemoval(layer)) return;
-            foreach (var counter in counters) counter.changeCount(-1);
+            foreach (var counter in counters) counter.CountBroken();   // a meta da folhagem desce na hora, com o pulinho do ícone
         }
 
         // Cópia do desenho, para estourar e sumir depois que a camada já saiu.

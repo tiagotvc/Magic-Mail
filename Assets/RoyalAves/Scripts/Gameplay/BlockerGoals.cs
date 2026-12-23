@@ -41,8 +41,9 @@ namespace RoyalAves.Gameplay
                 case Vases: return Cells(field, type => type == VaseLayer.BlockType);
                 case Runes: return Cells(field, type => type == RuneLayer.BlockType);
                 case ColorCrates: return Cells(field, ColorCrateLayer.Is);
-                // o objetivo do arbusto é a grama que ele espalha ao quebrar (as casas dele e o anel em volta)
-                case Bushes: return BushGrass(field).Sum(plan => plan.cells.Count);
+                // o objetivo do arbusto é quebrar o arbusto (um por bloco 2x2 ou casa solta); a grama que ele planta é a
+                // meta de grama (SugarSquare), contada em GrassLeft
+                case Bushes: return BushGrass(field).Count;
                 case Potions:
                     var shelves = 0;
                     for (var kind = 0; kind < PotionShelfLayer.KindNames.Length; kind++)
@@ -160,6 +161,59 @@ namespace RoyalAves.Gameplay
                 if (layer.squareType != SquareTypes.EmptySquare) return false;
             }
             return !ownCell;
+        }
+
+        // ---------------------------------------------------------------- grama dos arbustos (meta "SugarSquare")
+
+        /// Grama que os arbustos da fase vão plantar ao quebrar (a mesma conta do plantio).
+        public static int BushGrassCount(LevelData data) =>
+            data == null || data.fields == null ? 0 : data.fields.Sum(field => BushGrass(field).Sum(plan => plan.cells.Count));
+
+        sealed class GrassDebt { public int total, left; }
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<LevelData, GrassDebt> grassDebt =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<LevelData, GrassDebt>();
+
+        static GrassDebt Debt(LevelData data) => grassDebt.GetValue(data, d => { var n = BushGrassCount(d); return new GrassDebt { total = n, left = n }; });
+
+        /// A fase tem arbusto que planta grama: a meta de grama conta também a que ainda vai nascer.
+        public static bool HasBushGrass(LevelData data) => data != null && Debt(data).total > 0;
+
+        /// Grama prevista no começo que já nasceu (ou que não vai mais nascer): sai da parte "por nascer".
+        public static void GrassPlanted(LevelData data, int cells)
+        {
+            if (data == null || cells <= 0) return;
+            var debt = Debt(data);
+            debt.left = Mathf.Max(0, debt.left - cells);
+        }
+
+        /// Meta de grama numa fase com arbusto: a grama que está no tabuleiro mais a que os arbustos ainda vão plantar.
+        /// Fora da partida (tela antes da fase) conta a grama desenhada na fase.
+        public static int GrassLeft(LevelData data)
+        {
+            if (data == null) return 0;
+            var left = Debt(data).left;
+            var manager = LevelManager.THIS;
+            if (manager != null && manager.levelData == data && manager.fieldBoards != null && manager.fieldBoards.Count > 0)
+            {
+                foreach (var board in manager.fieldBoards)
+                    if (board != null && board.squaresArray != null)
+                        foreach (var square in board.squaresArray)
+                            if (HasGrass(square)) left++;
+                return left;
+            }
+            if (data.fields != null)
+                foreach (var field in data.fields)
+                    left += Cells(field, type => type == SquareTypes.SugarSquare);
+            return left;
+        }
+
+        public static bool HasGrass(Square square)
+        {
+            // igual ao arbusto: a grama é uma camada (subSquare) da casa
+            if (square == null || square.subSquares == null) return false;
+            for (var i = 0; i < square.subSquares.Count; i++)
+                if (square.subSquares[i] != null && square.subSquares[i].type == SquareTypes.SugarSquare) return true;
+            return false;
         }
 
         /// Corrige um objetivo durante a partida: para cima sem conferir vitória; para baixo como uma coleta sem voo.
