@@ -1507,6 +1507,9 @@ namespace SweetSugar.Scripts.Items
             destroying = false;
             destroyNext = false;
             destroycoroutineStarted = false;
+            // Correio Mágico: peça de uma combinação que vira power-up some (o desenho voa até ele) antes de ser quebrada.
+            // Se ela acabou não sendo quebrada, volta a aparecer; senão a casa parece vazia e nada cai nela.
+            if (powerUpFormationMatch) { powerUpFormationMatch = false; HideSprites(false); }
         }
 
         public bool HasActiveCollectionTarget()

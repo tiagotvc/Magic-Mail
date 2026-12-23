@@ -167,13 +167,16 @@ namespace SweetSugar.Scripts.Level
                  // casa vazia (não é entrada) com a peça de cima parada, sem cair nela
                  var above = piece == null && idle && !cell.isEnterPoint && !cell.RefillHeld && OpenForFlow(cell) ? cell.GetPreviousSquare() : null;
                  var hungry = above != null && above.Item != null && above.CanGoOut() && Resting(above.Item, above);
-                 if (!ghost && !stopped && !astray && !hungry) { suspects.Remove(cell); continue; }
+                 // peça parada e invisível: era de uma combinação que virou power-up e não foi quebrada
+                 var hidden = piece != null && !ghost && idle && piece.powerUpFormationMatch && Resting(piece, cell);
+                 if (!ghost && !stopped && !astray && !hungry && !hidden) { suspects.Remove(cell); continue; }
                  if (suspects.Add(cell)) continue;
                  suspects.Remove(cell);
 #if UNITY_EDITOR
-                 Debug.LogWarning($"[Tabuleiro] casa ({cell.col},{cell.row}) presa: {(ghost ? "apontava para uma peça que já saiu" : astray ? "peça parada fora do lugar" : hungry ? $"vazia e a peça de cima ({above.col},{above.row}) não caía{(Item.usedItem == above.Item || Item.usedItemSecond == above.Item ? ", marcada como peça da troca" : "")}" : "entrada sem gerar peças")}. Liberada.");
+                 Debug.LogWarning($"[Tabuleiro] casa ({cell.col},{cell.row}) presa: {(ghost ? "apontava para uma peça que já saiu" : hidden ? "peça invisível (sobra de power-up formado)" : astray ? "peça parada fora do lugar" : hungry ? $"vazia e a peça de cima ({above.col},{above.row}) não caía{(Item.usedItem == above.Item || Item.usedItemSecond == above.Item ? ", marcada como peça da troca" : "")}" : "entrada sem gerar peças")}. Liberada.");
 #endif
                  if (ghost) cell.Item = null;      // a própria casa volta a gerar, se for entrada
+                 else if (hidden) { piece.powerUpFormationMatch = false; piece.HideSprites(false); }
                  else if (hungry)
                  {
                      // peça marcada como a da troca não olha a casa de baixo (Item.Update)
