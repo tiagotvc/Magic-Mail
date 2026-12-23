@@ -198,6 +198,8 @@ namespace SweetSugar.Scripts.Items
         public GameObject plusTimeObj;
 
         [HideInInspector] public Item explodedItem;
+        /// Correio Mágico: a peça foi quebrada pelo line cleaner; a quebra dela não golpeia as casas vizinhas.
+        [global::System.NonSerialized] public bool hitByLineCleaner;
         private bool destroycoroutineStarted;
         [HideInInspector] public bool powerUpFormationMatch;
         bool fallingDebrisVisual;
@@ -216,6 +218,7 @@ namespace SweetSugar.Scripts.Items
             if (powerUpFormationMatch || fallingDebrisVisual) HideSprites(false);
             fallingDebrisVisual = false;
             powerUpFormationMatch = false;
+            hitByLineCleaner = false;
             switch (currentType)
             {
                 case ItemsTypes.INGREDIENT:
@@ -488,11 +491,19 @@ namespace SweetSugar.Scripts.Items
             }
         }
 
+        static void RustleFoliage(Square cell)
+        {
+            var foliage = cell != null && cell.GetSubSquare() != null ? cell.GetSubSquare().GetComponent<RoyalAves.Gameplay.FoliageLayer>() : null;
+            if (foliage != null) foliage.Rustle();
+        }
+
         //Switching start method
         public (Item currentItem, Item neighborItem) SwitchDirection(Vector3 delta)
         {
             if (IsMulticolorReserved) return (null, null);
             if (square != null && square.IsItemLocked) return (null, null);
+            // Correio Mágico: a peça embaixo da folhagem não é trocada pelo jogador (só a folhagem balança).
+            if (RoyalAves.Gameplay.FoliageLayer.Covers(square)) { RustleFoliage(square); ResetDrag(); return (null, null); }
             deltaPos = delta;
             if (Vector3.Magnitude(deltaPos) > 0.1f)
             {
@@ -521,6 +532,7 @@ namespace SweetSugar.Scripts.Items
                 }
 
                 if (switchItem != null && switchItem.IsMulticolorReserved) { ResetDrag(); return (null, null); }
+                if (switchItem != null && RoyalAves.Gameplay.FoliageLayer.Covers(switchItem.square)) { RustleFoliage(switchItem.square); ResetDrag(); return (null, null); }
                 // Correio Mágico: peça que está explodindo não entra em troca (ela some no meio do movimento).
                 if (destroying || switchItem != null && switchItem.destroying) { ResetDrag(); return (null, null); }
                 LevelManager.THIS.DragBlocked = true;
@@ -1385,6 +1397,7 @@ namespace SweetSugar.Scripts.Items
             }
 
             this.explodedItem = explodedItem;
+            hitByLineCleaner = Square.LineCleanerImpact > 0;
             if (!playerActivated && ((!explodedItem && (!marmaladeTarget || (!marmaladeTarget?.activeSelf ?? false)) &&
                 (combinationID == explodedItem?.GetHashCode() || dontDestroyOnThisMove || needFall)) || !Explodable))
             {
@@ -1494,6 +1507,9 @@ namespace SweetSugar.Scripts.Items
             destroying = false;
             destroyNext = false;
             destroycoroutineStarted = false;
+            // Correio Mágico: peça de uma combinação que vira power-up some (o desenho voa até ele) antes de ser quebrada.
+            // Se ela acabou não sendo quebrada, volta a aparecer; senão a casa parece vazia e nada cai nela.
+            if (powerUpFormationMatch) { powerUpFormationMatch = false; HideSprites(false); }
         }
 
         public bool HasActiveCollectionTarget()

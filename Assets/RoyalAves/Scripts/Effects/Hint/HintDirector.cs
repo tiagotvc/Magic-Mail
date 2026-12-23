@@ -81,7 +81,7 @@ namespace RoyalAves.Effects
                         !it.CanMatchByColor || it.IsMulticolorReserved) continue; // power-up guarda a cor de origem, mas não faz match por cor
                     items[c, r] = it;
                     color[c, r] = it.color;
-                    movable[c, r] = sq.CanGoOut() && sq.CanGoInto() && !sq.IsItemLocked;
+                    movable[c, r] = sq.CanGoOut() && sq.CanGoInto() && !sq.IsItemLocked && !RoyalAves.Gameplay.FoliageLayer.Covers(sq);
                 }
 
             var directions = new[] { new Vector2Int(1, 0), new Vector2Int(0, 1) };

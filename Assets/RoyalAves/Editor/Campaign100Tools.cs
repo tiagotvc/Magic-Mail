@@ -252,7 +252,7 @@ namespace RoyalAves.EditorTools
                 ".......",
                 ".......",
                 ".......",
-                "..h.h..").Bees(8),
+                "hhhhhhh").Bees(16),
             L(22, 21,
                 "........",
                 "........",
@@ -261,7 +261,7 @@ namespace RoyalAves.EditorTools
                 "........",
                 "........",
                 "........",
-                "h..hh..h").Bees(10),
+                "hhhhhhhh").Bees(20),
             L(23, 23,
                 "-.....-",
                 ".......",
@@ -269,16 +269,16 @@ namespace RoyalAves.EditorTools
                 ".ggggg.",
                 ".......",
                 ".......",
-                "-h.h.h-").Bees(10),
+                "-hhhhh-").Bees(20),
             L(24, 23,
                 "........",
                 ".v....v.",
                 "........",
-                "...hh...",
+                "hhhhhhhh",
                 "...--...",
                 "........",
                 ".v....v.",
-                "........").Bees(12),
+                "........").Bees(24),
             L(25, 21,
                 ".........",
                 ".........",
@@ -294,8 +294,8 @@ namespace RoyalAves.EditorTools
                 "........",
                 "........",
                 "-.cddc.-",
-                "--h..h--",
-                "---..---").Bees(14),
+                "--hhhh--",
+                "---..---").Bees(28),
             L(27, 25,
                 ".......",
                 ".d...d.",
@@ -303,7 +303,7 @@ namespace RoyalAves.EditorTools
                 "..ggg..",
                 "..ggg..",
                 ".......",
-                "h..h..h").Bees(15),
+                "hhhhhhh").Bees(30),
             L(28, 23,
                 "........",
                 ".vc..cv.",
@@ -321,7 +321,7 @@ namespace RoyalAves.EditorTools
                 "gg....gg",
                 "dd....dd",
                 "........",
-                ".h.hh.h.").Bees(15),
+                "hhhhhhhh").Bees(30),
             L(30, 21,
                 ".........",
                 "....F....",
@@ -330,7 +330,7 @@ namespace RoyalAves.EditorTools
                 ".........",
                 "ccccccccc",
                 ".........",
-                "h.h.h.h.h").Bees(15),
+                "hhhhhhhhh").Bees(30),
             // ---- 31 a 40: folhagem (cobertura de um golpe: esconde o que a fase pede)
             L(31, 21,
                 ".......",
@@ -391,7 +391,7 @@ namespace RoyalAves.EditorTools
                 "...v...",
                 ".......",
                 ".c.c.c.",
-                ".h...h.").Bees(10)
+                "hhhhhhh").Bees(20)
                 .Cover(
                     ".......",
                     "fffffff",
@@ -441,7 +441,7 @@ namespace RoyalAves.EditorTools
                 "...cc...",
                 "...cc...",
                 "........",
-                "h.h..h.h").Bees(12)
+                "hhhhhhhh").Bees(24)
                 .Cover(
                     "........",
                     "ff....ff",
@@ -491,7 +491,7 @@ namespace RoyalAves.EditorTools
                 ".........",
                 "..c.c.c..",
                 ".........",
-                "h...h...h").Bees(10)
+                "hhhhhhhhh").Bees(20)
                 .Cover(
                     ".........",
                     ".........",
@@ -550,7 +550,7 @@ namespace RoyalAves.EditorTools
                 ".......",
                 ".......",
                 ".G...P.",
-                "h..h..h").Bees(12)
+                "hhhhhhh").Bees(24)
                 .Cover(
                     ".......",
                     "fff.fff",
@@ -592,7 +592,7 @@ namespace RoyalAves.EditorTools
                 ".........",
                 ".ccccccc.",
                 ".........",
-                "h...h...h").Bees(9)
+                "hhhhhhhhh").Bees(18)
                 .Cover(
                     ".........",
                     ".........",
@@ -644,7 +644,7 @@ namespace RoyalAves.EditorTools
                 "........",
                 ".RR..YY.",
                 "........",
-                "h..hh..h").Bees(12),
+                "hhhhhhhh").Bees(24),
             L(55, 19,
                 ".........",
                 ".BB.d.BB.",
@@ -688,7 +688,7 @@ namespace RoyalAves.EditorTools
                 "-ccccc-",
                 "x.....w",
                 ".......",
-                "h..h..h").Bees(12),
+                "hhhhhhh").Bees(24),
             L(59, 19,
                 ".........",
                 ".BB...BB.",
@@ -749,7 +749,7 @@ namespace RoyalAves.EditorTools
                 ".c.c.c.",
                 ".......",
                 "..r.r..",
-                "h..h..h").Bees(10)
+                "hhhhhhh").Bees(20)
                 .Cover(
                     ".......",
                     ".......",
@@ -874,7 +874,7 @@ namespace RoyalAves.EditorTools
                 "..P.R..",
                 ".......",
                 ".......",
-                "h.h.h.h").Bees(12)
+                "hhhhhhh").Bees(24)
                 .Cover(
                     ".......",
                     ".......",
@@ -973,7 +973,7 @@ namespace RoyalAves.EditorTools
                 ".........",
                 "..c.c.c..",
                 ".........",
-                "h...h...h").Bees(10)
+                "hhhhhhhhh").Bees(20)
                 .Cover(
                     ".........",
                     ".........",
@@ -1017,7 +1017,7 @@ namespace RoyalAves.EditorTools
                 "........",
                 ".c....c.",
                 "........",
-                "h..hh..h").Bees(10)
+                "hhhhhhhh").Bees(20)
                 .Cover(
                     "........",
                     "........",
@@ -1138,7 +1138,7 @@ namespace RoyalAves.EditorTools
                 "bbbbbbb",
                 ".......",
                 ".......",
-                "h..h..h").Bees(12),
+                "hhhhhhh").Bees(24),
             L(95, 18,
                 ".........",
                 ".55...66.",
@@ -1217,7 +1217,7 @@ namespace RoyalAves.EditorTools
                 ".........",
                 "bbbbbbbbb",
                 ".........",
-                "h...h...h").Bees(9),
+                "hhhhhhhhh").Bees(18),
         };
 
         [MenuItem("Royal Aves/Campanha/Reescrever fases novas (copia as antigas em Backups)")]
@@ -1379,7 +1379,7 @@ namespace RoyalAves.EditorTools
                 }
 
             // Entradas de peça: a de cima de cada coluna e a que fica logo abaixo de um buraco (a peça não atravessa
-            // buraco). É a mesma regra que o Editor de fases aplica.
+            // buraco nem colmeia). É a mesma regra que o Editor de fases aplica.
             for (var r = 0; r < rows; r++)
                 for (var c = 0; c < cols; c++)
                 {
@@ -1387,7 +1387,7 @@ namespace RoyalAves.EditorTools
                     cell.position = new Vector2Int(c, r);
                     cell.direction = Vector2.down;
                     var hole = PlaygroundWindow.IsHole(cell);
-                    cell.enterSquare = !hole && (r == 0 || PlaygroundWindow.IsHole(PlaygroundWindow.At(field, c, r - 1)));
+                    cell.enterSquare = !hole && recipe.rows[r][c] != 'h' && (r == 0 || PlaygroundWindow.IsHole(PlaygroundWindow.At(field, c, r - 1)) || recipe.rows[r - 1][c] == 'h');
                 }
             // Portais: a peça que chega na entrada sai na casa de saída, que por isso não cria peça sozinha.
             for (var i = 0; i < Entries.Length; i++)
