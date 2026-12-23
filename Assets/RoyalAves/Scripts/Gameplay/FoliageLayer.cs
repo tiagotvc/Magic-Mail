@@ -1,6 +1,6 @@
 // Folhagem (cobertura de cima, "top layer"): tapete de folhas com flores que cobre a casa e esconde a peça. Fica ABAIXO
 // do slime (se houver slime na mesma casa, o golpe é dele primeiro). Funciona como a grama: ocupa a casa de forma
-// uniforme e emenda com as vizinhas, e a peça de baixo continua no jogo, dá para mover e combinar por trás dela.
+// uniforme e emenda com as vizinhas, e a peça de baixo continua no jogo: o jogador não troca ela, mas ela combina se outra peça fechar a linha.
 // Sai com um match na casa ou em um vizinho ortogonal, ou com um especial que acerte a casa.
 // Não é o Arbusto (BushLayer), que é um bloqueador 2x2 de 5 golpes, nem o slime, que prende a peça.
 //
@@ -56,6 +56,16 @@ namespace RoyalAves.Gameplay
         /// A folhagem desta casa acabou de sair: o golpe atual não passa para a camada de baixo nem para a peça.
         public static bool Shields(Square square) =>
             square != null && clearedAt.TryGetValue(square, out var at) && Time.time - at >= 0f && Time.time - at < ShieldSeconds;
+
+        /// A casa está coberta por folhagem: a peça de baixo não pode ser trocada pelo jogador (mas ainda combina se
+        /// outra peça formar a linha com ela, e aí a folhagem sai).
+        public static bool Covers(Square square)
+        {
+            if (square == null) return false;
+            var top = square.GetSubSquare();
+            var foliage = top != null ? top.GetComponent<FoliageLayer>() : null;
+            return foliage != null && !foliage.removed;
+        }
 
         /// Golpe numa peça desta casa: com folhagem por cima, o golpe é só dela (sai agora) e a peça fica. Devolve true
         /// se a peça deve ser poupada.
@@ -166,6 +176,14 @@ namespace RoyalAves.Gameplay
             // esta camada é destruída aqui: o resto corre no tabuleiro
             if (!cell.CompleteLayerRemoval(layer)) return;
             foreach (var counter in counters) counter.CountBroken();   // a meta da folhagem desce na hora, com o pulinho do ícone
+            // As peças que a folhagem poupou continuam no lugar; se elas ficaram alinhadas (3 em linha), combinam quando a
+            // proteção acaba, em vez de ficarem paradas formando um match no tabuleiro.
+            var data = manager.levelData;
+            manager.delayedCall(ShieldSeconds + 0.05f, () =>
+            {
+                if (LevelManager.THIS == manager && manager.levelData == data && manager.gameStatus == GameState.Playing)
+                    manager.FindMatches();
+            });
         }
 
         // Cópia do desenho, para estourar e sumir depois que a camada já saiu.

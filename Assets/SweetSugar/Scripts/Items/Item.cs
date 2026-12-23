@@ -491,11 +491,19 @@ namespace SweetSugar.Scripts.Items
             }
         }
 
+        static void RustleFoliage(Square cell)
+        {
+            var foliage = cell != null && cell.GetSubSquare() != null ? cell.GetSubSquare().GetComponent<RoyalAves.Gameplay.FoliageLayer>() : null;
+            if (foliage != null) foliage.Rustle();
+        }
+
         //Switching start method
         public (Item currentItem, Item neighborItem) SwitchDirection(Vector3 delta)
         {
             if (IsMulticolorReserved) return (null, null);
             if (square != null && square.IsItemLocked) return (null, null);
+            // Correio Mágico: a peça embaixo da folhagem não é trocada pelo jogador (só a folhagem balança).
+            if (RoyalAves.Gameplay.FoliageLayer.Covers(square)) { RustleFoliage(square); ResetDrag(); return (null, null); }
             deltaPos = delta;
             if (Vector3.Magnitude(deltaPos) > 0.1f)
             {
@@ -524,6 +532,7 @@ namespace SweetSugar.Scripts.Items
                 }
 
                 if (switchItem != null && switchItem.IsMulticolorReserved) { ResetDrag(); return (null, null); }
+                if (switchItem != null && RoyalAves.Gameplay.FoliageLayer.Covers(switchItem.square)) { RustleFoliage(switchItem.square); ResetDrag(); return (null, null); }
                 // Correio Mágico: peça que está explodindo não entra em troca (ela some no meio do movimento).
                 if (destroying || switchItem != null && switchItem.destroying) { ResetDrag(); return (null, null); }
                 LevelManager.THIS.DragBlocked = true;
