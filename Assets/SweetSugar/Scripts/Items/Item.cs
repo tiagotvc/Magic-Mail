@@ -821,6 +821,41 @@ namespace SweetSugar.Scripts.Items
             }
         }
 
+        /// Correio Mágico: resolve as combinações em volta desta peça (o que a peça faz ao terminar de cair). Também é
+        /// chamado pelo vigia do tabuleiro quando sobra um match parado (FieldBoard.HealMatches).
+        public IEnumerator ResolveMatchesAround()
+        {
+            var combines2 = GetMatchesAround();
+
+            if (LevelManager.THIS.DebugSettings.FallingLog)
+                DebugLogKeeper.Log(this.GetObjectId() + " count " + combines2.Count, DebugLogKeeper.LogType.Falling);
+
+            foreach (var combine in combines2)
+            {
+                if (combine.nextType == ItemsTypes.NONE)
+                    continue;
+                var firstOrDefault = combine.items[0];
+                if (firstOrDefault != null && firstOrDefault.NextType == ItemsTypes.NONE)
+                {
+                    firstOrDefault.NextType = combine.nextType;
+                    RoyalAves.Effects.PowerUpFormation.Register(firstOrDefault, combine.items);
+                }
+            }
+
+            var selectMany = combines2.SelectMany(i => i.items);
+            var cascadeMatch = selectMany.Distinct().ToList();
+            if (cascadeMatch.Any(x => x != null && x.NextType != ItemsTypes.NONE))
+                yield return new WaitWhileDestroyPipeline(cascadeMatch, new Delays());
+            else
+            {
+                DestroyingByMatch = true;
+                try { cascadeMatch.ForEach(x => x?.DestroyItem()); }
+                finally { DestroyingByMatch = false; }
+            }
+            if(square != null && square.type == SquareTypes.JellyBlock)
+                LevelManager.THIS.levelData.GetTargetObject().CheckSquares(selectMany.Select(i => i.square).ToArray());
+        }
+
         ///get mathes around this item, local check
         public List<Combine> GetMatchesAround()
         {
@@ -1100,35 +1135,7 @@ namespace SweetSugar.Scripts.Items
                 yield return new WaitForSeconds(0.06f);
                 if(!square.GetAllNeghborsCross().Any(i => (i.Item && i.Item.falling && i.Item.color == color)))
                 {
-                    var combines2 = GetMatchesAround();
-
-                    if (LevelManager.THIS.DebugSettings.FallingLog)
-                        DebugLogKeeper.Log(this.GetObjectId() + " count " + combines2.Count, DebugLogKeeper.LogType.Falling);
-
-                    foreach (var combine in combines2)
-                    {
-                        if (combine.nextType == ItemsTypes.NONE)
-                            continue;
-                        var firstOrDefault = combine.items[0];
-                        if (firstOrDefault != null && firstOrDefault.NextType == ItemsTypes.NONE)
-                        {
-                            firstOrDefault.NextType = combine.nextType;
-                            RoyalAves.Effects.PowerUpFormation.Register(firstOrDefault, combine.items);
-                        }
-                    }
-
-                    var selectMany = combines2.SelectMany(i => i.items);
-                    var cascadeMatch = selectMany.Distinct().ToList();
-                    if (cascadeMatch.Any(x => x != null && x.NextType != ItemsTypes.NONE))
-                        yield return new WaitWhileDestroyPipeline(cascadeMatch, new Delays());
-                    else
-                    {
-                        DestroyingByMatch = true;
-                        try { cascadeMatch.ForEach(x => x?.DestroyItem()); }
-                        finally { DestroyingByMatch = false; }
-                    }
-                    if(square != null && square.type == SquareTypes.JellyBlock)
-                        LevelManager.THIS.levelData.GetTargetObject().CheckSquares(selectMany.Select(i => i.square).ToArray());
+                    yield return ResolveMatchesAround();
                 }
                 OnStopFall();
             }
