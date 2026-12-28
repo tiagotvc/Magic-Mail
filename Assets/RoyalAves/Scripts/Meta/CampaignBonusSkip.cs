@@ -11,7 +11,7 @@ namespace RoyalAves.Meta
     {
         // Short grace period so the touch of the last move does not skip the bonus by accident.
         public const float RevealDelay=.5f;
-        public const float FinishSpeed=16f;
+        public const float FinishSpeed=5f;
         LevelManager owner;
         SweetSugar.Scripts.Level.LevelData data;
         GameObject hint;

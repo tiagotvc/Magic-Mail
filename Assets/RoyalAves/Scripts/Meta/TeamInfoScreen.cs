@@ -112,6 +112,20 @@ namespace RoyalAves.Meta
         void LateUpdate()
         {
             if (Guild != null && LocalizedImage.Current != shownLanguage) Refresh();
+            KeepRowsBelowCard();
+        }
+
+        /// O card grande fica fixo no alto: a lista de membros começa logo abaixo dele e rola por trás.
+        void KeepRowsBelowCard()
+        {
+            if (card == null || rowsParent == null || card.transform.parent == rowsParent) return;
+            var layout = rowsParent.GetComponent<VerticalLayoutGroup>();
+            if (layout == null) return;
+            var gap = 20f * ((RectTransform)transform).rect.width / 1080f;
+            var top = Mathf.RoundToInt(card.rectTransform.rect.height + gap);
+            if (layout.padding.top == top) return;
+            layout.padding.top = top;
+            LayoutRebuilder.MarkLayoutForRebuild(rowsParent);
         }
 
         public void Open(Guild guild, bool closable)
@@ -172,18 +186,18 @@ namespace RoyalAves.Meta
                 Sprite(membersBox, skin.membersBox);
                 Sprite(joinBorder, skin.buttonBorder);
                 Style(nameText, Color.white, skin.mainMaterial);
-                Style(membersLabel, skin.membersLabel, null);
+                Style(membersLabel, skin.membersLabel, skin.mainMaterial);
                 Style(membersText, Color.white, skin.mainMaterial);
                 Style(scoreText, Color.white, skin.mainMaterial);
                 Style(helpsText, Color.white, skin.mainMaterial);
                 Style(levelText, Color.white, skin.mainMaterial);
                 Style(accessText, Color.white, skin.mainMaterial);
             }
-            var list = Emblems;
             if (emblem != null)
             {
-                emblem.sprite = list.Length > 0 ? list[Mathf.Clamp(guild.emblem, 0, list.Length - 1)] : null;
+                emblem.sprite = EmblemCatalog.Get(guild.emblem, guild.league != lunarLeague);
                 emblem.enabled = emblem.sprite != null;
+                EmblemCatalog.UseInFrame(emblem, emblemFrame, emblem.enabled);
             }
             var value = skin != null ? ColorUtility.ToHtmlStringRGB(skin.valueColor) : "FFFFFF";
             if (nameText != null) nameText.text = guild.name;
@@ -287,6 +301,9 @@ namespace RoyalAves.Meta
                     ? (pt ? "Você entrou na equipe!" : "You joined the team!")
                     : (pt ? "Pedido enviado ao líder." : "Request sent to the leader."));
                 Refresh();
+                // Entrou de fato: fecha a ficha e a tela de Equipes abre o chat da equipe.
+                if (GuildService.Current != null && GuildService.Current.id == Guild.id && closeButton != null && closeButton.gameObject.activeSelf)
+                    Close();
             }
             else
             {

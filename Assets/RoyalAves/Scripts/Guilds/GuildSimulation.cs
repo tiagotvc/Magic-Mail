@@ -59,7 +59,7 @@ namespace RoyalAves.Guilds
                 var id = "sim-guild-" + i;
                 var guild = new Guild
                 {
-                    id = id, name = GuildNames[i], description = "Guilda de teste (jogadores simulados).", emblem = i, access = i % 3 == 2 ? GuildAccess.Closed : GuildAccess.Open,
+                    id = id, name = GuildNames[i], description = "Guilda de teste (jogadores simulados).", emblem = i, league = i % 2, access = i % 3 == 2 ? GuildAccess.Closed : GuildAccess.Open,
                     minLevel = i % 2 == 0 ? 0 : 30, capacity = GuildRules.Instance.capacity, createdAt = GuildClock.Now - 86400L * (10 + i * 7),
                     weekKey = GuildClock.WeekKey(GuildClock.Now), reputation = Mathf.FloorToInt(Hash(id + "r") * 6000), simulated = true,
                 };

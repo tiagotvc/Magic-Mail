@@ -20,6 +20,7 @@ namespace RoyalAves.Guilds
     {
         public string id;
         public string name;
+        public int frame;      // moldura do avatar escolhida no perfil
         public int avatar;
         public int level;      // fases vencidas
         public int stars;
@@ -31,6 +32,7 @@ namespace RoyalAves.Guilds
         public string id;
         public string name;
         public int avatar;
+        public int frame;
         public int level;
         public int stars;
         public GuildRole role;

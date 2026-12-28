@@ -8,7 +8,7 @@
 //   Quem já está em uma equipe vê direto a ficha dela na aba (sem fechar, menu visível).
 // - A tela só libera a partir da fase GuildRules.unlockLevel (51): antes disso as abas e o card somem e entra o card
 //   dos vilões (card-locked) com o aviso da fase e o rodapé de vidas e recompensas.
-// - O botão "Escolher" do emblema ainda não tem a modal: por enquanto passa para o próximo emblema da lista.
+// - O botão Procurar do emblema abre a EmblemPickerModal (catálogo em EmblemCatalog: borda da liga + miolo + símbolo).
 // - Textos PT/EN inline, como nas outras telas (LocalizedImage.Current).
 //
 // Montada pelo menu Royal Magic > Tela de equipes > Criar no CanvasGlobal (TeamsScreenBuilder), dentro de
@@ -40,6 +40,14 @@ namespace RoyalAves.Meta
         }
 
         [Serializable]
+        public class Radio
+        {
+            public Button button;
+            public GameObject selected;
+            public TMP_Text label;
+        }
+
+        [Serializable]
         public class Stepper
         {
             public Button previous, next;
@@ -51,7 +59,7 @@ namespace RoyalAves.Meta
         [Tooltip("Aba aberta ao entrar na tela (0 = Procurar, 1 = Criar).")]
         [SerializeField] int startTab = 1;
         [SerializeField] Color selectedLabelColor = Color.white;
-        [SerializeField] Color unselectedLabelColor = new Color32(214, 186, 255, 255);
+        [SerializeField] Color unselectedLabelColor = new Color32(215, 180, 255, 255);
 
         [Header("Criar: rótulos")]
         [SerializeField] TMP_Text nameLabel;
@@ -69,11 +77,16 @@ namespace RoyalAves.Meta
         [SerializeField] Image emblemImage;
         [SerializeField] Button chooseEmblemButton;
         [SerializeField] TMP_Text chooseEmblemText;
+        [Tooltip("Modal de escolha do emblema, aberta pelo botão Procurar. Vazia: o botão só passa para o próximo emblema.")]
+        [SerializeField] EmblemPickerModal emblemPicker;
         [SerializeField] Stepper levelStepper;
         [SerializeField] Stepper accessStepper;
         [SerializeField] Stepper leagueStepper;
+        [Tooltip("Radios da liga, na ordem de leaguesPt (0 = Lunar, 1 = Solar).")]
+        [SerializeField] Radio[] leagueRadios = new Radio[0];
         [SerializeField] Button createButton;
         [SerializeField] TMP_Text createText;
+        [SerializeField] TMP_Text createCostText;
         [Tooltip("Mensagem embaixo do botão Criar (erro da criação ou confirmação).")]
         [SerializeField] TMP_Text statusText;
         [SerializeField] Color statusErrorColor = new Color32(214, 60, 60, 255);
@@ -107,6 +120,8 @@ namespace RoyalAves.Meta
 
         [Header("Ficha da equipe")]
         [SerializeField] TeamInfoScreen infoScreen;
+        [Tooltip("Visão da equipe (conversa e pedido de vidas) quando o jogador já está em uma.")]
+        [SerializeField] TeamChatScreen chat;
         [Tooltip("Some enquanto a ficha está aberta por cima (o menu de baixo do HomeScreen).")]
         [SerializeField] GameObject[] hiddenWhileInfoOpen;
 
@@ -118,6 +133,9 @@ namespace RoyalAves.Meta
         [SerializeField] TMP_Text lockHint2;
         [Tooltip("Abas, base das abas e card: somem enquanto a tela está bloqueada.")]
         [SerializeField] GameObject[] hiddenWhenLocked;
+        [Tooltip("Base das abas mais grossa da aba Pesquisar (guarda o campo e o botão de busca).")] [SerializeField] GameObject searchBase;
+        [Tooltip("Base das abas fina da aba Criar.")] [SerializeField] GameObject createBase;
+        [Tooltip("Card claro do formulário: só aparece na aba Criar.")] [SerializeField] GameObject formCard;
 
         readonly List<Guild> results = new List<Guild>();
         readonly List<TeamRow> rows = new List<TeamRow>();
@@ -126,8 +144,9 @@ namespace RoyalAves.Meta
         string lastQuery = "";
 
         int current = -1;
-        int emblem, levelIndex, accessIndex, leagueIndex;
+        int emblem, levelIndex, accessIndex, leagueIndex = 0;   // Lunar vem escolhida, como no mock
         bool wired, busy, textsApplied, infoOpen;
+        string chatGuildId;
         GameLanguage shownLanguage;
 
         bool Pt => shownLanguage == GameLanguage.Portuguese;
@@ -135,10 +154,29 @@ namespace RoyalAves.Meta
         Sprite[] Emblems => emblems != null && emblems.Length > 0 ? emblems
             : LobbyFeaturesConfig.Instance != null ? LobbyFeaturesConfig.Instance.teamEmblems.ToArray() : new Sprite[0];
 
-        void Awake() => Wire();
+        void Awake()
+        {
+            RemoveMockRows();
+            Wire();
+        }
+
+        /// Os cards "Mock_*" só existem no prefab, para ver a lista sem rodar o jogo; em jogo saem antes de a lista ser montada.
+        void RemoveMockRows()
+        {
+            if (rowTemplate == null || rowTemplate.transform.parent == null) return;
+            var parent = rowTemplate.transform.parent;
+            for (var i = parent.childCount - 1; i >= 0; i--)
+                if (parent.GetChild(i).name.StartsWith("Mock_")) Destroy(parent.GetChild(i).gameObject);
+        }
 
         void OnEnable()
         {
+            // Rede de seguranca: o menu inferior nunca deve nascer escondido (so some com a ficha aberta por cima).
+            infoOpen = false;
+            if (hiddenWhileInfoOpen != null)
+                foreach (var go in hiddenWhileInfoOpen) if (go != null) go.SetActive(true);
+            // A ficha e o chat so aparecem quando abertos por codigo; nunca herdam um estado ligado da cena.
+            if (infoScreen != null && infoScreen.gameObject.activeSelf) infoScreen.gameObject.SetActive(false);
             Wire();
             ApplyTexts();
             if (current < 0) current = Mathf.Clamp(startTab, 0, Mathf.Max(0, tabs.Length - 1));
@@ -173,6 +211,12 @@ namespace RoyalAves.Meta
             Bind(levelStepper, () => StepLevel(-1), () => StepLevel(1));
             Bind(accessStepper, () => StepAccess(), () => StepAccess());
             Bind(leagueStepper, () => StepLeague(-1), () => StepLeague(1));
+            for (var r = 0; r < leagueRadios.Length; r++)
+            {
+                var index = r;
+                if (leagueRadios[r] != null && leagueRadios[r].button != null)
+                    leagueRadios[r].button.onClick.AddListener(() => { leagueIndex = index; RefreshForm(); });
+            }
             if (chooseEmblemButton != null) chooseEmblemButton.onClick.AddListener(ChooseEmblem);
             if (createButton != null) createButton.onClick.AddListener(() => _ = CreateAsync());
             if (nameInput != null) nameInput.onValueChanged.AddListener(_ => SetStatus("", false));
@@ -181,6 +225,7 @@ namespace RoyalAves.Meta
             if (clearSearchButton != null) clearSearchButton.onClick.AddListener(ClearSearch);
             if (listScroll != null) listScroll.onValueChanged.AddListener(OnScrolled);
             if (infoScreen != null) infoScreen.Closed += OnInfoClosed;
+            if (chat != null) chat.InfoRequested += OpenInfo;
         }
 
         static void Bind(Stepper stepper, Action previous, Action next)
@@ -200,8 +245,9 @@ namespace RoyalAves.Meta
             {
                 var tab = tabs[i];
                 var on = i == current;
-                if (tab.selected != null) tab.selected.SetActive(on);
-                if (tab.unselected != null) tab.unselected.SetActive(!on);
+                if (tab.selected != null) tab.selected.SetActive(on && !infoOpen);   // com a ficha da equipe aberta as abas somem
+                if (tab.unselected != null) tab.unselected.SetActive(!on && !infoOpen);
+                if (tab.label != null) tab.label.gameObject.SetActive(!infoOpen);
                 if (tab.label != null) tab.label.color = on ? selectedLabelColor : unselectedLabelColor;
             }
             ApplyPanels();
@@ -211,6 +257,10 @@ namespace RoyalAves.Meta
         /// Só o painel da aba escolhida fica ligado (e nenhum com a ficha da equipe aberta).
         void ApplyPanels()
         {
+            var showForm = GuildService.Unlocked && !infoOpen;
+            if (searchBase != null) searchBase.SetActive(showForm && current == 0);
+            if (createBase != null) createBase.SetActive(showForm && current != 0);
+            if (formCard != null) formCard.SetActive(showForm && current != 0);
             for (var i = 0; i < tabs.Length; i++)
                 if (tabs[i].panel != null) tabs[i].panel.SetActive(i == current && !infoOpen);
         }
@@ -224,18 +274,19 @@ namespace RoyalAves.Meta
             var pt = Pt;
             foreach (var tab in tabs)
                 if (tab.label != null) tab.label.text = pt ? tab.labelPt : tab.labelEn;
-            Set(nameLabel, pt ? "Nome da\nGuilda :" : "Guild\nName :");
-            Set(emblemLabel, pt ? "Emblema da\nGuilda :" : "Guild\nEmblem :");
-            Set(descriptionLabel, pt ? "Descrição :" : "Description :");
-            Set(levelLabel, pt ? "Nível\nObrigatório :" : "Required\nLevel :");
+            Set(nameLabel, pt ? "Nome da\nEquipe:" : "Team\nName:");
+            Set(emblemLabel, pt ? "Emblema da\nEquipe:" : "Team\nEmblem:");
+            Set(descriptionLabel, pt ? "Descrição da\nEquipe:" : "Team\nDescription:");
+            Set(levelLabel, pt ? "Nível\nObrigatório:" : "Required\nLevel:");
             Set(accessLabel, pt ? "Tipo de\nEquipe :" : "Team\nType :");
-            Set(leagueLabel, pt ? "Tipo de\nLiga :" : "League\nType :");
+            Set(leagueLabel, pt ? "Tipo de\nLiga:" : "League\nType:");
             Set(namePlaceholder, pt ? "Digite o nome da equipe..." : "Type the team name...");
             Set(descriptionPlaceholder, pt ? "Digite a descrição da equipe..." : "Type the team description...");
-            Set(chooseEmblemText, pt ? "Escolher" : "Choose");
+            Set(chooseEmblemText, pt ? "Procurar" : "Search");
             Set(createText, pt ? "Criar" : "Create");
+            Set(createCostText, GuildService.Rules.createCost.ToString());
             Set(searchPlaceholder, pt ? "Digite o nome da Equipe..." : "Type the team name...");
-            Set(searchButtonText, pt ? "Procurar" : "Search");
+            Set(searchButtonText, pt ? "Pesquisar" : "Search");
             RefreshRows();
             var unlock = GuildService.Rules.unlockLevel;
             Set(lockText, pt ? $"Alcance o <color=#FFD54A>Nível {unlock}</color> para entrar em uma equipe!" : $"Reach <color=#FFD54A>Level {unlock}</color> to join a team!");
@@ -263,10 +314,9 @@ namespace RoyalAves.Meta
             RefreshMine();
             RefreshLock();
             var pt = Pt;
-            var list = Emblems;
             if (emblemImage != null)
             {
-                emblemImage.sprite = list.Length > 0 ? list[Mathf.Clamp(emblem, 0, list.Length - 1)] : null;
+                emblemImage.sprite = EmblemCatalog.Get(emblem, leagueIndex != lunarLeague);
                 emblemImage.enabled = emblemImage.sprite != null;
             }
             levelIndex = Mathf.Clamp(levelIndex, 0, MaxLevelIndex);
@@ -276,6 +326,13 @@ namespace RoyalAves.Meta
             if (leagues == null || leagues.Length == 0) leagues = leaguesPt;
             leagueIndex = leagues.Length > 0 ? Mathf.Clamp(leagueIndex, 0, leagues.Length - 1) : 0;
             Set(leagueStepper?.value, leagues.Length > 0 ? leagues[leagueIndex] : "");
+            for (var r = 0; r < leagueRadios.Length; r++)
+            {
+                var radio = leagueRadios[r];
+                if (radio == null) continue;
+                if (radio.selected != null) radio.selected.SetActive(r == leagueIndex);
+                if (radio.label != null && r < leagues.Length) radio.label.text = leagues[r];
+            }
 
             // Quem já tem equipe não cria outra.
             var mine = GuildService.Current;
@@ -304,12 +361,15 @@ namespace RoyalAves.Meta
             RefreshForm();
         }
 
-        /// Ainda sem a modal de escolha: passa para o próximo emblema da lista.
+        /// Abre a modal de emblemas (a borda dela segue a liga escolhida no formulário).
         void ChooseEmblem()
         {
-            var count = Emblems.Length;
-            if (count == 0) return;
-            emblem = (emblem + 1) % count;
+            if (emblemPicker != null)
+            {
+                emblemPicker.Open(emblem, leagueIndex != lunarLeague, picked => { emblem = picked; RefreshForm(); });
+                return;
+            }
+            emblem = EmblemCatalog.Wrap(emblem + 1);
             RefreshForm();
         }
 
@@ -401,9 +461,8 @@ namespace RoyalAves.Meta
 
         void ShowRow(TeamRow row, Guild guild)
         {
-            var list = Emblems;
-            var sprite = list.Length > 0 ? list[Mathf.Clamp(guild.emblem, 0, list.Length - 1)] : null;
-            row.Show(guild, guild.league != lunarLeague, sprite, Pt);
+            var golden = guild.league != lunarLeague;
+            row.Show(guild, golden, EmblemCatalog.Get(guild.emblem, golden), Pt);
         }
 
         /// Reaplica idioma e artes nas linhas já visíveis.
@@ -424,7 +483,7 @@ namespace RoyalAves.Meta
             return row;
         }
 
-        void OpenInfo(Guild guild)
+        public void OpenInfo(Guild guild)
         {
             if (infoScreen == null)
             {
@@ -470,6 +529,19 @@ namespace RoyalAves.Meta
         /// Jogador em uma equipe: a aba mostra direto a ficha dela. Saiu: volta para as abas.
         void RefreshMine()
         {
+            if (chat != null && isActiveAndEnabled)
+            {
+                var team = GuildService.Current;
+                if (team != null && GuildService.Unlocked)
+                {
+                    if (infoOpen && infoScreen != null && infoScreen.Closable) return;   // olhando outra ficha por cima da conversa
+                    var solar = team.league != lunarLeague;
+                    if (!chat.gameObject.activeSelf || chatGuildId != team.id) { chatGuildId = team.id; chat.Open(team, solar); }
+                    else chat.Show(team, solar);
+                }
+                else if (chat.gameObject.activeSelf) { chat.Close(); chatGuildId = null; }
+                return;
+            }
             if (infoScreen == null || !isActiveAndEnabled) return;
             var mine = GuildService.Current;
             if (mine != null && GuildService.Unlocked)

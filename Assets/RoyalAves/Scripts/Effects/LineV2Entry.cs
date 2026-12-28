@@ -51,6 +51,9 @@ namespace RoyalAves.Effects
         public const float VisibleLength = .865f;
         public const float VisibleWidth = .60f;
         public const float Duration = Frames / 30f;
+        /// Giro animado do núcleo (atlas-nucleo-*). Desligado no teste da cápsula nova, que é uma arte parada (nucleo-H/V).
+        /// Para voltar à arte antiga: ligue aqui e restaure os dois PNG de Backups/line-cleaner-teste-2026-12-26.
+        public static bool SpinAtlas = false;
 
         // Uma única folha compartilhada por direção. Os ícones não carregam as folhas.
         sealed class Axis
@@ -80,6 +83,7 @@ namespace RoyalAves.Effects
 
             public Sprite Frame(float seconds)
             {
+                if (!SpinAtlas) return Icon();   // teste de arte nova: sem giro, só o ícone parado
                 if (frames == null || frames[0] == null)
                 {
                     var atlas = Resources.Load<Texture2D>(Folder + "atlas-nucleo-" + suffix);

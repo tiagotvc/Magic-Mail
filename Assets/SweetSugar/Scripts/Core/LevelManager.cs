@@ -1159,7 +1159,7 @@ namespace SweetSugar.Scripts.Core
                     // Do not wait for an entire cascade between individual launches.
                     if (findMatchesStarted || StopFall || animateItems.Any(animation => animation != null) ||
                         RocketSplitEffect.HasActiveFlights ||
-                        FindObjectsByType<MarmaladeFly>(FindObjectsSortMode.None).Any(fly => fly.isActiveAndEnabled) ||
+                        MarmaladeFly.ActiveCount > 0 ||
                         field.GetComponentInChildren<PowerUpBirthGlow>() != null ||
                         field.GetItems(nonDestroying: false).Any(candidate => candidate != null &&
                             (candidate.falling || candidate.destroying || candidate.IsMulticolorReserved ||

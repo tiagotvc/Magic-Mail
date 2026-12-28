@@ -43,7 +43,7 @@ namespace RoyalAves.Guilds
                     PlayerPrefs.SetString(PlayerIdKey, id);
                     PlayerPrefs.Save();
                 }
-                return new GuildPlayer { id = id, name = MetaProgress.ProfileName, avatar = MetaProgress.Avatar, level = MetaProgress.LevelsWon, stars = MetaProgress.Stars };
+                return new GuildPlayer { id = id, name = MetaProgress.ProfileName, avatar = MetaProgress.Avatar, frame = MetaProgress.AvatarFrame, level = MetaProgress.LevelsWon, stars = MetaProgress.Stars };
             }
         }
 

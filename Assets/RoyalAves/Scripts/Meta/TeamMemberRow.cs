@@ -51,10 +51,13 @@ namespace RoyalAves.Meta
             }
             if (medal != null)
             {
+                medal.gameObject.SetActive(rank <= 3);      // só os três primeiros têm medalha
                 var sprite = rank <= 1 ? medalGold : rank == 2 ? medalSilver : medalBronze;
                 if (sprite != null) medal.sprite = sprite;
             }
             if (rankText != null) rankText.text = rank.ToString();
+            var frame = Frame(member != null ? member.frame : 0);      // moldura escolhida no perfil
+            if (avatarBox != null && frame != null) avatarBox.sprite = frame;
             if (avatar != null)
             {
                 avatar.sprite = portrait;
@@ -70,6 +73,15 @@ namespace RoyalAves.Meta
             }
             if (helpsLabel != null) helpsLabel.text = pt ? "Ajudas" : "Helps";
             if (helpsValue != null) helpsValue.text = member != null ? member.totalHelps.ToString() : "";
+        }
+
+        static bool artLooked; static AvatarProfileArt art;
+
+        static Sprite Frame(int index)
+        {
+            if (!artLooked) { artLooked = true; art = Resources.Load<AvatarProfileArt>("UI/AvatarProfileArt"); }
+            if (art == null || art.frames == null || art.frames.Length == 0) return null;
+            return art.frames[index >= 0 && index < art.frames.Length ? index : 0];
         }
 
         static void Sprite(Image image, Sprite sprite) { if (image != null && sprite != null) image.sprite = sprite; }

@@ -27,6 +27,10 @@ namespace RoyalAves.Effects
         [Range(0f, 1f)] public float bloomScatter = 0.7f;
         [Tooltip("Quanto os miolos, raios e fitas ficam mais fortes que o branco normal (é isso que o Bloom espalha).")]
         [Range(1f, 5f)] public float hdrBoost = 2.6f;
+        [Tooltip("Desligado (padrão): o Bloom roda em LDR, sem buffer HDR na câmera, que é bem mais leve no celular. Ligado: volta ao modo antigo, com HDR.")]
+        public bool useHdr = false;
+        [Tooltip("Limite do Bloom quando o HDR está desligado. Sem HDR nada passa de 1, então tem que ficar abaixo disso: só o que é quase branco vaza luz.")]
+        [Range(0.5f, 1f)] public float bloomThresholdLdr = 0.85f;
 
         Volume bloomVolume; VolumeProfile bloomProfile; Bloom bloomOverride;
         Camera bloomCamera; UniversalAdditionalCameraData bloomCameraData;
@@ -34,7 +38,7 @@ namespace RoyalAves.Effects
         float bloomWeight;
 
         /// Multiplicador de brilho dos elementos "quentes": 1 sem bloom; sobe até hdrBoost com o bloom ligado.
-        float Hdr => 1f + (hdrBoost - 1f) * bloomWeight;
+        float Hdr => useHdr ? 1f + (hdrBoost - 1f) * bloomWeight : 1f;
 
         static Color X(Color c, float k) { c.r *= k; c.g *= k; c.b *= k; return c; }
 
@@ -49,7 +53,7 @@ namespace RoyalAves.Effects
                 bloomCameraData = bloomCamera != null ? bloomCamera.GetUniversalAdditionalCameraData() : null;
                 if (bloomCameraData == null) return;
                 bloomSavedPost = bloomCameraData.renderPostProcessing; bloomSavedHdr = bloomCamera.allowHDR;
-                bloomCameraData.renderPostProcessing = true; bloomCamera.allowHDR = true;
+                bloomCameraData.renderPostProcessing = true; if (useHdr) bloomCamera.allowHDR = true;
                 if (bloomVolume == null)
                 {
                     var go = new GameObject("Bloom do Light Ball");
@@ -66,7 +70,7 @@ namespace RoyalAves.Effects
             }
             if (!bloomOn) return;
             bloomWeight = Mathf.MoveTowards(bloomWeight, wanted ? 1f : 0f, dt / 0.2f);
-            bloomOverride.threshold.Override(bloomThreshold);
+            bloomOverride.threshold.Override(useHdr ? bloomThreshold : bloomThresholdLdr);
             bloomOverride.intensity.Override(bloomIntensity);
             bloomOverride.scatter.Override(bloomScatter);
             bloomVolume.weight = bloomWeight;

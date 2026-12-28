@@ -63,11 +63,12 @@ namespace RoyalAves.Meta
             {
                 emblem.sprite = emblemSprite;
                 emblem.enabled = emblemSprite != null;
+                EmblemCatalog.UseInFrame(emblem, emblemFrame, emblemSprite != null);
             }
             if (nameText != null) nameText.text = guild != null ? guild.name : "";
-            if (capacityLabel != null) capacityLabel.text = pt ? "Capacidade" : "Capacity";
+            if (capacityLabel != null) capacityLabel.text = pt ? "Membros" : "Members";
             if (capacityText != null) capacityText.text = guild != null ? $"{guild.members.Count}/{guild.capacity}" : "";
-            if (infoText != null) infoText.text = pt ? "Info da Equipe" : "Team Info";
+            if (infoText != null) infoText.text = pt ? "Ver Equipe" : "View Team";
         }
     }
 }

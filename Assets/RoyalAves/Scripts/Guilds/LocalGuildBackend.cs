@@ -73,7 +73,7 @@ namespace RoyalAves.Guilds
 
         static void Refresh(GuildMember member, GuildPlayer actor)
         {
-            member.name = actor.name; member.avatar = actor.avatar;
+            member.name = actor.name; member.avatar = actor.avatar; member.frame = actor.frame;
             member.level = actor.level; member.stars = actor.stars;
             member.lastSeenAt = GuildClock.Now;
         }
@@ -124,7 +124,7 @@ namespace RoyalAves.Guilds
 
         public Task<Guild> GetMineAsync(GuildPlayer actor)
         {
-            if (R.simulateOtherPlayers) GuildSimulation.Tick(this, actor);
+            if (Simulate) GuildSimulation.Tick(this, actor);
             if (!Mine(actor, out var guild, out _)) return Task.FromResult<Guild>(null);
             Save();
             return Task.FromResult(guild);
@@ -137,9 +137,12 @@ namespace RoyalAves.Guilds
             return Task.FromResult(guild);
         }
 
+        /// Colegas e guildas de mentira: ligados no editor (para ver as telas sem servidor) ou pela opção das regras; nunca em build de loja.
+        bool Simulate => R.simulateOtherPlayers || Application.isEditor;
+
         public Task<List<Guild>> SearchAsync(GuildPlayer actor, string query)
         {
-            if (R.simulateOtherPlayers) GuildSimulation.SeedDirectory(this);
+            if (Simulate) GuildSimulation.SeedDirectory(this);
             query = (query ?? "").Trim();
             IEnumerable<Guild> found = Data.guilds;
             foreach (var guild in Data.guilds) Roll(guild);

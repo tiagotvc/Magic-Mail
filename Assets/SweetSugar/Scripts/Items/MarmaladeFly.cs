@@ -233,8 +233,12 @@ namespace SweetSugar.Scripts.Items
             scale = transform.localScale;
         }
 
+        // Quantas moscas estão ativas: o laço do bônus consulta isso todo quadro (antes era um FindObjectsByType por quadro).
+        public static int ActiveCount;
+
         private void OnEnable()
         {
+            ActiveCount++;
             particles.SetActive(false);
             TargetItem = null;
             delivering=false;propellerGroup=false;groupAge=0;
@@ -247,6 +251,7 @@ namespace SweetSugar.Scripts.Items
 
         private void OnDisable()
         {
+            ActiveCount = Mathf.Max(0, ActiveCount - 1);
             StopFlightAudio();
             if(comboPropeller!=null){comboPropeller.gameObject.SetActive(false);Destroy(comboPropeller.gameObject);comboPropeller=null;
                 if(flightRenderer!=null)flightRenderer.enabled=comboBodyWasEnabled;}

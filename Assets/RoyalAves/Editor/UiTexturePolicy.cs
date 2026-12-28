@@ -20,7 +20,7 @@ namespace RoyalAves.EditorTools
         };
         static readonly string[] Skip =
         {
-            "/Background/", "/New item achieved/", "/Albuns/", "/Loading/", "/Teams/", "/Icons/", "background", "mock",
+            "/Background/", "/New item achieved/", "/Albuns/", "/Loading/", "/Icons/", "background", "mock",
         };
 
         public static bool Owns(string path)

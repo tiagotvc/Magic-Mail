@@ -1,12 +1,8 @@
 // Sombra suave embaixo das peças base e do caixote, para parecerem apoiados no tabuleiro e não soltos no ar.
 // A arte não tem sombra: ela é feita aqui, a partir da silhueta da própria arte (borrada e escurecida), uma vez por arte.
-// As sombras NÃO são filhas da peça: ficam num objeto à parte e seguem cada peça a cada quadro. O jogo trata todo
-// desenho dentro de uma peça como parte dela (clona na dica e na formação de power-up, pinta, liga e desliga), então
-// uma sombra pendurada na peça era copiada e pintada junto.
-// Só peça comum ganha sombra; power-ups ficam como estão.
+// O jogo NÃO desenha mais essa sombra no tabuleiro (pesava no celular; a sombra das peças será da arte).
+// Sobrou só a silhueta borrada, usada pelo SoftShadow (bloqueadores) e pelas janelas de preview do editor.
 using System.Collections.Generic;
-using SweetSugar.Scripts.Core;
-using SweetSugar.Scripts.Items;
 using UnityEngine;
 
 namespace RoyalAves.Effects
@@ -94,88 +90,6 @@ namespace RoyalAves.Effects
                     sum += from[start + Mathf.Min(length - 1, i + radius + 1) * step] - from[start + Mathf.Max(0, i - radius) * step];
                 }
             }
-        }
-    }
-
-    /// Desenha a sombra de cada peça comum e de cada caixote à mostra, sem depender de chamada do motor e sem pendurar
-    /// nada nas peças: guarda a lista do que existe no tabuleiro (refeita de tempos em tempos, porque o pool cresce) e,
-    /// a cada quadro, põe uma sombra atrás de cada desenho visível.
-    public sealed class PieceShadowWatcher : MonoBehaviour
-    {
-        const float Interval = 0.5f;
-        static PieceShadowWatcher instance;
-        readonly List<Item> items = new List<Item>();
-        readonly List<SpriteRenderer> crates = new List<SpriteRenderer>();
-        readonly List<SpriteRenderer> pool = new List<SpriteRenderer>();
-        float next;
-        int used;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Init()
-        {
-            LevelManager.OnLevelLoaded -= Rescan;
-            LevelManager.OnLevelLoaded += Rescan;
-            if (instance != null) return;
-            var holder = new GameObject("Sombra das peças") { hideFlags = HideFlags.HideInHierarchy };
-            DontDestroyOnLoad(holder);
-            instance = holder.AddComponent<PieceShadowWatcher>();
-        }
-
-        static void Rescan() { if (instance != null) instance.next = 0f; }
-
-        void Scan()
-        {
-            items.Clear();
-            crates.Clear();
-            items.AddRange(FindObjectsByType<Item>(FindObjectsInactive.Include, FindObjectsSortMode.None));
-            foreach (var layer in FindObjectsByType<RoyalAves.Gameplay.ParcelStackLayer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                var drawn = layer.GetComponent<SpriteRenderer>();
-                if (drawn != null) crates.Add(drawn);
-            }
-        }
-
-        void LateUpdate()
-        {
-            used = 0;
-            if (LevelManager.THIS != null && PieceShadow.Opacity > 0f)
-            {
-                if (Time.unscaledTime >= next) { next = Time.unscaledTime + Interval; Scan(); }
-                foreach (var item in items)
-                {
-                    if (item == null || !item.isActiveAndEnabled || item.currentType != ItemsTypes.NONE) continue;
-                    Draw(item.GetSpriteRenderer());
-                }
-                foreach (var crate in crates) Draw(crate);
-            }
-            for (var i = used; i < pool.Count; i++)
-                if (pool[i] != null) pool[i].enabled = false;
-        }
-
-        void Draw(SpriteRenderer main)
-        {
-            if (main == null || !main.enabled || !main.gameObject.activeInHierarchy || main.sprite == null || main.color.a <= 0.01f) return;
-            var art = PieceShadow.ShadowOf(main.sprite);
-            if (art == null) return;
-            if (used == pool.Count || pool[used] == null)
-            {
-                var child = new GameObject("Sombra");
-                child.transform.SetParent(transform, false);
-                var made = child.AddComponent<SpriteRenderer>();
-                if (used == pool.Count) pool.Add(made); else pool[used] = made;
-            }
-            var shadow = pool[used++];
-            shadow.enabled = true;
-            shadow.sprite = art;
-            shadow.sortingLayerID = main.sortingLayerID;
-            shadow.sortingOrder = main.sortingOrder - 1;
-            shadow.maskInteraction = main.maskInteraction;
-            shadow.color = new Color(0f, 0f, 0f, PieceShadow.Opacity * main.color.a);
-            var source = main.transform;
-            var height = main.sprite.bounds.size.y;
-            shadow.transform.SetPositionAndRotation(
-                source.TransformPoint(new Vector3(PieceShadow.Offset.x * height, PieceShadow.Offset.y * height, 0f)), source.rotation);
-            shadow.transform.localScale = source.lossyScale * PieceShadow.Scale;
         }
     }
 }
