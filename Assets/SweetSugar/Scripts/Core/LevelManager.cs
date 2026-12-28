@@ -1544,6 +1544,21 @@ namespace SweetSugar.Scripts.Core
             {
                 DragBlocked = true;
 
+                // Correio Mágico: sem jogadas, a Ferradura Magnética embaralha as peças do tabuleiro (sem o texto na tela).
+                // Sem a arte dela, ou sem arrumação boa, fica o de antes: texto e peças com cores novas.
+                if (RoyalAves.Effects.PowerUpVfxPlayer.HasMagnet)
+                {
+                    var movable = RoyalAves.Gameplay.ShufflePlanner.Movable(this);
+                    var plan = RoyalAves.Gameplay.ShufflePlanner.Plan(this, movable);
+                    if (plan != null)
+                    {
+                        gameStatus = GameState.RegenLevel;
+                        yield return ShuffleBoardCor(movable, plan);
+                        if (gameStatus == GameState.RegenLevel) gameStatus = GameState.Playing;
+                        yield break;
+                    }
+                }
+
                 SoundBase.Instance.PlayOneShot(SoundBase.Instance.noMatch);
 
                 NoMoreMatches.gameObject.SetActive(true);
@@ -2133,11 +2148,12 @@ namespace SweetSugar.Scripts.Core
             StartCoroutine(ShuffleBoardCor(items));
         }
 
-        private IEnumerator ShuffleBoardCor(List<Item> items)
+        // targets: para onde cada peça vai (o "sem jogadas" já escolheu uma arrumação com jogada). null = sorteia.
+        private IEnumerator ShuffleBoardCor(List<Item> items, List<Square> targets = null)
         {
             var squares = items.Select(i => i.square).ToList();
-            var shuffled = new List<Square>(squares);
-            for (var i = shuffled.Count - 1; i > 0; i--)
+            var shuffled = targets != null && targets.Count == items.Count ? new List<Square>(targets) : new List<Square>(squares);
+            for (var i = shuffled.Count - 1; targets == null && i > 0; i--)
             {
                 var j = Random.Range(0, i + 1);
                 (shuffled[i], shuffled[j]) = (shuffled[j], shuffled[i]);

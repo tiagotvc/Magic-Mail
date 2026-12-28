@@ -227,8 +227,8 @@ Os bloqueadores são separados por tipo (janela **Royal Magic > Blockers**, uma 
 ### Folhagem (Upper Layer) — 10/12/2026
 
 - É cobertura de cima, mas fica **abaixo do slime** na mesma casa. Não é o Arbusto (Layered, 2x2, 5 golpes).
-- Funciona **como a grama**: ocupa a casa de forma uniforme e emenda com as vizinhas (as pontas das folhas passam um pouco). A diferença é que sai com **um golpe só**: combinação que use a peça da casa ou power-up que acerte a casa.
-- **Dá para combinar por trás dela**: a peça continua no jogo, entra, sai e combina; a folhagem só esconde e atrapalha. O slime é o contrário: prende a peça.
+- Funciona **como a grama**: ocupa a casa de forma uniforme e emenda com as vizinhas (as pontas das folhas passam um pouco). A diferença é que sai com **um golpe só**: combinação numa casa vizinha ou power-up que acerte a casa.
+- **A peça de baixo não troca nem combina** até a folhagem sair (regra do usuário, 28/12/2026; antes ela combinava por trás). Também não conta em dica nem em "há jogada": sem jogada fora da folhagem, a Ferradura embaralha. Regra em `Item.CanMatchByColor` e `FoliageLayer.Covers`.
 - Vida: mexer numa folhagem (golpe **ou toque**) solta folhas e pétalas e faz **todas as folhagens por perto balançarem em onda** a partir dela, como um bicho passando no mato.
 - Script `Assets/RoyalAves/Scripts/Gameplay/FoliageLayer.cs`, tipo 22 (prefab `Assets/RoyalAves/Resources/Blocks/22.prefab`); arte `Assets/RoyalAves/Art/Obstacles/Foliage/foliage.png`; sons `foliage_rustle` e `foliage_break`; pedacinhos em `Scripts/Effects/BlockerBits.cs`.
 - Ferramentas: `Royal Aves/Elementos/Folhagem/Preparar folhagem` e `Jogar fase de teste`; preview na aba Upper Layer da janela Blockers.

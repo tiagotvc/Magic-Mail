@@ -59,7 +59,7 @@ namespace RoyalAves.EditorTools
                 case SquareTypes.EmptySquare:return "Chão normal";
                 case SquareTypes.SolidBlock:return "Caixa de madeira";
                 case SquareTypes.SugarSquare:return "Grama";
-                case RoyalAves.Gameplay.FoliageLayer.BlockType:return "Folhagem (esconde a peça, dá para combinar por trás, 1 golpe)";
+                case RoyalAves.Gameplay.FoliageLayer.BlockType:return "Folhagem (esconde e prende a peça, 1 golpe)";
                 case RoyalAves.Gameplay.MossLayer.BlockType:return "Slime mágico (cobre a peça)";
                 case RoyalAves.Gameplay.BushLayer.BlockType:return "Arbusto (2×2, 5 golpes, espalha grama)";
                 case RoyalAves.Gameplay.RuneLayer.BlockType:return "Runa (só power-up quebra)";

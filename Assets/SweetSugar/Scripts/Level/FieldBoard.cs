@@ -144,6 +144,7 @@ namespace SweetSugar.Scripts.Level
                  {
                      RefreshEnterPoints();
                      HealCells();
+                     HealMatches();
                  }
                  else suspects.Clear();
              }
@@ -190,6 +191,35 @@ namespace SweetSugar.Scripts.Level
                  }
                  else cell.KickSpawn();
              }
+         }
+
+         // Correio Mágico: o motor só procura match em volta de uma peça quando ela termina de cair ou é trocada. Se três
+         // peças ficam alinhadas sem isso (a peça vizinha ainda caía na hora da conferência, a folhagem saiu...), o match
+         // ficava parado no tabuleiro. Com tudo parado por duas verificações seguidas, o vigia resolve esse match.
+         Item matchSuspect;
+         int matchRetries;
+         void HealMatches()
+         {
+             var manager = LevelManager.THIS;
+             if (manager.DragBlocked || manager.findMatchesStarted || manager.StopFall || manager.animateItems.Any())
+             { matchSuspect = null; return; }
+             var pieces = GetItems(false, null, false);
+             if (pieces.Any(i => i != null && (i.falling || i.needFall || i.destroying || i.IsMulticolorReserved || i.dragThis || i.NextType != ItemsTypes.NONE)))
+             { matchSuspect = null; return; }
+             Item found = null;
+             foreach (var cell in squaresArray)
+             {
+                 if (cell == null || cell.Item == null || !Resting(cell.Item, cell) || !cell.Item.CanMatchByColor) continue;
+                 if (cell.FindMatchesAround().Count >= 3) { found = cell.Item; break; }
+             }
+             if (found == null) { matchSuspect = null; matchRetries = 0; return; }
+             if (found != matchSuspect) { matchSuspect = found; return; }      // espera mais uma verificação
+             matchSuspect = null;
+             if (++matchRetries > 3) return;      // o motor recusa este match (não insistir para sempre)
+#if UNITY_EDITOR
+             Debug.LogWarning($"[Tabuleiro] match parado em ({found.square.col},{found.square.row}) com a cor {found.color}. Resolvido.");
+#endif
+             found.StartCoroutine(found.ResolveMatchesAround());
          }
 
          static bool Resting(Item piece, Square cell) =>

@@ -380,7 +380,7 @@ namespace RoyalAves.EditorTools
         void UpperPanel()
         {
             EditorGUILayout.LabelField("Folhagem (Upper Layer)", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Cobre a casa e esconde a peça, mas a peça continua no jogo (dá para combinar por trás). Sai com um golpe.\nClique numa folhagem: golpe. Passe o mouse: mexe nela (toque). As vizinhas balançam em onda.", MessageType.None);
+            EditorGUILayout.HelpBox("Cobre a casa e esconde a peça, e a peça não troca nem combina até ela sair. Sai com um golpe (combinação ao lado ou especial).\nClique numa folhagem: golpe. Passe o mouse: mexe nela (toque). As vizinhas balançam em onda.", MessageType.None);
             if (GUILayout.Button("Recomeçar")) ResetFoliage();
             EditorGUILayout.Space();
             FoliageLayer.Fit = EditorGUILayout.Slider("Tamanho", FoliageLayer.Fit, 1f, 1.4f);
