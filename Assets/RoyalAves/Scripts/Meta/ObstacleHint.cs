@@ -101,7 +101,8 @@ namespace RoyalAves.Meta
         static bool HasType(Square square, SquareTypes type) =>
             square != null && (square.type == type || (square.subSquares != null && square.subSquares.Any(s => s != null && s.type == type)));
 
-        static bool Plain(Square square) => square != null && !square.IsNone() && square.Item != null && square.Item.currentType == ItemsTypes.NONE;
+        static bool Plain(Square square) => square != null && !square.IsNone() && square.Item != null && square.Item.currentType == ItemsTypes.NONE &&
+            !RoyalAves.Gameplay.FoliageLayer.Covers(square);
 
         static bool Movable(Square square) =>
             Plain(square) && !square.IsItemLocked && square.GetSubSquare() != null && square.GetSubSquare().CanGoOut() && square.GetSubSquare().CanGoInto();

@@ -167,7 +167,7 @@ namespace SweetSugar.Scripts
             return field != null && field.GetItems().Any(item => item != null && item.isActiveAndEnabled &&
                 Item.IsPlayerPowerUpType(item.currentType) && !item.falling && !item.destroying &&
                 !item.IsMulticolorReserved && item.square != null && item.square.Item == item &&
-                !item.square.IsItemLocked);
+                !item.square.IsItemLocked && !RoyalAves.Gameplay.FoliageLayer.Covers(item.square));
         }
 
         public IEnumerator CheckPossibleCombines()
@@ -218,6 +218,9 @@ namespace SweetSugar.Scripts
                                 var square = LevelManager.THIS.GetSquare(col, row);
                                 if (square?.GetSubSquare().CanGoOut() == false || square.Item == null)
                                     continue;
+                                // Correio Mágico: nada troca de lugar com a casa coberta por folhagem. Sem isto a dica apontava
+                                // uma jogada impossível e o jogo achava que ainda havia jogada (não embaralhava).
+                                if (RoyalAves.Gameplay.FoliageLayer.Covers(square)) continue;
                                 //current square called x
                                 //o-o-x
                                 //	  o
@@ -587,7 +590,8 @@ namespace SweetSugar.Scripts
                                 {
                                     currentPreCombine.Clear();
                                     List<Square> allNeghborsCross = square.GetAllNeghborsCross();
-                                    var neibSquare = allNeghborsCross.FirstOrDefault(i => i.Item && i.Item.currentType != ItemsTypes.NONE && i.Item.CombinableWithBonus );
+                                    var neibSquare = allNeghborsCross.FirstOrDefault(i => i.Item && i.Item.currentType != ItemsTypes.NONE && i.Item.CombinableWithBonus &&
+                                        !RoyalAves.Gameplay.FoliageLayer.Covers(i));
                                     if (neibSquare && neibSquare.Item && neibSquare.Item.Combinable && neibSquare.CanGoOut())
                                     {
                                         TipItem = square.Item;
@@ -608,10 +612,10 @@ namespace SweetSugar.Scripts
 
                 if (!gotTip)
                 {
-                    var mult = LevelManager.THIS.field.GetItems().FirstOrDefault(i => i.currentType == ItemsTypes.MULTICOLOR);
+                    var mult = LevelManager.THIS.field.GetItems().FirstOrDefault(i => i.currentType == ItemsTypes.MULTICOLOR && !RoyalAves.Gameplay.FoliageLayer.Covers(i.square));
                     if (mult && mult.square.CanGoOut())
                     {
-                        var item = mult.square.GetAllNeghborsCross().FirstOrDefault(i => i.item != null);
+                        var item = mult.square.GetAllNeghborsCross().FirstOrDefault(i => i.item != null && !RoyalAves.Gameplay.FoliageLayer.Covers(i));
                         if(item && item.CanGoOut())
                         {
                             currentPreCombine.Clear();

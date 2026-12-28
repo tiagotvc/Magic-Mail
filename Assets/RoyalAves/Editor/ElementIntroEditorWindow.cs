@@ -205,6 +205,7 @@ namespace RoyalAves.EditorTools
         {
             if (clone == null) return;
             LocalizedImage.OverrideLanguage = previewEnglish ? GameLanguage.English : GameLanguage.Portuguese;
+            if (cloneScreen != null) cloneScreen.RefreshName();   // imagem ou texto reserva, conforme o idioma do preview
             foreach (var item in clone.GetComponentsInChildren<LocalizedImage>(true)) item.Refresh();
             foreach (var item in clone.GetComponentsInChildren<LocalizedTextTMP>(true)) item.Refresh();
         }

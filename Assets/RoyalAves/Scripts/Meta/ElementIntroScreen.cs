@@ -78,6 +78,8 @@ namespace RoyalAves.Meta
         LevelManager manager;
         SweetSugar.Scripts.Level.LevelData data;
         bool paused, closing;
+        ElementIntroCatalog.Entry shownEntry;
+        GameLanguage nameLanguage;
         float age;
         Vector3 iconScale = Vector3.one;
         RoyalAves.Effects.UIArcaneAura arcane;
@@ -108,16 +110,8 @@ namespace RoyalAves.Meta
                 icon.sprite = iconSprite != null ? iconSprite : entry.iconOverride;
                 icon.enabled = icon.sprite != null;
             }
-            var hasName = entry.nameSpritePt != null || entry.nameSpriteEn != null;
-            if (nameLocalized != null)
-            {
-                nameLocalized.SetSprite(GameLanguage.Portuguese, entry.nameSpritePt ?? entry.nameSpriteEn);
-                nameLocalized.SetSprite(GameLanguage.English, entry.nameSpriteEn ?? entry.nameSpritePt);
-            }
-            // A imagem do nome cabe na caixa sem esticar: cada nome tem uma proporção diferente.
-            if (nameImage != null) { nameImage.preserveAspect = true; nameImage.gameObject.SetActive(hasName); }
-            if (nameFallback != null) nameFallback.gameObject.SetActive(!hasName);
-            if (!hasName && nameFallbackText != null) nameFallbackText.SetTexts(entry.titlePt, entry.titleEn);
+            shownEntry = entry;
+            RefreshName();
             if (instructionText != null) instructionText.SetTexts(entry.instructionPt, entry.instructionEn);
 
             // Power-ups: aura azul arcana + fogo roxo + raios na cor de cada um, e o ícone animado.
@@ -140,6 +134,32 @@ namespace RoyalAves.Meta
                 if (image != null) image.preserveAspect = true;      // cada subtítulo tem uma proporção
                 subtitle.Refresh();
             }
+        }
+
+        /// Nome do elemento no idioma atual: a imagem desse idioma ou, se ela não existe, o texto reserva desse idioma.
+        /// Nunca a imagem de outro idioma: era assim que um nome em português aparecia com o jogo em inglês.
+        public void RefreshName()
+        {
+            if (shownEntry == null) return;
+            nameLanguage = LocalizedImage.Current;
+            var sprite = nameLanguage == GameLanguage.Portuguese ? shownEntry.nameSpritePt : shownEntry.nameSpriteEn;
+            var hasName = sprite != null;
+            // A imagem do nome cabe na caixa sem esticar: cada nome tem uma proporção diferente.
+            if (nameImage != null)
+            {
+                nameImage.preserveAspect = true;
+                if (hasName) nameImage.sprite = sprite;
+                nameImage.gameObject.SetActive(hasName);
+            }
+            if (nameLocalized != null)
+            {
+                // Um sprite por idioma, sem reserva cruzada (sprite nulo tira o idioma da lista).
+                nameLocalized.SetSprite(GameLanguage.Portuguese, shownEntry.nameSpritePt);
+                nameLocalized.SetSprite(GameLanguage.English, shownEntry.nameSpriteEn);
+                if (hasName && nameImage != null) nameImage.sprite = sprite;
+            }
+            if (nameFallback != null) nameFallback.gameObject.SetActive(!hasName);
+            if (!hasName && nameFallbackText != null) nameFallbackText.SetTexts(shownEntry.titlePt, shownEntry.titleEn);
         }
 
         void Begin()
@@ -226,6 +246,7 @@ namespace RoyalAves.Meta
         {
             age += Time.unscaledDeltaTime;
             Animate(age);
+            if (shownEntry != null && LocalizedImage.Current != nameLanguage) RefreshName();   // idioma trocado com a tela aberta
             if (manager != null && (manager.levelData != data || manager.gameStatus != GameState.Pause))
                 Destroy(gameObject);
         }

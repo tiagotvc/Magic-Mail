@@ -61,7 +61,8 @@ namespace SweetSugar.Scripts.Items
         public bool Combinable;
         // Correio Mágico: power-up não entra em combinação por cor (nem caindo ao lado de peças iguais). Ele só dispara
         // com toque, troca ou atingido por outro power-up/booster.
-        public bool CanMatchByColor => Combinable && !IsPlayerPowerUpType(currentType);
+        // Correio Mágico: peça embaixo da folhagem não combina (nem conta em dica ou embaralhar) até a folhagem sair.
+        public bool CanMatchByColor => Combinable && !IsPlayerPowerUpType(currentType) && !RoyalAves.Gameplay.FoliageLayer.Covers(square);
         [Header("Item can MATCH with a bonus items")]
         public bool CombinableWithBonus;
         [Header("Item can be destroy by neighbour items")]
