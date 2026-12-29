@@ -122,13 +122,14 @@ namespace RoyalAves.Effects
         }
         FireworkRocket flightRocket; ComboWhirl whirl;
         bool cargoFlight, hidMain, comboHidden;
+        int cargoArt = -1;      // 0 = line, 1 = bomba: o combo vira o personagem próprio (FireworkRocket.CargoBoardSprite)
         readonly List<Renderer> hiddenParts = new List<Renderer>();
         static readonly List<Renderer> partScratch = new List<Renderer>();
         static readonly List<AudioSource> audioScratch = new List<AudioSource>();
 
         void StepFirework(bool flying, float dt)
         {
-            var art = FireworkRocket.BoardSprite(FireworkSize);
+            var art = FireworkRocket.BoardSprite(FireworkSize, SeekerLuck.IsLucky(this));
             if (art != null && main.sprite != art) SetMain(art);      // o jogo pode ter devolvido o desenho original
             VisualPosition = main.transform.position;
             if (!flying)
@@ -145,6 +146,8 @@ namespace RoyalAves.Effects
             {
                 wasFlying = true; launched = false; lastBase = at; restScale = main.transform.localScale;
                 cargoFlight = fly != null && (fly.nextItemType == ItemsTypes.PACKAGE || fly.nextItemType == ItemsTypes.HORIZONTAL_STRIPED || fly.nextItemType == ItemsTypes.VERTICAL_STRIPED);
+                cargoArt = cargoFlight && FireworkRocket.HasCargoArt(fly.nextItemType == ItemsTypes.PACKAGE) ? (fly.nextItemType == ItemsTypes.PACKAGE ? 1 : 0) : -1;
+                if (cargoArt >= 0) cargoFlight = false;      // voa como o seeker normal, com a arte do combo
                 if (cargoFlight)
                 {
                     whirl = ComboWhirl.Begin(transform, PowerUpVfx.Cell, main.sortingLayerID, main.sortingOrder + 5);
@@ -179,7 +182,7 @@ namespace RoyalAves.Effects
 
         FireworkRocket SpawnRocket(Vector3 at, bool small, bool super, Action onGone)
         {
-            var art = FireworkRocket.BoardSprite(FireworkSize);
+            var art = cargoArt >= 0 && !small && !super ? FireworkRocket.CargoBoardSprite(FireworkSize, cargoArt == 1) : FireworkRocket.BoardSprite(FireworkSize, SeekerLuck.IsLucky(this));
             if (art == null) return null;
             var holder = new GameObject(super ? "Fogo de artifício (carga)" : "Fogo de artifício (voo)") { hideFlags = HideFlags.DontSave };
             holder.layer = gameObject.layer;
@@ -215,7 +218,7 @@ namespace RoyalAves.Effects
             foreach (var part in hiddenParts) if (part != null) part.enabled = true;
             hiddenParts.Clear();
             if (hidMain && main != null) main.enabled = true;
-            hidMain = false; comboHidden = false; launched = false; cargoFlight = false;
+            hidMain = false; comboHidden = false; launched = false; cargoFlight = false; cargoArt = -1;
         }
 
         /// Giro + giro, depois da junção: um foguete solto cresce com a aura azul, sobe reto e some por cima; onGone avisa
@@ -625,7 +628,7 @@ namespace RoyalAves.Effects
             beetle.main = main;
             if (Firework)
             {
-                var art = FireworkRocket.BoardSprite(FireworkSize);
+                var art = FireworkRocket.BoardSprite(FireworkSize, SeekerLuck.IsLucky(main));
                 if (art != null && main.sprite != art) beetle.SetMain(art);
                 FireworkRocket.Attach(main);      // pavio aceso enquanto está parado
                 CosmicOrbLightning.AttachRocket(main);      // raios dourados de energia correndo pelo corpo
@@ -644,6 +647,7 @@ namespace RoyalAves.Effects
         public static void Attach(ItemMarmalade item)
         {
             if (item == null || item.marmalades == null) return;
+            SeekerLuck.Attach(item);      // sorteia a versão luck antes de montar o desenho
             foreach (var copy in item.marmalades)
                 if (copy != null) Get(copy.GetComponent<SpriteRenderer>());
         }

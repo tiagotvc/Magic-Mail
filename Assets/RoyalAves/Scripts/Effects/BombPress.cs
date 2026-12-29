@@ -8,7 +8,8 @@ namespace RoyalAves.Effects
         static readonly int Press = Shader.PropertyToID("_Press");
         static readonly int Charge = Shader.PropertyToID("_Charge");
         static Material ruby;
-        public static Material RubyMaterial => ruby != null ? ruby : ruby = Resources.Load<Material>("Boosters/RubyBomb/Ruby");
+        // o barril de madeira não leva o vidro rubi: sem material, tudo o que usa o vidro fica de fora
+        public static Material RubyMaterial => TntBox.Barrel ? null : ruby != null ? ruby : ruby = Resources.Load<Material>("Boosters/RubyBomb/Ruby");
 
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         SpriteRenderer main, back;

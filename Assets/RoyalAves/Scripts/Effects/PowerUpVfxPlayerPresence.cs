@@ -243,6 +243,7 @@ namespace RoyalAves.Effects
         public float PlayArrival(Transform follow, PowerUpKind kind, float cell)
         {
             if (follow == null) return 0f;
+            if (kind == PowerUpKind.Seeker && FireworkRocket.LanternArt) return 0f;      // a lanterna chega sem o anel, o redemoinho e as estrelinhas
             var effect = new ArrivalEffect { follow = follow, kind = kind, cell = cell };
             Launch(effect);
             return effect.duration;
@@ -263,6 +264,7 @@ namespace RoyalAves.Effects
         public void PlayDoubleBombCharge(Transform a, Transform b, float seconds, float cell)
         {
             if (a == null || b == null) return;
+            if (BombDuoEnabled && IsTntBarrel(a)) { PlayBombDuoChargeFromGame(a, seconds, cell); return; }      // barril: efeito novo no lugar (PowerUpVfxPlayerBombDuo.cs)
             Launch(new DoubleBombChargeEffect { a = a, b = b, cell = cell, seconds = seconds });
         }
 
@@ -270,6 +272,7 @@ namespace RoyalAves.Effects
         /// raios e brilhos que ficam em roda na dissipação.
         public float PlayDoubleBombBurst(Vector3 center, float radiusCells, float cell)
         {
+            if (BombDuoEnabled && TntBox.Barrel) return PlayBombDuoBurst(center, radiusCells, cell);      // barril: estouro novo no lugar
             var effect = new DoubleBombBurstEffect { center = center, radius = Mathf.Max(1f, radiusCells), cell = cell };
             Launch(effect);
             return effect.duration;

@@ -64,6 +64,7 @@ namespace RoyalAves.Effects
         public void PlaySeekerWhirl(Transform follow, float seconds, float cell, float strength = 1f)
         {
             if (follow == null) return;
+            if (FireworkRocket.LanternArt) return;      // a lanterna não leva o vento de giro (nem na chegada, nem parada, nem no voo)
             Launch(new SeekerWhirlEffect { follow = follow, seconds = seconds, cell = cell, strength = Mathf.Clamp01(strength) });
         }
 

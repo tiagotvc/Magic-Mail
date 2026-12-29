@@ -11,7 +11,7 @@ namespace RoyalAves.Effects
         Quaternion baseRotation = Quaternion.identity, applied;
         bool hasApplied;
         SpriteRenderer view;
-        float elapsed;
+        float elapsed, seed;
 
         public static void Attach(Item item, Transform view)
         {
@@ -20,6 +20,7 @@ namespace RoyalAves.Effects
             if (component == null) component = view.gameObject.AddComponent<LineV2Orientation>();
             component.item = item;
             component.elapsed = 0f;
+            component.seed = Random.value * 100f;      // cada peça gira de vez em quando no seu próprio tempo
             component.baseRotation = Quaternion.identity;
             component.hasApplied = false;
             component.view = view.GetComponent<SpriteRenderer>();
@@ -30,7 +31,7 @@ namespace RoyalAves.Effects
         {
             if (view == null || !LineV2Visual.Uses(item)) return;
             if (!item.destroying && !item.IsMulticolorReserved)
-                elapsed = Mathf.Repeat(elapsed + Time.deltaTime, CrimsonLine.Duration);
+                elapsed += Time.deltaTime;      // gira na chegada e depois de vez em quando (CrimsonLine.Turns)
             Apply();
         }
 
@@ -40,7 +41,7 @@ namespace RoyalAves.Effects
             var lying = item.currentType == ItemsTypes.HORIZONTAL_STRIPED;
             if (LineV2Entry.Classic && CrimsonLine.Icon(lying) != null)
             {
-                var frame = CrimsonLine.Frame(lying, elapsed);
+                var frame = CrimsonLine.Frame(lying, elapsed, seed);
                 if (view.sprite != frame) view.sprite = frame;
                 // A arte já vem deitada ou em pé. O prefab VERTICAL_STRIPED do motor guarda o desenho girado 90° (a arte
                 // antiga era uma só), e o Item.ResetAnimTransform devolve esse giro depois de match/queda: a peça

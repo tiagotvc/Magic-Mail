@@ -24,6 +24,9 @@ namespace RoyalAves.Effects
         /// Parado, a turbina fica apagada (sem brasa nem faíscas): o fogo só aparece no uso.
         public static bool FuseLit = false;
         public static float Speed = 1f;
+        /// Quanto o voo da lanterna é mais rápido que o do foguete antigo (1 = igual).
+        public static float LanternSpeed = 1.1f;
+        static float Pace => Mathf.Max(0.01f, Speed * (LanternArt ? LanternSpeed : 1f));
         /// Tempos do voo: acender, subir, sumido lá em cima, voltar pelo lado.
         public static float IgniteSeconds = 0.18f, RiseSeconds = 0.44f, AwaySeconds = 0.14f, ReturnSeconds = 0.42f;
         /// Quanto ele passa da borda do tabuleiro ao sair e ao voltar, e de quão acima do alvo ele entra (em casas).
@@ -40,6 +43,365 @@ namespace RoyalAves.Effects
         /// Giro + Giro: tempo crescendo com a aura azul antes de subir, e o tamanho que ele atinge.
         public static float SuperChargeSeconds = 0.62f, SuperScale = 1.5f;
         public static Color SuperBlue = new Color(0.20f, 0.58f, 1f);
+
+        // ---- Seeker lanterna (a arte nova do seeker: bola roxa com janelas de fogo, asas e antena; render do modelo em
+        // Tools/models3d/Seeker-Lanterna). Com a arte em Resources/Boosters/SeekerLantern (rest + fly), ela substitui o
+        // foguete em tudo o que usa esta classe: parada solta faíscas na antena; no uso sobe crescendo (como quem se
+        // aproxima da tela), bate as asas e vai até o alvo numa curva solta, com desvios e inclinando o corpo, como um
+        // pomo voador; estoura no alvo igual ao foguete. Giro + Giro continua subindo reto.
+        public static bool Lantern = true;
+        const string LanternFolder = "Boosters/SeekerLantern/";
+        const int FlyColumns = 4, FlyCount = 8, TurnCount = 4;
+        /// Pontos da arte (fração do lado, a partir do centro): bolinha da antena e fundo do corpo.
+        public static Vector2 LanternAntenna = new Vector2(0.027f, 0.363f), LanternTail = new Vector2(0f, -0.36f);
+        /// Tamanho no tabuleiro em relação ao foguete (a lanterna é larga e baixa; o foguete era estreito e alto).
+        public static float LanternBoardScale = 1.93f;
+        /// Ponto do desenho que fica no centro da casa (0..1). Acima de 0.5 no y = a lanterna desce na casa.
+        public static Vector2 LanternPivot = new Vector2(0.5f, 0.55f);
+        static Vector2 ArtPivot => lanternArt ? LanternPivot : new Vector2(0.5f, 0.5f);
+        /// Antena parada: uma faísca a cada tantos segundos, tamanho delas e do brilho (em vezes a arte).
+        /// Faísca da antena (a mesma do pavio da TNT): tamanho em relação ao da TNT e inclinação em graus (0 = para cima).
+        public static float LanternSparkScale = 0.42f, LanternSparkLean = 0f;
+        /// Só para a janela de preview, que iguala o tamanho dos ícones: quanto o quadro da lanterna é maior que o de um
+        /// ícone comum, para ela aparecer lá na mesma proporção do jogo.
+        public static float LanternPreviewScale = 1.38f;
+        /// Voo: parte do tempo subindo, altura da subida (casas) e quanto cresce ("zoom" de quem chega perto da tela).
+        public static float LanternLiftPart = 0.22f, LanternLift = 0.85f, LanternZoom = 1.55f;
+        /// Voo: parte do tempo pairando antes do dash, balanço enquanto paira e recuo para pegar impulso (casas).
+        public static float LanternHoverPart = 0.38f, LanternBob = 0.07f, LanternWindup = 0.22f;
+        /// Clarão amarelo das asas: posição no desenho (fração do lado, a partir do centro) e tamanho; largura do rastro do dash (casas).
+        /// Vulto do dash: força (0..1) e quanto dura cada cópia (segundos).
+        /// Trail das asas: tamanho (em vezes a arte), distância entre os pedaços (em quadros da batida) e força.
+        public static float LanternWingTrail = 0.13f, LanternWingTrailStep = 0.45f, LanternWingTrailAlpha = 0f;      // 0 = desligado: o rastro já vem nos quadros, na asa inteira
+        public static float LanternGhost = 0.3f, LanternGhostSeconds = 0.13f;
+        /// Voo: abertura da curva, tamanho e número dos desvios, tremor fino (casas) e inclinação máxima do corpo (graus).
+        public static float LanternSwerve = 0.3f, LanternWeave = 0.38f, LanternWeaves = 2.5f, LanternFlutter = 0.05f, LanternBank = 16f;
+        /// Voo: batidas de asa (quadros por segundo), intervalo das estrelinhas do rastro e força da sombra no tabuleiro.
+        public static float LanternFlapFps = 80f, LanternTrailEvery = 0.022f, LanternShadow = 0.24f;
+        static bool lanternArt; static Texture2D flySheet, luckFlySheet, turnSheet, luckTurnSheet;
+        /// Parte da subida gasta virando de lado para de frente (o resto já é batendo as asas).
+        public static float LanternTurnPart = 0.5f;
+        // Versão luck (laranja e prata): mesma lanterna, outra textura (luck-rest + luck-fly). Quem decide se a peça é luck é SeekerLuck.
+        static Sprite luckSprite, luckBoard; static float luckBoardWide;
+        public static bool HasLuckArt { get { Load(); return lanternArt && luckSprite != null; } }
+        public static bool IsLuck(Sprite sprite) => sprite != null && luckSprite != null && sprite.texture == luckSprite.texture;
+        /// A arte da peça no tamanho do tabuleiro, na versão normal ou na luck.
+        public static Sprite BoardSprite(float unitsWide, bool luck)
+        {
+            if (!luck || !HasLuckArt) return BoardSprite(unitsWide);
+            unitsWide *= LanternBoardScale;
+            if (luckBoard != null && Mathf.Abs(luckBoardWide - unitsWide) < 0.001f) return luckBoard;
+            var texture = luckSprite.texture;
+            luckBoard = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), ArtPivot, texture.width / Mathf.Max(0.01f, unitsWide), 0, SpriteMeshType.FullRect);
+            luckBoard.name = texture.name + " (peça)"; luckBoard.hideFlags = HideFlags.HideAndDontSave;
+            luckBoardWide = unitsWide;
+            return luckBoard;
+        }
+        // Seeker de combo: line + seeker (0) e bomba + seeker (1) viram outro personagem, que só voa (line-rest + line-fly,
+        // bomb-rest + bomb-fly na mesma pasta da lanterna). Sem a arte, o combo segue como antes.
+        static readonly string[] CargoNames = { "line", "bomb" };
+        static readonly Sprite[] cargoSprite = new Sprite[2], cargoBoard = new Sprite[2];
+        static readonly float[] cargoBoardWide = new float[2];
+        static readonly Texture2D[] cargoFly = new Texture2D[2];
+        public static bool HasCargoArt(bool bomb) { Load(); var i = bomb ? 1 : 0; return lanternArt && cargoSprite[i] != null && cargoFly[i] != null; }
+        static int CargoOf(Sprite sprite)
+        {
+            if (sprite == null) return -1;
+            for (var i = 0; i < cargoSprite.Length; i++) if (cargoSprite[i] != null && sprite.texture == cargoSprite[i].texture) return i;
+            return -1;
+        }
+        /// O personagem do combo com 1 unidade de largura (para a janela de preview).
+        public static Sprite CargoSprite(bool bomb) => HasCargoArt(bomb) ? cargoSprite[bomb ? 1 : 0] : null;
+        /// O personagem do combo no tamanho do tabuleiro (como BoardSprite).
+        public static Sprite CargoBoardSprite(float unitsWide, bool bomb)
+        {
+            if (!HasCargoArt(bomb)) return null;
+            var i = bomb ? 1 : 0;
+            unitsWide *= LanternBoardScale;
+            if (cargoBoard[i] != null && Mathf.Abs(cargoBoardWide[i] - unitsWide) < 0.001f) return cargoBoard[i];
+            var texture = cargoSprite[i].texture;
+            cargoBoard[i] = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), ArtPivot, texture.width / Mathf.Max(0.01f, unitsWide), 0, SpriteMeshType.FullRect);
+            cargoBoard[i].name = texture.name + " (peça)"; cargoBoard[i].hideFlags = HideFlags.HideAndDontSave;
+            cargoBoardWide[i] = unitsWide;
+            return cargoBoard[i];
+        }
+        static readonly Dictionary<int, Sprite[]> flyBySize = new Dictionary<int, Sprite[]>();
+        /// A arte em uso é a lanterna (e não o foguete)?
+        public static bool LanternArt { get { Load(); return lanternArt; } }
+        static float Axis => lanternArt ? 90f : AxisAngle;      // a lanterna fica em pé na arte
+        Sprite restOnView; SpriteRenderer shadow; Vector2 lanternLast; float lanternTilt, lanternSide = 1f, lanternTrail; bool lanternMoved, lanternDashing;
+        Vector2 lanternDashFrom; SpriteRenderer[] wingTrail; float lanternDepth; static int lanternLaunches;
+        TntFuseFlame lanternFuse; SpriteRenderer lanternFuseView;
+
+        // Quadros do voo (asas batendo) no mesmo tamanho do desenho parado que está na peça.
+        // turn: os quadros da virada (de lado, asas recolhidas, até de frente com as asas abertas), para a decolagem.
+        static Sprite[] FlyFrames(Sprite like, bool turn = false)
+        {
+            if (like == null) return null;
+            var luck = IsLuck(like) && luckFlySheet != null;
+            var flySheet = turn ? (luck ? luckTurnSheet : turnSheet) : (luck ? luckFlySheet : FireworkRocket.flySheet);
+            var cargo = CargoOf(like);
+            if (cargo >= 0) flySheet = cargoFly[cargo];      // o personagem do combo já está de frente: a virada usa os quadros do voo
+            if (flySheet == null) return null;
+            var wide = like.rect.width / like.pixelsPerUnit;
+            var key = Mathf.RoundToInt(wide * 1000f) * 16 + (luck ? 1 : 0) + (turn ? 2 : 0) + (cargo + 1) * 4;
+            if (flyBySize.TryGetValue(key, out var made) && made != null && made.Length > 0 && made[0] != null && made[0].texture == flySheet) return made;
+            var cell = flySheet.width / FlyColumns;
+            var rows = Mathf.Max(1, flySheet.height / Mathf.Max(1, cell));
+            made = new Sprite[Mathf.Min(turn ? TurnCount : FlyCount, FlyColumns * rows)];
+            for (var i = 0; i < made.Length; i++)
+            {
+                var rect = new Rect(i % FlyColumns * cell, flySheet.height - (i / FlyColumns + 1) * cell, cell, cell);
+                made[i] = Sprite.Create(flySheet, rect, ArtPivot, cell / Mathf.Max(0.01f, wide), 0, SpriteMeshType.FullRect);
+                made[i].name = (turn ? "seeker-virada-" : "seeker-voo-") + i; made[i].hideFlags = HideFlags.HideAndDontSave;
+            }
+            flyBySize[key] = made;
+            return made;
+        }
+
+        void EndLantern()
+        {
+            if (restOnView != null && view != null) view.sprite = restOnView;
+            restOnView = null;
+            if (bombFuse != null) { bombFuse.Douse(); bombFuse.enabled = false; bombFuse = null; }
+            if (shadow != null) shadow.enabled = false;
+            lanternDashing = false; StopWings(); ClearGhosts();
+            if (wingTrail != null) foreach (var piece in wingTrail) if (piece != null) piece.enabled = false;
+        }
+
+        // Ponta da asa direita em cada quadro do voo (fração do lado, a partir do centro), medida na folha (s_tips.py).
+        static readonly Vector2[] WingTips =
+        {
+            new Vector2(0.383f, 0.318f), new Vector2(0.268f, 0.357f), new Vector2(0.219f, 0.359f), new Vector2(0.268f, 0.357f),
+            new Vector2(0.383f, 0.318f), new Vector2(0.471f, 0.247f), new Vector2(0.497f, 0.211f), new Vector2(0.471f, 0.247f),
+        };
+        const int WingTrailCount = 6;
+        static Vector2 WingTip(float frame)
+        {
+            var n = WingTips.Length; frame = Mathf.Repeat(frame, n);
+            var i = Mathf.FloorToInt(frame) % n;
+            return Vector2.Lerp(WingTips[i], WingTips[(i + 1) % n], frame - Mathf.Floor(frame));
+        }
+
+        // Antena parada: um brilho pequeno na bolinha e faíscas saltando para cima e para os lados.
+        void StepLanternIdle(float dt)
+        {
+            if (CargoOf(view.sprite) >= 0) return;      // o personagem do combo não fica parado no tabuleiro: sem faísca de antena
+            var side = Side();
+            var tip = Point(LanternAntenna);
+            // A faísca da antena é a mesma do pavio da TNT (mesmo componente e mesmos ajustes do prefab).
+            if (lanternFuse == null || lanternFuseView != view)
+            {
+                lanternFuseView = view;
+                lanternFuse = TntFuseFlame.On(view, LanternAntenna + new Vector2(0.5f, 0.5f), LanternSparkLean, LanternSparkScale, IsRest, materialFor);
+            }
+            if (lanternFuse != null && !Application.isPlaying) lanternFuse.ManualStep(dt / Pace);      // no ritmo da TNT, sem a pressa do voo
+        }
+
+        // Seeker + seeker com a lanterna: a grande sobe um pouco crescendo, vira de frente, paira batendo as asas, dá um
+        // tranco e se divide ali mesmo (quem chamou solta as três pequenas, que partem desse ponto). Sem fogo nem aura.
+        static Vector3 lanternSplitWorld; static float lanternSplitAt = -100f;
+        void StepLanternSuper(float dt)
+        {
+            var total = SuperChargeSeconds + IgniteSeconds + RiseSeconds;
+            var u = flightAge / Mathf.Max(0.05f, total);
+            var hover = from + Vector2.up * (LanternLift * unit);
+            if (u >= 1f)
+            {
+                lanternSplitWorld = fxRoot.TransformPoint(new Vector3(hover.x, hover.y, basePosition.z)); lanternSplitAt = Time.realtimeSinceStartup;
+                EndLantern(); Gone(); return;
+            }
+            const float liftPart = 0.4f;
+            var k = Mathf.Clamp01(u / liftPart);
+            var position = Vector2.Lerp(from, hover, 1f - (1f - k) * (1f - k) * (1f - k));
+            var zoom = Mathf.Lerp(1f, LanternZoom, Mathf.SmoothStep(0f, 1f, k));
+            if (u > liftPart) position += new Vector2(Mathf.Sin(clock * 5.2f) * 0.5f, Mathf.Sin(clock * 8.1f)) * (LanternBob * unit);
+            var swell = Mathf.SmoothStep(0f, 1f, (u - 0.82f) / 0.18f);      // tranco antes de se dividir
+            zoom *= 1f + 0.16f * swell;
+
+            view.enabled = true;
+            var turning = k / Mathf.Max(0.01f, LanternTurnPart);
+            var turn = turning < 1f ? FlyFrames(restOnView, true) : null;
+            var frames = FlyFrames(restOnView);
+            if (turn != null && turn.Length > 0) view.sprite = turn[Mathf.Min(turn.Length - 1, Mathf.FloorToInt(turning * turn.Length))];
+            else if (frames != null && frames.Length > 0) view.sprite = frames[Mathf.FloorToInt(clock * LanternFlapFps) % frames.Length];
+            view.transform.localPosition = new Vector3(position.x, position.y, basePosition.z - lanternDepth);
+            view.transform.localRotation = baseRotation;
+            view.transform.localScale = baseScale * (zoom * grown);
+
+            if (shadow == null) shadow = Light("Sombra do seeker", blobSprite, false, -1);
+            var high = Mathf.Max(0f, zoom - 1f);
+            var wide = 0.85f * unit * grown * (1f + 0.35f * high);
+            shadow.enabled = true;
+            shadow.transform.localPosition = new Vector3(position.x, position.y - (0.30f + 1.25f * high) * unit * grown, basePosition.z + 0.001f);
+            shadow.transform.localScale = new Vector3(wide, wide * 0.45f, 1f);
+            Paint(shadow, new Color(0.06f, 0.02f, 0.14f, LanternShadow * (1f - 0.5f * Mathf.Clamp01(high))));
+        }
+
+        // Voo da lanterna: sobe crescendo, bate as asas e vai ao alvo numa curva com desvios, inclinando o corpo.
+        /// Bomba + seeker (barril alado): a ponta do pavio na arte (0-1 a partir do centro), a inclinação e o tamanho da faísca.
+        public static Vector2 BombFuseTip = new Vector2(0.047f, 0.351f);
+        public static float BombFuseLean = 0f, BombFuseScale = 0.5f;
+        static bool IsBombCargo(Sprite sprite) => sprite != null && cargoSprite[1] != null && (sprite.texture == cargoSprite[1].texture || sprite.texture == cargoFly[1]);
+        TntFuseFlame bombFuse;
+
+        // O barril alado voa com o pavio queimando (a mesma faísca da TNT), até acertar o alvo.
+        void StepBombFuse(float dt)
+        {
+            if (!IsBombCargo(restOnView)) return;
+            if (bombFuse == null) bombFuse = TntFuseFlame.On(view, BombFuseTip + new Vector2(0.5f, 0.5f), BombFuseLean, BombFuseScale, IsBombCargo, materialFor);
+            if (bombFuse != null && !bombFuse.enabled) bombFuse.enabled = true;
+            if (bombFuse != null && !Application.isPlaying) bombFuse.ManualStep(dt / Pace);
+        }
+
+        void StepLanternFlight(float dt)
+        {
+            StepBombFuse(dt);
+            float lead = IgniteSeconds + RiseSeconds + AwaySeconds, back = returnSeconds > 0f ? returnSeconds : ReturnSeconds;
+            var t = flightAge;
+            if (returnOnly)
+            {
+                if (t < lead) { view.enabled = false; if (shadow != null) shadow.enabled = false; return; }
+                t -= lead;
+            }
+            var u = t / Mathf.Max(0.05f, returnOnly ? back : lead + back);
+            if (u >= 1f) { Arrive(); return; }
+            var liftPart = returnOnly ? 0f : Mathf.Clamp(LanternLiftPart, 0f, 0.6f);
+            var hoverPart = returnOnly ? 0f : Mathf.Clamp(LanternHoverPart, 0f, 0.9f - liftPart);
+            var start = returnOnly ? entry : from;
+            var hover = start + Vector2.up * (returnOnly ? 0f : LanternLift * unit);
+            Vector2 position; float zoom; var dashing = false;
+            if (u < liftPart)
+            {
+                var k = u / liftPart;
+                position = Vector2.Lerp(start, hover, 1f - (1f - k) * (1f - k) * (1f - k));
+                zoom = Mathf.Lerp(1f, LanternZoom, Mathf.SmoothStep(0f, 1f, k));
+                lanternDashing = false;
+            }
+            else if (u < liftPart + hoverPart)
+            {
+                // pairando: balança de leve no lugar e, no fim, recua um pouco para pegar impulso
+                var k = (u - liftPart) / hoverPart;
+                var gap = target - hover; var away = gap.sqrMagnitude > 1e-6f ? -gap.normalized : Vector2.down;
+                float settle = Mathf.SmoothStep(0f, 1f, k / 0.2f), windup = Mathf.SmoothStep(0f, 1f, (k - 0.7f) / 0.3f);
+                position = hover + new Vector2(Mathf.Sin(clock * 5.2f) * 0.5f, Mathf.Sin(clock * 8.1f)) * (LanternBob * unit * settle) + away * (LanternWindup * unit * windup);
+                zoom = LanternZoom * (1f + 0.03f * Mathf.Sin(clock * 6.3f));
+                lanternDashing = false;
+            }
+            else
+            {
+                // dash: arranca de onde estava pairando e acelera até o alvo, numa curva leve
+                if (!lanternDashing) { lanternDashing = true; lanternDashFrom = returnOnly || !lanternMoved ? hover : lanternLast; }
+                var v = (u - liftPart - hoverPart) / Mathf.Max(0.01f, 1f - liftPart - hoverPart);
+                var e = v * v * (0.35f + 0.65f * v);
+                var span = target - lanternDashFrom; var length = span.magnitude;
+                var along = length > 1e-4f ? span / length : Vector2.right; var across = new Vector2(-along.y, along.x);
+                var bend = (lanternDashFrom + target) * 0.5f + across * (lanternSide * LanternSwerve * 0.5f * Mathf.Min(length, 5f * unit));
+                position = (1f - e) * (1f - e) * lanternDashFrom + 2f * (1f - e) * e * bend + e * e * target;
+                zoom = returnOnly ? Mathf.Lerp(1.15f, 1f, v) : Mathf.Lerp(LanternZoom, 1f, Mathf.SmoothStep(0f, 1f, (v - 0.35f) / 0.65f));
+                dashing = true;
+            }
+            var moved = lanternMoved ? position - lanternLast : Vector2.zero;
+
+            // inclina para o lado em que está indo, com atraso (peso)
+            if (lanternMoved && dt > 1e-5f)
+            {
+                var lean = Mathf.Clamp((position.x - lanternLast.x) / dt / (6f * unit), -1f, 1f) * -LanternBank;
+                lanternTilt = Mathf.Lerp(lanternTilt, lean, 1f - Mathf.Exp(-dt * 10f));
+            }
+            lanternLast = position; lanternMoved = true;
+
+            view.enabled = true;
+            // parado ele fica de lado com as asas recolhidas: no começo da subida vira de frente abrindo as asas
+            var turning = liftPart > 0f && LanternTurnPart > 0f ? u / (liftPart * LanternTurnPart) : 1f;
+            var turn = turning < 1f ? FlyFrames(restOnView, true) : null;
+            var frames = FlyFrames(restOnView);
+            if (turn != null && turn.Length > 0) view.sprite = turn[Mathf.Min(turn.Length - 1, Mathf.FloorToInt(turning * turn.Length))];
+            else if (frames != null && frames.Length > 0) view.sprite = frames[Mathf.FloorToInt(clock * LanternFlapFps) % frames.Length];
+            // cada lanterna voa numa profundidade própria: com a mesma ordem de desenho, duas que se cruzam ficariam trocando de frente
+            view.transform.localPosition = new Vector3(position.x, position.y, basePosition.z - lanternDepth);
+            view.transform.localRotation = baseRotation * Quaternion.Euler(0f, 0f, lanternTilt);
+            view.transform.localScale = baseScale * (zoom * grown);
+
+            // sombra no tabuleiro: quanto mais alto (maior), mais longe e mais fraca
+            if (shadow == null) shadow = Light("Sombra do seeker", blobSprite, false, -1);
+            var high = Mathf.Max(0f, zoom - 1f);
+            var wide = 0.85f * unit * (1f + 0.35f * high);
+            shadow.enabled = true;
+            shadow.transform.localPosition = new Vector3(position.x, position.y - (0.30f + 1.25f * high) * unit, basePosition.z + 0.001f);
+            shadow.transform.localScale = new Vector3(wide, wide * 0.45f, 1f);
+            Paint(shadow, new Color(0.06f, 0.02f, 0.14f, LanternShadow * (1f - 0.5f * Mathf.Clamp01(high))));
+
+            // trail das asas: uma fita clara que segue a ponta de cada asa pelo caminho da batida e some logo atrás
+            if (wingTrail == null)
+            {
+                wingTrail = new SpriteRenderer[2 * WingTrailCount];
+                for (var i = 0; i < wingTrail.Length; i++) wingTrail[i] = Light("Trail da asa", blobSprite, false, 1);
+            }
+            var beating = turning >= 1f && LanternWingTrailAlpha > 0f;
+            var wingSide = Side();
+            var beat = clock * LanternFlapFps;
+            for (var i = 0; i < wingTrail.Length; i++)
+            {
+                var piece = wingTrail[i]; piece.enabled = beating;
+                if (!beating) continue;
+                var sign = i < WingTrailCount ? 1f : -1f; var j = i % WingTrailCount;
+                var when = beat - j * LanternWingTrailStep;
+                Vector2 tip = WingTip(when), before = WingTip(when - 0.35f);
+                Vector2 at = Point(new Vector2(tip.x * sign, tip.y)), prior = Point(new Vector2(before.x * sign, before.y));
+                var way = at - prior; var fade = 1f - j / (float)WingTrailCount;
+                var size = LanternWingTrail * wingSide * (0.45f + 0.55f * fade);
+                piece.transform.localPosition = new Vector3(at.x, at.y, basePosition.z - 0.001f);
+                piece.transform.localRotation = Quaternion.Euler(0f, 0f, way.sqrMagnitude > 1e-10f ? Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg : 0f);
+                piece.transform.localScale = new Vector3(size * 1.9f, size * 0.6f, 1f);
+                Paint(piece, new Color(1f, 0.94f, 0.55f, LanternWingTrailAlpha * fade * fade * view.color.a));
+            }
+
+            // dash: só um vulto, cópias apagadas da própria lanterna ficando para trás
+            lanternTrail += dt;
+            while (dashing && lanternTrail >= LanternTrailEvery)
+            {
+                lanternTrail -= LanternTrailEvery;
+                AddGhost();
+            }
+            if (!dashing) lanternTrail = 0f;
+            StepGhosts(dt);
+        }
+
+        // Vulto do dash: cópia exata do desenho (mesmo pai, posição, giro, tamanho e material), que só vai apagando.
+        // (Não usa as partículas de luz: o material delas pinta silhueta e o tamanho delas é em outra medida.)
+        readonly List<SpriteRenderer> ghosts = new List<SpriteRenderer>();
+        readonly List<float> ghostAges = new List<float>();
+        void AddGhost()
+        {
+            var holder = new GameObject("Vulto do seeker") { hideFlags = HideFlags.DontSave };
+            holder.transform.SetParent(view.transform.parent, false);
+            holder.transform.localPosition = view.transform.localPosition + new Vector3(0f, 0f, 0.0005f);
+            holder.transform.localRotation = view.transform.localRotation;
+            holder.transform.localScale = view.transform.localScale;
+            var drawn = holder.AddComponent<SpriteRenderer>();
+            drawn.sprite = view.sprite; drawn.sharedMaterial = view.sharedMaterial;
+            drawn.sortingLayerID = view.sortingLayerID; drawn.sortingOrder = view.sortingOrder - 1; drawn.maskInteraction = view.maskInteraction;
+            drawn.color = new Color(1f, 1f, 1f, LanternGhost * view.color.a);
+            ghosts.Add(drawn); ghostAges.Add(0f);
+        }
+
+        void StepGhosts(float dt)
+        {
+            for (var i = ghosts.Count - 1; i >= 0; i--)
+            {
+                ghostAges[i] += dt;
+                var left = 1f - ghostAges[i] / Mathf.Max(0.01f, LanternGhostSeconds);
+                if (ghosts[i] == null || left <= 0f) { Remove(ghosts[i]); ghosts.RemoveAt(i); ghostAges.RemoveAt(i); continue; }
+                ghosts[i].color = new Color(1f, 1f, 1f, LanternGhost * left);
+            }
+        }
+
+        void ClearGhosts()
+        {
+            foreach (var ghost in ghosts) Remove(ghost);
+            ghosts.Clear(); ghostAges.Clear();
+        }
 
         static bool loaded;
         static Sprite restSprite, discSprite, blobSprite, starSprite, ringSprite;
@@ -73,7 +435,7 @@ namespace RoyalAves.Effects
 
         public static bool HasArt { get { Load(); return restSprite != null && glowShader != null; } }
         public static Sprite RestSprite { get { Load(); return restSprite; } }
-        public static bool IsRest(Sprite sprite) => sprite != null && (sprite == restSprite || sprite == boardSprite);
+        public static bool IsRest(Sprite sprite) => sprite != null && (sprite == restSprite || sprite == boardSprite || (luckSprite != null && (sprite == luckSprite || sprite == luckBoard)) || CargoOf(sprite) >= 0);
 
         /// A mesma arte com outra largura (em unidades do desenho), para a peça do jogo: lá quem manda no tamanho é o
         /// sprite, não a escala. Vale como arte parada (IsRest).
@@ -81,9 +443,10 @@ namespace RoyalAves.Effects
         {
             Load();
             if (restSprite == null) return null;
+            if (lanternArt) unitsWide *= LanternBoardScale;
             if (boardSprite != null && Mathf.Abs(boardWide - unitsWide) < 0.001f) return boardSprite;
             var texture = restSprite.texture;
-            boardSprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width / Mathf.Max(0.01f, unitsWide), 0, SpriteMeshType.FullRect);
+            boardSprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), ArtPivot, texture.width / Mathf.Max(0.01f, unitsWide), 0, SpriteMeshType.FullRect);
             boardSprite.name = texture.name + " (peça)"; boardSprite.hideFlags = HideFlags.HideAndDontSave;
             boardWide = unitsWide;
             return boardSprite;
@@ -91,7 +454,7 @@ namespace RoyalAves.Effects
         static Sprite boardSprite; static float boardWide;
 
         /// Duração do voo inteiro (acende, sobe, some, volta e estoura), em segundos.
-        public static float FlightSeconds => (IgniteSeconds + RiseSeconds + AwaySeconds + ReturnSeconds) / Mathf.Max(0.01f, Speed);
+        public static float FlightSeconds => (IgniteSeconds + RiseSeconds + AwaySeconds + ReturnSeconds) / Pace;
 
         /// Liga o pavio aceso num desenho que mostra o foguete parado (no jogo: anda sozinho a cada quadro).
         public static FireworkRocket Attach(SpriteRenderer view)
@@ -131,7 +494,7 @@ namespace RoyalAves.Effects
             if (rocket == null || rocket.view == null) rocket = drawn != null && IsRest(drawn.sprite) ? Attach(drawn) : null;
             if (rocket == null || rocket.flying) return;
             rocket.Begin(target, color, cell, board, onHit, 0, 0f);
-            if (seconds > 0f) rocket.returnSeconds = Mathf.Max(0.2f, seconds * Mathf.Max(0.01f, Speed) - IgniteSeconds - RiseSeconds - AwaySeconds);
+            if (seconds > 0f) rocket.returnSeconds = Mathf.Max(0.2f, seconds * Pace - IgniteSeconds - RiseSeconds - AwaySeconds);
         }
 
         /// Giro + Giro, ida: cresce com uma aura azul forte, sobe reto deixando um rastro grosso e some por cima.
@@ -156,7 +519,7 @@ namespace RoyalAves.Effects
             if (rocket == null || rocket.view == null) rocket = drawn != null && IsRest(drawn.sprite) ? Attach(drawn) : null;
             if (rocket == null || rocket.flying) return;
             rocket.Begin(target, color, cell, board, onHit, 2, delay);
-            if (seconds > 0f) rocket.returnSeconds = Mathf.Max(0.2f, seconds * Mathf.Max(0.01f, Speed));
+            if (seconds > 0f) rocket.returnSeconds = Mathf.Max(0.2f, seconds * Pace);
         }
 
         // ---- para o jogo: o foguete voa num objeto próprio, e quem decide alvo e hora do impacto é o voo do motor
@@ -187,6 +550,8 @@ namespace RoyalAves.Effects
             Load();
             EnsureFx();
             flying = true; arrived = false; lifted = false; flightAge = 0f; tailTimer = 0f; history.Clear();
+            // a faísca da antena fica na peça parada: voando ela ficaria congelada no ar (e depois, no lugar de onde saiu)
+            var antenna = view.GetComponent<TntFuseFlame>(); if (antenna != null) antenna.Douse();
             basePosition = view.transform.localPosition; baseScale = view.transform.localScale; baseRotation = view.transform.localRotation;
             unit = cell / Mathf.Max(0.0001f, Mathf.Abs(fxRoot.lossyScale.x));
             from = basePosition;
@@ -199,23 +564,75 @@ namespace RoyalAves.Effects
             entry = new Vector2(side, target.y + EntryRise * unit);
             flightColor = new Color(color.r, color.g, color.b, 1f);
             onHit = hit;
+            restOnView = lanternArt ? view.sprite : null; lanternSide = Random.value < 0.5f ? -1f : 1f; lanternMoved = false; lanternDashing = false; lanternDepth = 0.02f * (1 + lanternLaunches++ % 12); lanternTilt = 0f; lanternTrail = 0f;
             super = mode == 1; returnOnly = mode == 2; grown = super ? SuperScale : 1f; auraTimer = 0f; returnSeconds = ReturnSeconds;
-            if (returnOnly) { flightAge = IgniteSeconds + RiseSeconds + AwaySeconds - Mathf.Max(0f, delay); lifted = true; view.enabled = false; }
+            if (returnOnly)
+            {
+                flightAge = IgniteSeconds + RiseSeconds + AwaySeconds - Mathf.Max(0f, delay); lifted = true; view.enabled = false;
+                // lanterna: as três saem de onde a grande estava pairando, não de fora do tabuleiro
+                if (lanternArt)
+                {
+                    if (Time.realtimeSinceStartup - lanternSplitAt < 2f) entry = fxRoot.InverseTransformPoint(lanternSplitWorld);
+                    StartWings();
+                }
+            }
+            else if (lanternArt) StartWings();
             else Sound(super ? ChargeClip : LaunchClip, 1f, 0.08f);
+        }
+
+        // Som da lanterna: as batidas de asa em loop, aceleradas, do começo do voo até acertar a peça.
+        AudioSource wings;
+        void StartWings()
+        {
+            if (!clips.TryGetValue(WingsClip, out var audio) || audio == null) clips[WingsClip] = audio = Resources.Load<AudioClip>(AudioFolder + WingsClip);
+            if (audio == null) return;
+            if (!Application.isPlaying)
+            {
+                StopWings();
+                if (PreviewLoop != null) wingsStop = PreviewLoop(audio, LanternWingsVolume); else PreviewSound?.Invoke(audio, LanternWingsVolume);
+                return;
+            }
+            if (wings == null)
+            {
+                // num objeto filho: o SeekerBeetle cala as fontes de som do próprio objeto (som de voo do motor)
+                var holder = new GameObject("Asas (som)") { hideFlags = HideFlags.DontSave };
+                holder.transform.SetParent(transform, false);
+                wings = holder.AddComponent<AudioSource>();
+                wings.playOnAwake = false; wings.loop = true; wings.spatialBlend = 0f;
+                var game = SoundBase.Instance != null ? SoundBase.Instance.GetComponent<AudioSource>() : null;
+                if (game != null) wings.outputAudioMixerGroup = game.outputAudioMixerGroup;
+            }
+            wings.clip = audio; wings.pitch = LanternWingsPitch;
+            wings.volume = LanternWingsVolume * Mathf.Clamp01(ParcelSoundEffects.Volume);
+            wings.mute = false; wings.Play();
+        }
+
+        System.Action wingsStop;
+        void StopWings()
+        {
+            if (wings != null && wings.isPlaying) wings.Stop();
+            var stop = wingsStop; wingsStop = null; stop?.Invoke();
         }
 
         // ---- sons (largada e estouro)
 
         const string AudioFolder = "Audio/Firework/";
         public const string LaunchClip = "firework_launch", BurstClip = "firework_burst", ChargeClip = "firework_charge";
+        /// A lanterna só tem um som: as batidas de asa na largada (a quebra da peça é o som normal do jogo).
+        public const string WingsClip = "seeker_wings";
+        /// Batidas de asa: velocidade do som (1 = como gravado) e volume.
+        public static float LanternWingsPitch = 1f, LanternWingsVolume = 0.9f;
         /// Fora do jogo (janela de preview) não há a fonte de som do jogo: quem toca é quem preencher isto.
         public static System.Action<AudioClip, float> PreviewSound;
+        /// Idem, para som em loop: toca e devolve como parar.
+        public static System.Func<AudioClip, float, System.Action> PreviewLoop;
         static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         static readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
 
         // gap: tempo mínimo entre dois toques do mesmo som (vários foguetes juntos são um som só).
         static void Sound(string clip, float volume, float gap)
         {
+            if (lanternArt) return;      // a lanterna só tem as batidas de asa (StartWings)
             var now = Time.realtimeSinceStartup;
             if (lastPlayed.TryGetValue(clip, out var last) && now - last >= 0f && now - last < gap) return;
             if (!clips.TryGetValue(clip, out var audio) || audio == null) clips[clip] = audio = Resources.Load<AudioClip>(AudioFolder + clip);
@@ -233,7 +650,20 @@ namespace RoyalAves.Effects
         {
             if (loaded && restSprite != null) return;
             loaded = true;
-            restSprite = Make(Resources.Load<Texture2D>(Folder + "rest"));
+            var lantern = Lantern ? Resources.Load<Texture2D>(LanternFolder + "rest") : null;
+            lanternArt = lantern != null;
+            flySheet = lanternArt ? Resources.Load<Texture2D>(LanternFolder + "fly") : null;
+            turnSheet = lanternArt ? Resources.Load<Texture2D>(LanternFolder + "turn") : null;
+            luckSprite = lanternArt ? Make(Resources.Load<Texture2D>(LanternFolder + "luck-rest"), true) : null;
+            luckFlySheet = luckSprite != null ? Resources.Load<Texture2D>(LanternFolder + "luck-fly") : null;
+            luckTurnSheet = luckSprite != null ? Resources.Load<Texture2D>(LanternFolder + "luck-turn") : null;
+            for (var i = 0; i < CargoNames.Length; i++)
+            {
+                cargoSprite[i] = lanternArt ? Make(Resources.Load<Texture2D>(LanternFolder + CargoNames[i] + "-rest"), true) : null;
+                cargoFly[i] = cargoSprite[i] != null ? Resources.Load<Texture2D>(LanternFolder + CargoNames[i] + "-fly") : null;
+                cargoBoard[i] = null;
+            }
+            restSprite = Make(lanternArt ? lantern : Resources.Load<Texture2D>(Folder + "rest"), true);
             var shader = Shader.Find("RoyalAves/PotionGlow");
             glowShader = shader != null ? shader : Resources.Load<Shader>("Shaders/PotionGlow");
             discSprite = Draw(64, (x, y) => { var a = Mathf.Clamp01(1f - Mathf.Sqrt(x * x + y * y)); return a * a; });
@@ -256,11 +686,11 @@ namespace RoyalAves.Effects
         internal static Color MagicColor(float h) => Magic(h);
 
         // Sprite com 1 unidade de largura, para o tamanho sair direto da escala.
-        static Sprite Make(Texture2D texture)
+        static Sprite Make(Texture2D texture, bool piece = false)
         {
             if (texture == null) return null;
             texture.wrapMode = TextureWrapMode.Clamp;
-            var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), texture.width, 0, SpriteMeshType.FullRect);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), piece ? ArtPivot : new Vector2(0.5f, 0.5f), texture.width, 0, SpriteMeshType.FullRect);
             sprite.name = texture.name;
             sprite.hideFlags = HideFlags.HideAndDontSave;
             return sprite;
@@ -360,6 +790,7 @@ namespace RoyalAves.Effects
 
         void StepIdle(float dt)
         {
+            if (lanternArt) { StepLanternIdle(dt); return; }
             if (!FuseLit)
             {
                 if (ember != null) { ember.enabled = false; emberStar.enabled = false; }
@@ -413,6 +844,7 @@ namespace RoyalAves.Effects
         {
             flightAge += dt;
             HideIdle();
+            if (lanternArt) { if (super) StepLanternSuper(dt); else StepLanternFlight(dt); return; }
             float ignite = IgniteSeconds, rise = RiseSeconds, away = AwaySeconds, back = returnSeconds > 0f ? returnSeconds : ReturnSeconds;
             var t = flightAge;
             if (super)
@@ -432,7 +864,7 @@ namespace RoyalAves.Effects
                 var u = t / ignite;
                 var dip = Mathf.Sin(u * Mathf.PI);
                 position = from + Vector2.down * (0.10f * unit * dip);
-                var turned = Mathf.Lerp(AxisAngle, 90f, Mathf.SmoothStep(0f, 1f, u));
+                var turned = Mathf.Lerp(Axis, 90f, Mathf.SmoothStep(0f, 1f, u));
                 direction = new Vector2(Mathf.Cos(turned * Mathf.Deg2Rad), Mathf.Sin(turned * Mathf.Deg2Rad));
                 scale = 1f + 0.10f * dip;
                 power = 0.35f + 0.65f * u;
@@ -470,7 +902,7 @@ namespace RoyalAves.Effects
 
             view.enabled = visible;
             view.transform.localPosition = new Vector3(position.x, position.y, basePosition.z);
-            view.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - AxisAngle);
+            view.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - Axis);
             view.transform.localScale = baseScale * (scale * grown);
             StepTail(dt, visible, direction, power * (super ? 1.3f : 1f));
             if (super || returnOnly) StepAura(dt, visible ? (super ? 1f : 0.7f) : 0f);
@@ -490,7 +922,7 @@ namespace RoyalAves.Effects
             flameHalo.enabled = flameOuter.enabled = flameInner.enabled = visible;
             if (!visible) { foreach (var dot in ribbon) dot.enabled = false; return; }
 
-            var tail = Point(Tail);
+            var tail = Point(lanternArt ? LanternTail : Tail);
             var back = -direction;
             var angle = Mathf.Atan2(back.y, back.x) * Mathf.Rad2Deg;
             var flicker = 0.85f + 0.15f * Mathf.Sin(clock * 61f) * Mathf.Sin(clock * 37f + 0.7f);
@@ -672,13 +1104,14 @@ namespace RoyalAves.Effects
             flying = false; arrived = true;
             view.enabled = false;
             view.transform.localPosition = basePosition; view.transform.localRotation = baseRotation; view.transform.localScale = baseScale;
+            EndLantern();
             if (flameOuter != null)
             {
                 flameHalo.enabled = flameOuter.enabled = flameInner.enabled = false;
                 foreach (var dot in ribbon) dot.enabled = false;
             }
             HideAura();
-            Burst(target, flightColor);
+            if (!lanternArt) Burst(target, flightColor);      // a lanterna não estoura em fogo de artifício: só a peça quebra
             Sound(BurstClip, 1f, 0.06f);
             var hit = onHit; onHit = null;
             hit?.Invoke();
@@ -805,7 +1238,7 @@ namespace RoyalAves.Effects
 
         void LateUpdate()
         {
-            var dt = (manual ? manualDt : Time.deltaTime) * Speed; manualDt = 0f;
+            var dt = (manual ? manualDt : Time.deltaTime) * Pace; manualDt = 0f;
             clock += dt;
             if (fxRoot != null) StepBits(dt);
             Load();
@@ -821,7 +1254,7 @@ namespace RoyalAves.Effects
         void ClearFx()
         {
             bits.Clear();
-            ember = emberStar = flameOuter = flameInner = flameHalo = auraBack = auraLight = auraStar = auraFront = null; ribbon = null;
+            ember = emberStar = flameOuter = flameInner = flameHalo = auraBack = auraLight = auraStar = auraFront = shadow = null; ribbon = null; wingTrail = null;
             if (fxRoot == null) return;
             if (Application.isPlaying) Destroy(fxRoot.gameObject); else DestroyImmediate(fxRoot.gameObject);
             fxRoot = null;
@@ -829,7 +1262,7 @@ namespace RoyalAves.Effects
 
         void OnDisable()
         {
-            if (flying && view != null) { view.transform.localPosition = basePosition; view.transform.localRotation = baseRotation; view.transform.localScale = baseScale; }
+            if (flying && view != null) { view.transform.localPosition = basePosition; view.transform.localRotation = baseRotation; view.transform.localScale = baseScale; EndLantern(); }
             flying = false;
             ClearFx();
         }

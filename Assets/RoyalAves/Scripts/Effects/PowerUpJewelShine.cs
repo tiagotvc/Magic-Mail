@@ -211,6 +211,8 @@ namespace RoyalAves.Effects
         {
             if (item == null) return;
             if (ColorPotionBoard.On(item)) return;      // a poção não leva o feixe de luz da joia
+            if (kind == JewelShineKind.Bomb && TntBox.Barrel) return;      // o barril de madeira também não
+            if (kind == JewelShineKind.Seeker && FireworkRocket.LanternArt) return;      // nem a lanterna (seeker)
             // o orbe cósmico não leva o brilho do talismã (halo e estrelinhas em volta): fica só com os raios dele
             if (kind == JewelShineKind.Talisman && CosmicOrb.Active)
             {
@@ -238,6 +240,13 @@ namespace RoyalAves.Effects
         {
             if (target == null) return null;
             var shine = target.GetComponent<PowerUpJewelShine>();
+            // a light ball (orbe) não leva o brilho do talismã: nem o feixe de luz passando, nem as estrelinhas e a
+            // fumaça em volta. Vale também para a janela de preview, que liga o brilho por aqui.
+            if ((kind == JewelShineKind.Talisman && CosmicOrb.Uses(target)) || (kind == JewelShineKind.Bomb && TntBox.Barrel) || (kind == JewelShineKind.Seeker && FireworkRocket.LanternArt))
+            {
+                if (shine != null) { if (Application.isPlaying) Destroy(shine); else DestroyImmediate(shine); }
+                return null;
+            }
             if (shine == null) shine = target.gameObject.AddComponent<PowerUpJewelShine>();
             shine.kind = kind; shine.target = target; shine.root = null; shine.childName = null;
             shine.seed = (++seeds % 97) * 0.137f;
@@ -355,7 +364,7 @@ namespace RoyalAves.Effects
 
             // FEIXE DE LUZ: cópia do desenho por cima, só com a faixa acesa
             if (sheen == null) sheen = Child("Brilho de joia");
-            if (s.sheenAlpha <= 0f) sheen.enabled = false;
+            if (s.sheenAlpha <= 0f || crimson) sheen.enabled = false;      // o rolo de doce não tem a luz passando: só as faíscas das pontas
             else
             {
                 sheen.enabled = true;

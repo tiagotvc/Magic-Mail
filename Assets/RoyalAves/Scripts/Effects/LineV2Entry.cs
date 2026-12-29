@@ -1,4 +1,4 @@
-// A cápsula Crimson tem dois renders com luz própria e um ciclo contínuo por eixo.
+// O line cleaner (candy roll) tem dois renders com luz própria (deitado e em pé) e uma folha de giro das tampas por eixo.
 // Os ajustes antigos de entrada em camadas continuam disponíveis para a arte LineV4.
 using System;
 using UnityEngine;
@@ -43,17 +43,51 @@ namespace RoyalAves.Effects
         public LineV2Settings lineV2 = new LineV2Settings();
     }
 
+    // Line cleaner = candy roll: rolo listrado entre dois anéis dourados, com uma tampa roxa em ponta de cada lado.
+    // nucleo-H / nucleo-V: a peça parada (deitada / em pé). giro-H / giro-V: as tampas dando uma volta, uma para cada
+    // lado (o quadro 0 é a peça parada). Renders e scripts: Tools/models3d/Candy-Roll.
     public static class CrimsonLine
     {
         const string Folder = "Boosters/LineCrimson/";
-        const int Columns = 8, Frames = 64;
-        const float CanvasUnits = 1.84f;
-        public const float VisibleLength = .865f;
-        public const float VisibleWidth = .60f;
-        public const float Duration = Frames / 30f;
-        /// Giro animado do núcleo (atlas-nucleo-*). Desligado no teste da cápsula nova, que é uma arte parada (nucleo-H/V).
-        /// Para voltar à arte antiga: ligue aqui e restaure os dois PNG de Backups/line-cleaner-teste-2026-12-26.
-        public static bool SpinAtlas = false;
+        const int Columns = 8;
+        const float CanvasUnits = 2.06f;      // tamanho no tabuleiro (era 1.84)
+        /// Só para a janela de preview, que iguala o tamanho dos ícones: o mesmo aumento do tabuleiro.
+        public static float PreviewScale = 1.12f;
+        /// Quanto do quadro o rolo ocupa no comprimento e na largura (o render deixa margem em volta).
+        public const float VisibleLength = .80f;
+        public const float VisibleWidth = .67f;
+        /// Onde começa a tampa roxa, a partir do centro, em fração do quadro (as pontas que voam no uso saem daí).
+        public const float CapStart = .1664f;
+        /// Giro das tampas na chegada ao tabuleiro: duração (segundos), voltas e quanto freia no fim (0 = velocidade
+        /// constante; 1 = freia muito e o último quadro demora).
+        public const float Duration = 0.8f;
+        public static float ArrivalTurns = 2f, ArrivalBrake = 0.6f;
+        /// Parado, de vez em quando as tampas dão um giro: uma vez a cada IdleWindow segundos, num instante sorteado
+        /// depois de IdleQuiet; o giro leva IdleSeconds e dá IdleTurns voltas.
+        public static float IdleWindow = 5.5f, IdleQuiet = 1.5f, IdleSeconds = 0.7f, IdleTurns = 1f;
+        /// Desligado = peça sempre parada (sem giro na chegada nem de vez em quando).
+        public static bool Spin = true;
+
+        /// Voltas das tampas no instante t (segundos desde que a peça chegou). seed: muda os instantes dos giros de uma
+        /// peça para outra, para não girarem todas juntas.
+        public static float Turns(float t, float seed = 0f)
+        {
+            if (t < 0f) return 0f;
+            if (t < Duration)
+            {
+                var u = t / Duration;
+                return ArrivalTurns * Mathf.Lerp(u, 1f - (1f - u) * (1f - u), ArrivalBrake);
+            }
+            var window = Mathf.Max(IdleWindow, IdleSeconds + 0.1f);
+            var since = t - Duration;
+            var index = Mathf.Floor(since / window);
+            var quiet = Mathf.Min(IdleQuiet, window - IdleSeconds);
+            var chance = Mathf.Abs(Mathf.Sin(index * 12.9898f + seed * 78.233f) * 43758.5453f) % 1f;
+            var start = quiet + chance * (window - IdleSeconds - quiet);
+            var v = (since - index * window - start) / IdleSeconds;
+            if (v <= 0f || v >= 1f) return 0f;
+            return IdleTurns * v * v * (3f - 2f * v);
+        }
 
         // Uma única folha compartilhada por direção. Os ícones não carregam as folhas.
         sealed class Axis
@@ -61,6 +95,7 @@ namespace RoyalAves.Effects
             readonly string suffix;
             Sprite icon;
             Sprite[] frames;
+            int sheetWidth;
             public Axis(string suffix) { this.suffix = suffix; }
 
             Sprite Make(Texture2D texture, Rect rect)
@@ -81,32 +116,35 @@ namespace RoyalAves.Effects
                 return icon;
             }
 
-            public Sprite Frame(float seconds)
+            public Sprite Frame(float turns)
             {
-                if (!SpinAtlas) return Icon();   // teste de arte nova: sem giro, só o ícone parado
-                if (frames == null || frames[0] == null)
+                if (!Spin) return Icon();
+                if (frames == null || frames.Length == 0 || frames[0] == null || frames[0].texture == null || frames[0].texture.width != sheetWidth)
                 {
-                    var atlas = Resources.Load<Texture2D>(Folder + "atlas-nucleo-" + suffix);
-                    if (atlas == null || atlas.width != atlas.height || atlas.width % Columns != 0) return Icon();
-                    int side = atlas.width / Columns;
-                    frames = new Sprite[Frames];
-                    for (int i = 0; i < Frames; i++)
+                    var atlas = Resources.Load<Texture2D>(Folder + "giro-" + suffix);
+                    if (atlas == null || atlas.width % Columns != 0 || atlas.height % (atlas.width / Columns) != 0) return Icon();
+                    atlas.wrapMode = TextureWrapMode.Clamp;
+                    int side = atlas.width / Columns, rows = atlas.height / side;
+                    sheetWidth = atlas.width;
+                    frames = new Sprite[Columns * rows];
+                    for (int i = 0; i < frames.Length; i++)      // quadro 0 no canto de cima à esquerda (a textura conta de baixo)
                     {
-                        var rect = new Rect(i % Columns * side, (Columns - 1 - i / Columns) * side, side, side);
-                        frames[i] = Make(atlas, rect);
+                        frames[i] = Make(atlas, new Rect(i % Columns * side, (rows - 1 - i / Columns) * side, side, side));
                         frames[i].name = atlas.name + "-" + i;
                     }
                 }
-                return frames[Mathf.FloorToInt(Mathf.Max(0f, seconds) * 30f) % Frames];
+                var index = Mathf.RoundToInt(Mathf.Repeat(turns, 1f) * frames.Length) % frames.Length;
+                return index == 0 ? Icon() : frames[index];      // parado = a imagem grande, mais nítida
             }
 
             public bool Owns(Sprite sprite) => sprite != null && (sprite == icon ||
-                (frames != null && frames[0] != null && sprite.texture == frames[0].texture));
+                (frames != null && frames.Length > 0 && frames[0] != null && sprite.texture == frames[0].texture));
         }
 
         static readonly Axis horizontal = new Axis("H"), vertical = new Axis("V");
         public static Sprite Icon(bool across) => (across ? horizontal : vertical).Icon();
-        public static Sprite Frame(bool across, float seconds) => (across ? horizontal : vertical).Frame(seconds);
+        /// O desenho da peça no instante seconds (desde a chegada): gira na chegada e, depois, de vez em quando.
+        public static Sprite Frame(bool across, float seconds, float seed = 0f) => (across ? horizontal : vertical).Frame(Turns(seconds, seed));
         public static bool IsHorizontal(Sprite sprite) => horizontal.Owns(sprite);
         public static bool IsArt(Sprite sprite) => horizontal.Owns(sprite) || vertical.Owns(sprite);
     }
@@ -140,7 +178,9 @@ namespace RoyalAves.Effects
         SpriteRenderer main, endsLayer;
         Func<Sprite, Material> materialFor;
         float age;
-        bool running;
+        bool running, across;
+        /// A animação de chegada ainda está tocando?
+        public bool Running => running;
 
         static void Load()
         {
@@ -217,6 +257,7 @@ namespace RoyalAves.Effects
             entry.main = main;
             entry.materialFor = materialFor;
             if (core != null && entry.endsLayer == null) entry.endsLayer = entry.Layer("Line cleaner (pontas)");
+            entry.across = CrimsonLine.IsHorizontal(main.sprite);
             entry.age = 0f;
             entry.running = true;
             entry.Step(0f);
@@ -256,7 +297,7 @@ namespace RoyalAves.Effects
             if (CrimsonLine.IsArt(rest))
             {
                 if (t >= CrimsonLine.Duration) { Finish(); return true; }
-                Show(main, CrimsonLine.Frame(false, t));
+                Show(main, CrimsonLine.Frame(across, t));
                 return false;
             }
             settings.Pose(t, out var capsTurns, out var centerTurns, out var done);
@@ -280,7 +321,7 @@ namespace RoyalAves.Effects
         {
             running = false;
             if (endsLayer != null) endsLayer.enabled = false;
-            if (main != null && rest != null) Show(main, rest);
+            if (main != null && rest != null) Show(main, CrimsonLine.IsArt(rest) ? CrimsonLine.Icon(across) ?? rest : rest);
         }
 
         /// O desenho é um dos quadros da cápsula (parada, miolo ou pontas)?
@@ -332,7 +373,6 @@ namespace RoyalAves.Effects
             main.sprite = frames[0];
             main.transform.localRotation = Quaternion.identity;
             LineV2Orientation.Attach(item, main.transform);
-            CosmicOrbLightning.AttachLine(main);          // raios azuis contínuos dentro do vidro do núcleo Crimson
         }
 
         public static bool Uses(SweetSugar.Scripts.Items.Item item) =>

@@ -17,6 +17,7 @@ namespace RoyalAves.Effects
             var component = bomb.GetComponent<BombIdleGlow>();
             if (component == null) component = bomb.gameObject.AddComponent<BombIdleGlow>();
             component.bomb = bomb;
+            if (TntBox.Barrel) { TntFuseFlame.Attach(bomb); TntBarrelShake.Attach(bomb); return; }      // barril: faíscas no pavio, sem os raios do vidro
             CosmicOrbLightning.AttachBomb(bomb.GetSpriteRenderer());      // raios avermelhados de energia no vidro da cápsula
         }
 

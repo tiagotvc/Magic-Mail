@@ -121,7 +121,7 @@ namespace RoyalAves.Effects
             if (tnt)
             {
                 var turn = spin ? TntBox.ArrivalFrame(time / Mathf.Max(0.05f, Total)) : null;
-                if (turn != null) view.sprite = turn;
+                if (turn != null) { view.sprite = turn; Rear(turn); }
             }
             else if (globe)
             {
@@ -159,9 +159,17 @@ namespace RoyalAves.Effects
                 view.transform.localScale = restScale;
                 if ((kind == PowerUpKind.Ball || kind == PowerUpKind.Seeker) && frames == null) view.transform.localRotation = restRotation;
                 // quem já decolou troca os próprios quadros; não devolve o desenho parado por cima
-                if (frames != null && restSprite != null && (fly == null || !fly.IsFlying)) view.sprite = restSprite;
+                if (frames != null && restSprite != null && (fly == null || !fly.IsFlying)) { view.sprite = restSprite; if (tnt) Rear(restSprite); }
             }
             running = false; ready = false;
+        }
+
+        // O prefab da bomba desenha o mesmo sprite numa segunda camada atrás (Sprite/Sprite): ela gira junto.
+        void Rear(Sprite sprite)
+        {
+            var child = view.transform.Find("Sprite");
+            var rear = child != null ? child.GetComponent<SpriteRenderer>() : null;
+            if (rear != null) rear.sprite = sprite;
         }
 
         void OnDisable() => End();
@@ -171,11 +179,17 @@ namespace RoyalAves.Effects
     {
         /// Junção de dois power-ups antes da combinação: brilho atrás de cada um, giro no próprio eixo e uma volta de um em
         /// volta do outro. Termina com os dois exatamente como estavam (posição, escala, ordem de desenho).
+        static bool IsLine(Item item) => item.currentType == ItemsTypes.HORIZONTAL_STRIPED || item.currentType == ItemsTypes.VERTICAL_STRIPED;
+
         public static IEnumerator Play(Item first, Item second)
         {
             if (first == null || second == null || !PowerUpVfx.IsAvailable) yield break;
             PowerUpVfx.ArmComboFire(first, second);      // line + line / line + bomba: feixes com o fogo do Cross-X
             PowerUpArrivalMotion.Stop(first); PowerUpArrivalMotion.Stop(second);
+            if (LineBombCombo.Replaces(first, second)) yield break;
+            // line + line: sem junção; sai direto um feixe na horizontal e outro na vertical
+            if (IsLine(first) && IsLine(second)) yield break;      // bomba + linha: a órbita do combo já é a junção
+            if (PowerUpVfxPlayer.BombDuoReplaces(first, second)) yield break;      // bomba + bomba: unem direto, sem o giro (PowerUpVfxPlayerBombDuo.cs)
             // Fogo de artifício: com line cleaner ou bomba ele não gira parado, sai direto voando com o redemoinho de vento e
             // fogo (SeekerBeetle). Com outro fogo de artifício, depois do giro vem a carga azul e a subida (SuperLaunch).
             bool seekerA = first.currentType == ItemsTypes.MARMALADE, seekerB = second.currentType == ItemsTypes.MARMALADE;
@@ -185,6 +199,7 @@ namespace RoyalAves.Effects
                 var cargo = (seekerA ? second : first).currentType;
                 if (cargo == ItemsTypes.PACKAGE || cargo == ItemsTypes.HORIZONTAL_STRIPED || cargo == ItemsTypes.VERTICAL_STRIPED) yield break;
             }
+            if (firework && seekerA && seekerB && FireworkRocket.LanternArt) yield break;      // lanterna + lanterna: sem o giro de um em volta do outro
             var a = first.GetSpriteRenderer(); var b = second.GetSpriteRenderer();
             if (a == null || b == null) yield break;
             var player = PowerUpVfx.Player;

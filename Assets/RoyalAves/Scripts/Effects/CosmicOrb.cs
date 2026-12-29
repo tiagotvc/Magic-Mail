@@ -1,3 +1,9 @@
+// ATUALIZAÇÃO (29/12/2026): a arte é a light ball nova de duas metades (roxa, gemas coloridas com aro prata, cinturão
+// dourado com o medalhão do raio), render de Tools/models3d/Light-Ball (scripts b_look/b_spin/b_contra/b_sheets,
+// visual look_l.json). Os arquivos e o formato são os mesmos: orb.png parada; twist.png com as metades contra-girando
+// de 0 até a MEIA VOLTA (cima para a esquerda, baixo para a direita); spin.png com uma volta contra-girando e borrão.
+// Parada, a cada RestBurst segundos passam alguns raios azulados pela superfície (CosmicOrbLightning).
+// Texto antigo:
 // Orbe cósmico (color bomb): bola roxa com joias de vidro e faixa de luz no meio, render do modelo Meshy em
 // Tools/models3d/Jeweled-Cosmic-Orb-Model-5cores (LightBall_Cristal.blend, câmera "previa"). A arte fica em
 // Resources/Boosters/CosmicOrb:
@@ -18,6 +24,12 @@ namespace RoyalAves.Effects
         public const string Folder = "Boosters/CosmicOrb/";
         /// Desligar volta a peça multicor para a arte anterior (poção ou estrela), para as peças criadas depois.
         public static bool Enabled = true;
+        /// Chegada pela torção das duas metades (twist.png: cima para a esquerda, baixo para a direita, até a meia volta,
+        /// e volta). Desligado = a chegada antiga, a bola inteira girando pelos quadros do giro até frear de frente.
+        public static bool TwistArrival = true;
+        /// Tamanho da bola no tabuleiro em relação à arte que ela substitui (1,15 = 15% maior). Os quadros do giro e da
+        /// chegada e os raios acompanham, porque são medidos pela arte parada.
+        public static float BoardScale = 1.15f;
         /// Raio da bola na arte parada, em fração do lado do quadro (os raios nascem e morrem nessa borda).
         public static float Radius = 0.42f;
         /// Quanto sobra da decoração dourada/arco-íris do efeito de uso (clarões, fitas, órbitas, poeira) quando a bola é
@@ -56,13 +68,15 @@ namespace RoyalAves.Effects
         public static bool Apply(ItemMulticolor ball)
         {
             if (!Active || ball == null) return false;
+            // o som de uso antigo (tocado pelo motor) fica mudo: a bola nova só tem a energia carregando e a explosão
+            ball.CastSound = LightBallLaserV2.Silence;
             var view = ball.GetSpriteRenderer();
             if (view == null) view = ball.GetComponentInChildren<SpriteRenderer>(true);
             if (view == null) return false;
             if (!IsRest(view.sprite) && !LightGlobe.IsFrame(view.sprite))
             {
                 var old = view.sprite;
-                var side = old != null ? Mathf.Max(old.bounds.size.x, old.bounds.size.y) : 1.9f;
+                var side = (old != null ? Mathf.Max(old.bounds.size.x, old.bounds.size.y) : 1.9f) * BoardScale;
                 var art = Rest(side);
                 if (art == null) return false;
                 view.sprite = art;
@@ -151,7 +165,8 @@ namespace RoyalAves.Effects
         public static float Flicker = 0.04f;
         /// Largura do miolo e da luz em volta e tremor do traçado, em fração do lado da arte.
         public static float CoreWidth = 0.020f, GlowWidth = 0.095f, Jitter = 0.05f;
-        public static Color Core = new Color(0.95f, 0.85f, 1f), Glow = new Color(0.70f, 0.32f, 1f);
+        // 29/12/2026: azulados (antes roxos 0.95/0.85/1 e 0.70/0.32/1), para aparecerem em cima do corpo roxo da bola nova
+        public static Color Core = new Color(0.90f, 0.97f, 1f), Glow = new Color(0.30f, 0.58f, 1f);
         public static float CoreAlpha = 1f, GlowAlpha = 0.9f;
         /// Girando: quanto os arcos ficam mais rápidos e mais fortes.
         public static float SpinBoost = 2f;
@@ -159,6 +174,11 @@ namespace RoyalAves.Effects
         public static Vector2 Rest = new Vector2(2.0f, 5.0f);
         /// Parada: no máximo quantos raios ao mesmo tempo (os modificadores só soltam um raio de vez em quando).
         public static int IdleMax = 1;
+        /// Só o orbe, parado: de quanto em quanto tempo (s) passa uma leva de raios, quantos raios por leva (cada um num
+        /// lugar da superfície) e quanto cada um dura (s, mínimo e máximo).
+        public static float RestBurst = 5f;
+        public static int BurstArcs = 3;
+        public static Vector2 BurstLife = new Vector2(0.16f, 0.40f);
 
         const int Segments = 16, MaxArcs = 6;
         const string ShaderName = "RoyalAves/CosmicArc", ShaderResource = "Shaders/CosmicArc";
@@ -244,7 +264,7 @@ namespace RoyalAves.Effects
                 jitter = 0.03f, coreWidth = 0.020f, glowWidth = 0.110f,
                 axisAngle = FireworkRocket.AxisAngle, centre = new Vector2(-0.075f, 0.07f),
                 tubeHalfLength = 0.27f, tubeHalfWidth = 0.20f, narrowEnd = 0.5f,
-                uses = v => FireworkRocket.IsRest(v.sprite), active = InUse,
+                uses = v => FireworkRocket.IsRest(v.sprite) && !FireworkRocket.LanternArt, active = InUse,      // a lanterna não leva os raios do foguete
             };
             return arcs;
         }
@@ -346,12 +366,12 @@ namespace RoyalAves.Effects
         static Vector3 Surface(float theta, float phi) =>
             new Vector3(Mathf.Sin(phi) * Mathf.Cos(theta), Mathf.Sin(phi) * Mathf.Sin(theta), Mathf.Cos(phi));
 
-        void Spawn(Arc arc, float now, float boost)
+        void Spawn(Arc arc, float now, float boost, bool spinning = true)
         {
             arc.alive = true;
             arc.born = now;
             arc.rolled = -1f;
-            var life = style != null ? style.life : Life;
+            var life = style != null ? style.life : spinning ? Life : BurstLife;
             arc.life = Random.Range(life.x, life.y) / boost;
             if (style != null && style.tube)
             {
@@ -413,7 +433,7 @@ namespace RoyalAves.Effects
                 && view.sprite != null && !CosmicOrb.IsRest(view.sprite) && !LightGlobe.IsFrame(view.sprite))
             {
                 var old = view.sprite;
-                var rest = CosmicOrb.Rest(Mathf.Max(old.bounds.size.x, old.bounds.size.y));
+                var rest = CosmicOrb.Rest(Mathf.Max(old.bounds.size.x, old.bounds.size.y) * CosmicOrb.BoardScale);
                 if (rest != null) view.sprite = rest;
             }
             var strength = Strength * (st != null ? st.strength : 1f);
@@ -423,7 +443,9 @@ namespace RoyalAves.Effects
             if (glowMaterial == null) return;
 
             var boost = spinning ? Mathf.Max(1f, SpinBoost) : 1f;
-            var want = Mathf.Clamp(spinning ? (st != null ? st.spinArcs : SpinArcs) : Mathf.Min(IdleMax, st != null ? st.arcs : Arcs), 0, MaxArcs);
+            // o orbe parado solta uma leva de BurstArcs raios a cada RestBurst segundos; as outras peças seguem com Rest/IdleMax
+            var orbIdle = st == null && !spinning;
+            var want = Mathf.Clamp(spinning ? (st != null ? st.spinArcs : SpinArcs) : orbIdle ? BurstArcs : Mathf.Min(IdleMax, st != null ? st.arcs : Arcs), 0, MaxArcs);
             var side = Mathf.Max(0.01f, Mathf.Max(view.sprite.bounds.size.x, view.sprite.bounds.size.y));
             var radius = CosmicOrb.Radius * side;
             var jitter = st != null ? st.jitter : Jitter;
@@ -434,16 +456,16 @@ namespace RoyalAves.Effects
             var tube = st != null && st.tube;
             var across = tube && st.across != null && st.across(view);
 
-            if (idleUntil < 0f) idleUntil = now + Random.Range(0.3f, Rest.y);      // cada peça começa num tempo diferente
+            if (idleUntil < 0f) idleUntil = now + Random.Range(0.3f, orbIdle ? RestBurst : Rest.y);      // cada peça começa num tempo diferente
             var alive = 0;
             for (var i = 0; i < arcs.Length; i++)
             {
                 var arc = arcs[i] ?? (arcs[i] = new Arc());
-                if (arc.alive && now - arc.born > arc.life) { arc.alive = false; if (!spinning) idleUntil = Mathf.Max(idleUntil, now + Random.Range(Rest.x, Rest.y)); }
+                if (arc.alive && now - arc.born > arc.life) { arc.alive = false; if (!spinning) idleUntil = Mathf.Max(idleUntil, now + (orbIdle ? RestBurst : Random.Range(Rest.x, Rest.y))); }
                 if (arc.alive) alive++;
             }
             for (var i = 0; i < arcs.Length && alive < want; i++)
-                if (!arcs[i].alive && (spinning || now >= idleUntil)) { Spawn(arcs[i], now, boost); alive++; }
+                if (!arcs[i].alive && (spinning || now >= idleUntil)) { Spawn(arcs[i], now, boost, spinning); alive++; }
 
             for (var i = 0; i < arcs.Length; i++)
             {

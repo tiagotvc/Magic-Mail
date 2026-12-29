@@ -155,7 +155,7 @@ namespace RoyalAves.EditorTools
             // orbe cósmico: a arte atual do color bomb (chegada e giro pelos quadros do LightGlobe, raios Tesla em StepFuses)
             if (CosmicOrb.Active) iconLightBall = CosmicOrb.Rest(1.9f);
             ColorPotion.PreviewSound = PlayPreviewSound;      // os sons da poção tocam aqui na janela também
-            FireworkRocket.PreviewSound = PlayPreviewSound;
+            FireworkRocket.PreviewSound = PlayPreviewSound; FireworkRocket.PreviewLoop = PlayPreviewLoop;
             BoosterSounds.PreviewSound = PlayPreviewSound;
             iconBomb = IconOf("PACKAGE");
             // "line" é o line cleaner de verdade (a mesma arte para os dois sentidos: em pé = vertical, deitado = horizontal,
@@ -250,7 +250,17 @@ namespace RoyalAves.EditorTools
             }
             if (free == null) free = soundVoices[soundNext % SoundVoices];      // todas ocupadas: corta a mais antiga
             soundNext = (System.Array.IndexOf(soundVoices, free) + 1) % SoundVoices;
-            free.Stop(); free.clip = clip; free.volume = Mathf.Clamp01(volume); free.Play();
+            free.Stop(); free.loop = false; free.clip = clip; free.volume = Mathf.Clamp01(volume); free.Play();
+        }
+
+        // Som em loop (as batidas de asa do seeker): toca até quem pediu mandar parar.
+        static System.Action PlayPreviewLoop(AudioClip clip, float volume)
+        {
+            if (clip == null) return null;
+            PlayPreviewSound(clip, volume);
+            var voice = soundVoices[(soundNext + SoundVoices - 1) % SoundVoices];
+            voice.loop = true;
+            return () => { if (voice != null && voice.clip == clip && voice.loop) { voice.loop = false; voice.Stop(); } };
         }
 
 
@@ -270,7 +280,7 @@ namespace RoyalAves.EditorTools
         /// Troca o desenho de uma casa (por exemplo, pelo ícone do power-up que vai disparar); ResetBoard devolve a peça.
         Sprite iconX;
 
-        bool IsLineIcon(Sprite sprite) => sprite != null && (sprite == iconRocketH || sprite == iconRocketV) && sprite != iconX;
+        bool IsLineIcon(Sprite sprite) => sprite != null && (sprite == iconRocketH || sprite == iconRocketV || (CrimsonLine.IsArt(sprite) && CrimsonLine.IsArt(iconRocketV))) && sprite != iconX;      // os quadros do giro também são o line cleaner
 
         /// Deita (horizontal) ou deixa em pé (vertical) o desenho do line cleaner.
         void TurnLine(SpriteRenderer sr, bool horizontal)
@@ -301,8 +311,10 @@ namespace RoyalAves.EditorTools
             if (sprite == null) return 1f;
             if (pieceScale > 0f && size == PieceSize && realPieces != null && System.Array.IndexOf(realPieces, sprite) >= 0) return pieceScale;
             if (IsLineIcon(sprite) && !CrimsonLine.IsArt(sprite)) size *= LineIconScale;
+            if (CrimsonLine.IsArt(sprite)) size *= CrimsonLine.PreviewScale;
             if (ColorPotion.IsRest(sprite)) size *= PotionIconScale;
             if (FireworkRocket.IsRest(sprite)) size *= FireworkIconScale;
+            if (FireworkRocket.IsRest(sprite) && FireworkRocket.LanternArt) size *= FireworkRocket.LanternPreviewScale;      // a lanterna na proporção do jogo
             return size / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y);
         }
 
@@ -320,6 +332,8 @@ namespace RoyalAves.EditorTools
         /// Um objeto solto com o ícone real (ou o quadrado colorido, se o ícone não foi achado).
         SpriteRenderer MakeIcon(string label, Sprite icon, Color fallbackTint, Vector3 position, float size, int order)
         {
+            if (CosmicOrb.IsRest(icon)) size *= CosmicOrb.BoardScale;      // a light ball aparece no tamanho do tabuleiro do jogo
+            if (TntBox.Barrel && TntBox.IsRest(icon)) size *= TntBox.PreviewScale;      // o barril também: no jogo o quadro dele é maior que o de um ícone comum
             var made = Make(label, icon != null ? icon : pieceSprite, icon != null ? Color.white : fallbackTint, position, size, order);
             if (icon != null) made.transform.localScale = Vector3.one * ScaleFor(icon, size);
             return made;
@@ -550,15 +564,34 @@ namespace RoyalAves.EditorTools
             System.Action fire = () =>
             {
                 SetPiece(cx, cy, iconBomb, 0.86f);
-                var cells = new List<Vector3>(); var colors = new List<Color>();
-                for (var c = 0; c < Cols; c++)
-                    for (var r = 0; r < Rows; r++)
-                        if (Mathf.Abs(c - cx) <= radius && Mathf.Abs(r - cy) <= radius)
-                        {
-                            cells.Add(W(c, r)); colors.Add(pieceColors[c, r]);
-                            HideAt(c, r, 0.05f + 0.025f * Mathf.Max(Mathf.Abs(c - cx), Mathf.Abs(r - cy)));
-                        }
-                Sfx(BoomClip); player.PlayBomb(W(cx, cy), radius, 1f, cells, colors);
+                System.Action boom = () =>
+                {
+                    var cells = new List<Vector3>(); var colors = new List<Color>();
+                    for (var c = 0; c < Cols; c++)
+                        for (var r = 0; r < Rows; r++)
+                            if (Mathf.Abs(c - cx) <= radius && Mathf.Abs(r - cy) <= radius)
+                            {
+                                cells.Add(W(c, r)); colors.Add(pieceColors[c, r]);
+                                HideAt(c, r, 0.05f + 0.025f * Mathf.Max(Mathf.Abs(c - cx), Mathf.Abs(r - cy)));
+                            }
+                    Sfx(BoomClip); player.PlayBomb(W(cx, cy), radius, 1f, cells, colors);
+                };
+                // barril TNT: balança e infla antes de explodir (como TntBarrelShake + a sequência de uso do jogo)
+                var barrel = TntBox.Barrel && pieces[cx, cy] != null ? pieces[cx, cy].transform : null;
+                if (barrel == null || TntBarrelShake.ArmSeconds <= 0f) { boom(); return; }
+                var armScale = barrel.localScale; var armTurn = barrel.localRotation; var armSeconds = TntBarrelShake.ArmSeconds;
+                var armSteps = Mathf.CeilToInt(armSeconds * 60f);
+                for (var i = 1; i <= armSteps; i++)
+                {
+                    var at = armSeconds * i / armSteps;
+                    After(at, () =>
+                    {
+                        if (barrel == null) return;
+                        barrel.localScale = armScale * TntBarrelShake.SwellAt(at / armSeconds);
+                        barrel.localRotation = armTurn * Quaternion.Euler(0f, 0f, TntBarrelShake.AngleAt(at));
+                    });
+                }
+                After(armSeconds, () => { if (barrel != null) { barrel.localScale = armScale; barrel.localRotation = armTurn; } boom(); });
             };
             if (keepBoard) fire(); else Fire(fire);
         }
@@ -580,9 +613,11 @@ namespace RoyalAves.EditorTools
             var apex = Vector3.Lerp(start, end, 0.5f) + Vector3.up * Mathf.Max(1f, distance * 0.35f);
             var mockTime = Mathf.Clamp(distance / 6.2f, 0.42f, 1.15f);
             // fogo de artifício: o voo é dele (sobe reto, some por cima, volta pelo lado e estoura no alvo)
-            if (cargo == null && FireworkRocket.IsRest(iconSeeker))
+            // line + seeker / bomba + seeker com a arte própria: o personagem do combo voa como o seeker normal
+            var comboArt = cargo != null && FireworkRocket.IsRest(iconSeeker) ? FireworkRocket.CargoSprite(cargo == iconBomb) : null;
+            if ((cargo == null || comboArt != null) && FireworkRocket.IsRest(iconSeeker))
             {
-                var rocket = MakeIcon("Fogo de artifício", iconSeeker, Color.white, start, 0.86f, 6);
+                var rocket = MakeIcon("Fogo de artifício", comboArt != null ? comboArt : iconSeeker, Color.white, start, 0.86f, 6);
                 rocket.sortingLayerName = player.sortingLayer; rocket.sortingOrder = player.sortingBase + 20;
                 comboObjects.Add(rocket.gameObject);
                 if (origin == null) pieces[from.x, from.y].enabled = false;
@@ -590,7 +625,7 @@ namespace RoyalAves.EditorTools
                 if (!rockets.Contains(flown)) rockets.Add(flown);
                 FireworkRocket.Launch(rocket.transform, end, pieceColors[target.x, target.y], 1f, new Rect(-0.5f, -0.5f, Cols, Rows), () =>
                 {
-                    if (onArrive != null) onArrive(); else HideAt(target.x, target.y, 0.02f);
+                    if (onArrive != null) onArrive(); else if (FireworkRocket.LanternArt) MatchAt(target.x, target.y); else HideAt(target.x, target.y, 0.02f);
                 });
                 return;
             }
@@ -943,7 +978,7 @@ namespace RoyalAves.EditorTools
         void StepFlights()
         {
             // depois de recompilar os ganchos de som voltam vazios: religa sempre
-            ColorPotion.PreviewSound = PlayPreviewSound; FireworkRocket.PreviewSound = PlayPreviewSound; BoosterSounds.PreviewSound = PlayPreviewSound;
+            ColorPotion.PreviewSound = PlayPreviewSound; FireworkRocket.PreviewSound = PlayPreviewSound; FireworkRocket.PreviewLoop = PlayPreviewLoop; BoosterSounds.PreviewSound = PlayPreviewSound;
             StepCrossX();
             StepBoosters();
             StepDouble();
@@ -1178,8 +1213,9 @@ namespace RoyalAves.EditorTools
                 for (var c = 0; c < Cols; c++)
                     for (var r = 0; r < Rows; r++)
                         if (!(c == a.x && r == a.y) && !(c == b.x && r == b.y)) { cells.Add(W(c, r)); colors.Add(pieceColors[c, r]); }
-                Spin(mockA, false); Spin(mockB, false);
-                Sfx(CastClip); mockPlan = player.PlayDoubleLightBall(mockA.transform, mockB.transform, cells, colors, 1f);
+                if (!(LightBallDuo.Enabled && CosmicOrb.Active)) { Spin(mockA, false); Spin(mockB, false); }      // união nova: bolas nítidas, sem o giro borrado
+                if (!(LightBallDuo.Enabled && CosmicOrb.Active)) Sfx(CastClip);      // a união nova toca os sons dela (energia e explosão)
+                mockPlan = player.PlayDoubleLightBall(mockA.transform, mockB.transform, cells, colors, 1f);
                 mockStart = clock;
                 for (var c = 0; c < Cols; c++)
                     for (var r = 0; r < Rows; r++)
@@ -1335,6 +1371,8 @@ namespace RoyalAves.EditorTools
         readonly List<ColorPotion> potions = new List<ColorPotion>();
         // Fogo de artifício (pavio aceso, voo e estouro): o mesmo componente do jogo.
         readonly List<FireworkRocket> rockets = new List<FireworkRocket>();
+        // Barril TNT: faíscas na ponta do pavio, o mesmo componente do jogo.
+        readonly List<TntFuseFlame> tntFuses = new List<TntFuseFlame>();
         float fuseClock = -1f;
         void StepFuses()
         {
@@ -1357,7 +1395,22 @@ namespace RoyalAves.EditorTools
                     var rocket = sr.GetComponent<FireworkRocket>();
                     if (rocket == null || !rockets.Contains(rocket)) rockets.Add(FireworkRocket.Preview(sr, MaterialFor));
                 }
+            if (TntBox.Barrel)
+                foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
+                    if (sr.enabled && (TntBox.IsRest(sr.sprite) || TntBox.IsFrame(sr.sprite)))
+                    {
+                        // cópias de brilho/borrão penduradas no próprio desenho do barril não ganham pavio
+                        var above = sr.transform.parent != null ? sr.transform.parent.GetComponent<SpriteRenderer>() : null;
+                        if (above != null && (TntBox.IsRest(above.sprite) || TntBox.IsFrame(above.sprite))) continue;
+                        var fuse = sr.GetComponent<TntFuseFlame>();
+                        if (fuse == null || !tntFuses.Contains(fuse)) tntFuses.Add(TntFuseFlame.Preview(sr, MaterialFor));
+                    }
             var dt = fuseClock >= 0f ? Mathf.Clamp(clock - fuseClock, 0f, 0.1f) : 0f; fuseClock = clock;
+            for (var i = tntFuses.Count - 1; i >= 0; i--)
+            {
+                if (tntFuses[i] == null) { tntFuses.RemoveAt(i); continue; }
+                tntFuses[i].ManualStep(dt);
+            }
             for (var i = whirls.Count - 1; i >= 0; i--)
             {
                 if (whirls[i] == null) { whirls.RemoveAt(i); continue; }
@@ -1623,6 +1676,19 @@ namespace RoyalAves.EditorTools
                 var mock = lineV2s[i];
                 if (mock.entry == null || mock.entry.Step(clock - mock.start, player.lineV2)) lineV2s.RemoveAt(i);
             }
+            // parado: as tampas do candy roll giram de vez em quando (menos nas peças que estão na animação de chegada)
+            if (root == null) return;
+            foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(false))
+            {
+                if (!sr.enabled || !CrimsonLine.IsArt(sr.sprite)) continue;
+                var above = sr.transform.parent != null ? sr.transform.parent.GetComponent<SpriteRenderer>() : null;
+                if (above != null && CrimsonLine.IsArt(above.sprite)) continue;      // cópias de brilho penduradas na peça
+                var entry = sr.GetComponent<LineV2Entry>();
+                if (entry != null && entry.Running) continue;
+                var place = sr.transform.position;
+                var idle = CrimsonLine.Frame(CrimsonLine.IsHorizontal(sr.sprite), CrimsonLine.Duration + clock, place.x * 1.7f + place.y * 3.1f);
+                if (sr.sprite != idle) { sr.sprite = idle; sr.sharedMaterial = MaterialFor(idle); }
+            }
         }
 
         void FireArrivalLineV2() { Fire(() => ArriveLineV2(ComboA)); }
@@ -1724,11 +1790,11 @@ namespace RoyalAves.EditorTools
             {
                 var first = ComboIcon(iconRocketH, ComboA); var second = ComboIcon(iconRocketV, ComboB);
                 TurnLine(first, true); TurnLine(second, false);
-                Merge(first, second, () =>
                 {
+                    // sem junção, como no jogo: sai direto um na horizontal e outro na vertical
                     Drop(first); Drop(second);
                     LineAt(ComboA.x, ComboA.y, true, true); LineAt(ComboA.x, ComboA.y, false, true);      // combinação: fogo do Cross-X
-                });
+                }
             });
         }
 
@@ -1754,16 +1820,30 @@ namespace RoyalAves.EditorTools
             {
                 var bomb = ComboIcon(iconBomb, ComboA); var rocket = ComboIcon(iconRocketH, ComboB);
                 TurnLine(rocket, true);
-                Merge(bomb, rocket, () =>
                 {
-                    // gira e explode: os dois somem no instante em que o giro termina e os mísseis saem
-                    rocket.enabled = false; bomb.enabled = false;
-                    After(0f, () =>
+                    // substitui o giro de junção comum, como no jogo: preparação (bomba girando e balançando, line cleaner em órbita, brilho em raios e energia); depois
+                    // os dois somem e os mísseis saem
+                    var combo = LineBombCombo.Begin(bomb, rocket, W(ComboA.x, ComboA.y), 1f, MaterialFor, player);
+                    var wait = combo != null ? LineBombCombo.Seconds : 0f;
+                    if (combo != null)
                     {
+                        comboObjects.Add(combo.Root);
+                        var began = clock;
+                        const int steps = 96;
+                        for (var step = 1; step <= steps; step++)
+                        {
+                            var at = wait * step / steps;
+                            queuedTimes.Add(began + at); queued.Add(() => combo.Pose(at));
+                        }
+                    }
+                    else { rocket.enabled = false; bomb.enabled = false; }
+                    After(wait, () =>
+                    {
+                        combo?.End();
                         Drop(bomb); Drop(rocket);
                         for (var d = -1; d <= 1; d++) { LineAt(ComboA.x, ComboA.y + d, true, true); LineAt(ComboA.x + d, ComboA.y, false, true); }      // três linhas e três colunas saindo da casa da combinação
                     });
-                });
+                }
             });
         }
 
@@ -1773,28 +1853,16 @@ namespace RoyalAves.EditorTools
             Fire(() =>
             {
                 var main = ComboIcon(iconBomb, ComboA); var other = ComboIcon(iconBomb, ComboB);
-                // giro da junção; depois sobra uma bomba, que cresce, clica a tampa e explode (o pulso só aparece no jogo)
-                Merge(main, other, () =>
+                // sem giro de junção: a segunda desliza para cima da primeira, o barril único deforma, cresce, solta luz e explode
+                // (tudo desenhado por PlayBombDuoCharge, PowerUpVfxPlayerBombDuo.cs)
                 {
                     var s = player.presence;
                     var middle = W(ComboA.x, ComboA.y);
-                    const float clickAt = 0.55f;                 // igual ao jogo (ItemDestroyAnimation.DoubleClickAt)
+                    var from = other.transform.position;
                     other.enabled = false;
-                    player.PlayDoubleBombCharge(main.transform, main.transform, s.doubleChargeSeconds, 1f);
-                    Tween(main, middle, s.doubleChargeScale, 0f, s.doubleChargeSeconds * clickAt);
-                    // O botão já está abaixado no clique, como na partida.
-                    var press = BombPress.Begin(main);
-                    var pressStart = clock;
-                    var pressSeconds = s.doubleChargeSeconds * clickAt;
-                    for (var frame = 1; frame <= 12; frame++)
-                    {
-                        var amount = frame / 12f;
-                        queuedTimes.Add(pressStart + pressSeconds * amount * 0.98f);
-                        queued.Add(() => press?.Set(amount));
-                    }
+                    player.PlayBombDuoCharge(main.transform, from, s.doubleChargeSeconds, 1f);
                     After(s.doubleChargeSeconds, () =>
                     {
-                        press?.End();
                         Drop(main); Drop(other);
                         var radius = SweetSugar.Scripts.Items.ItemDestroyAnimation.DoubleBlastRadius;      // o mesmo alcance do jogo
                         var cells = new List<Vector3>(); var colors = new List<Color>();
@@ -1808,7 +1876,7 @@ namespace RoyalAves.EditorTools
                         Sfx(BoomClip); player.PlayBomb(middle, radius, 1f, cells, colors, false);
                         player.PlayDoubleBombBurst(middle, radius, 1f);
                     });
-                });
+                }
             });
         }
 
@@ -1821,13 +1889,15 @@ namespace RoyalAves.EditorTools
                 var ball = ComboIcon(iconLightBall, ComboA, false);
                 var owner = ball.transform;
                 var potion = ColorPotion.IsRest(ball.sprite);      // a poção tem a coreografia dela (mais abaixo)
-                if (!potion) Spin(ball);
+                // orbe: o mesmo uso do globo sozinho (LightBallLaserV2), só que cada peça atingida vira o parceiro
+                var laserUse = !potion && LightBallLaserV2.Wants(ball);
+                if (!potion && !laserUse) Spin(ball);
                 var partnerIcon = mode == 0 ? iconBomb : mode == 1 ? iconRocketH : iconSeeker;
                 if (!potion)
                 {
                     SetPiece(ComboB.x, ComboB.y, partnerIcon, 0.86f);
                     if (mode == 1) TurnLine(pieces[ComboB.x, ComboB.y], true);
-                    Sfx(CastClip); player.PlayLightBallCharge(owner, owner, 1f);
+                    if (!laserUse) { Sfx(CastClip); player.PlayLightBallCharge(owner, owner, 1f); }
                 }
                 var kind = pieceKinds[ComboB.x, ComboB.y];
                 if (mode == 0)
@@ -1906,6 +1976,48 @@ namespace RoyalAves.EditorTools
                     });
                     return;
                 }
+                if (laserUse)
+                {
+                    Sfx(LightBallLaserV2.ChargeClip != null ? LightBallLaserV2.ChargeClip : CastClip);
+                    var cast = LightBallLaserV2.Begin(ball, 1f, true, MaterialFor);
+                    laserCasts.Add(cast); laserClock = clock;
+                    var step = LightBallLaserV2.StepFor(targets.Count);
+                    var start = LightBallLaserV2.Windup;
+                    for (var i = 0; i < targets.Count; i++)
+                    {
+                        var target = targets[i]; var across = horizontal[i]; var shot = i;
+                        After(start + step * i, () =>
+                        {
+                            // o laser acerta a peça e ela vira o power-up combinado (o parceiro já é um)
+                            if (target != ComboB) SetPiece(target.x, target.y, mode == 1 ? (across ? iconRocketH : iconRocketV) : partnerIcon, 0.86f);
+                            if (mode == 1) TurnLine(pieces[target.x, target.y], across);
+                            cast.Fire(pieces[target.x, target.y].transform); Sfx(LightBallLaserV2.LaserClip(shot), 0f);
+                        });
+                    }
+                    After(start + step * targets.Count + LightBallLaserV2.Hold, () =>
+                    {
+                        cast.Finish();
+                        player.PlayMatch(W(ComboA.x, ComboA.y), new Color(0.75f, 0.4f, 1f), 1.2f);
+                        ball.enabled = false;
+                        Sfx(LightBallLaserV2.BurstClip != null ? LightBallLaserV2.BurstClip : BoomClip);
+                        // em vez de quebrar, os power-ups criados disparam
+                        var taken = new HashSet<Vector2Int>(targets) { ComboA };
+                        for (var i = 0; i < targets.Count; i++)
+                        {
+                            var target = targets[i]; var across = horizontal[i];
+                            if (mode == 0) BombAt(target.x, target.y, BlastRadius);
+                            else if (mode == 1) LineAt(target.x, target.y, across);
+                            else
+                            {
+                                var goal = target;
+                                for (var tries = 0; tries < 40 && !taken.Add(goal); tries++) goal = new Vector2Int(rng.Next(Cols), rng.Next(Rows));
+                                pieces[target.x, target.y].enabled = false;
+                                LaunchSeeker(goal, W(target.x, target.y));
+                            }
+                        }
+                    });
+                    return;
+                }
                 for (var i = 0; i < targets.Count; i++)
                 {
                     var target = targets[i]; var across = horizontal[i];
@@ -1962,6 +2074,15 @@ namespace RoyalAves.EditorTools
             Fire(() =>
             {
                 var main = ComboIcon(iconSeeker, ComboA); var other = ComboIcon(iconSeeker, ComboB);
+                if (FireworkRocket.IsRest(iconSeeker) && FireworkRocket.LanternArt)
+                {
+                    // lanterna: sem girar um em volta do outro; os dois decolam direto, cada um para o seu alvo
+                    Drop(main); Drop(other);
+                    LaunchSeeker(new Vector2Int(1, 5), W(ComboA.x, ComboA.y));
+                    LaunchSeeker(new Vector2Int(7, 5), W(ComboB.x, ComboB.y));
+                    MatchAt(ComboA.x - 1, ComboA.y); MatchAt(ComboA.x, ComboA.y + 1); MatchAt(ComboA.x, ComboA.y - 1);
+                    return;
+                }
                 if (FireworkRocket.IsRest(iconSeeker))
                 {
                     // fogo de artifício: giro parado, os dois viram um só maior com aura azul, ele sobe reto com rastro forte
@@ -1993,7 +2114,7 @@ namespace RoyalAves.EditorTools
                                     comboObjects.Add(small.gameObject);
                                     var flown = FireworkRocket.Preview(small, MaterialFor);
                                     if (!rockets.Contains(flown)) rockets.Add(flown);
-                                    FireworkRocket.Return(small.transform, W(target.x, target.y), pieceColors[target.x, target.y], 0.72f, board, () => HideAt(target.x, target.y, 0.02f), i * 0.10f);
+                                    FireworkRocket.Return(small.transform, W(target.x, target.y), pieceColors[target.x, target.y], 0.72f, board, () => { if (FireworkRocket.LanternArt) MatchAt(target.x, target.y); else HideAt(target.x, target.y, 0.02f); }, i * 0.10f);
                                 }
                             });
                         });
@@ -2196,6 +2317,14 @@ namespace RoyalAves.EditorTools
                     var shot = preview.EndStaticPreview();
                     System.IO.File.WriteAllBytes(CaptureFolder + "/" + kind + (solo >= 0 ? "_solo" + solo : "") + "_" + stamp.Replace(".", "_") + ".png", shot.EncodeToPNG());
                     DestroyImmediate(shot);
+                    // junto da imagem, a lista do que estava desenhado (para achar sobra de efeito): nome, pai, sprite, posição, escala
+                    var drawnList = new System.Text.StringBuilder();
+                    foreach (var scene in new[] { preview.camera.scene })
+                        foreach (var top in scene.GetRootGameObjects())
+                            foreach (var sr in top.GetComponentsInChildren<SpriteRenderer>(false))
+                                if (sr.enabled && sr.sprite != null && sr.color.a > 0.01f && (sr.transform.parent == null || sr.transform.parent.name != "Tabuleiro"))
+                                    drawnList.AppendLine(sr.name + " < " + (sr.transform.parent != null ? sr.transform.parent.name : "-") + " | " + sr.sprite.name + "/" + (sr.sprite.texture != null ? sr.sprite.texture.name : "?") + " | " + ((Vector2)sr.transform.position).ToString("0.00") + " x" + sr.transform.lossyScale.x.ToString("0.00") + " ordem " + sr.sortingOrder);
+                    System.IO.File.WriteAllText(CaptureFolder + "/" + kind + "_" + stamp.Replace(".", "_") + ".txt", drawnList.ToString());
                 }
             }
             PowerUpVfxPlayer.DebugSolo = -1;

@@ -90,6 +90,7 @@ namespace RoyalAves.Effects
         public IdleGlow PlayBombIdle(Transform follow, float cell, bool behind = true)
         {
             if (follow == null) return null;
+            if (TntBox.Barrel) return null;      // o barril não leva a aura nem as partículas: só as faíscas do pavio
             var handle = new IdleGlow { Alive = true };
             var effect = new BombIdleEffect { player = this, follow = follow, cell = cell, handle = handle, behind = behind };
             effect.Begin();

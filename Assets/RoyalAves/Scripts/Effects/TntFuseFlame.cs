@@ -101,8 +101,15 @@ namespace RoyalAves.Effects
         SpriteRenderer view, halo, outer, middle, core;
         SpriteRenderer[] embers = new SpriteRenderer[0];
         Transform root;
-        float clock, seed;
+        float clock, seed, shownAt;
+        PowerUpArrivalMotion arrival;
+        /// Tempo, em segundos, para o pavio pegar fogo depois que a bomba para de girar.
+        public static float Ignite = 0.3f;
         bool shown, reported, lit, manual;
+        // Mesma faísca em outra peça (a antena do seeker lanterna): ponta, inclinação, tamanho e que desenho conta como parado.
+        bool other; Vector2 otherTip; float otherLean, otherScale = 1f; Func<Sprite, bool> otherRest;
+        Vector2 Tip => other ? otherTip : TntBox.FuseTip;
+        float Lean => other ? otherLean : TntBox.FuseLean;
         float manualDt;
         Func<Sprite, Material> materialFor;
 
@@ -113,7 +120,9 @@ namespace RoyalAves.Effects
             if (flame == null) flame = bomb.gameObject.AddComponent<TntFuseFlame>();
             flame.bomb = bomb;
             flame.seed = UnityEngine.Random.value * 10f;
-            BombClock.Attach(bomb);      // ponteiro e miolo do relógio
+            flame.reported = flame.lit = true;      // sem aviso no console a cada bomba
+            flame.arrival = bomb.GetComponent<PowerUpArrivalMotion>();
+            if (!TntBox.Barrel) BombClock.Attach(bomb);      // ponteiro e miolo do relógio (só a bomba antiga)
         }
 
         SpriteRenderer Layer(string name, Sprite sprite, float depth, bool additive = true)
@@ -164,12 +173,32 @@ namespace RoyalAves.Effects
 
         public void ManualStep(float dt) { manualDt = dt; LateUpdate(); }
 
+        /// Apaga já (a peça saiu voando ou sumiu): fora do jogo ninguém dá o passo que apagaria sozinho.
+        public void Douse() => Hide();
+
+        /// A faísca do pavio da TNT na ponta de outra peça. tip: ponto no desenho (0..1); lean: graus (0 = para cima);
+        /// scale: tamanho em relação ao da TNT; isRest: que desenhos contam como a peça parada (fora deles, apaga).
+        /// No jogo ela anda sozinha; fora do jogo (preview), quem chama ManualStep(dt) é o dono.
+        public static TntFuseFlame On(SpriteRenderer view, Vector2 tip, float lean, float scale, Func<Sprite, bool> isRest, Func<Sprite, Material> materialFor = null)
+        {
+            if (view == null) return null;
+            var flame = view.GetComponent<TntFuseFlame>();
+            if (flame == null) { flame = view.gameObject.AddComponent<TntFuseFlame>(); flame.seed = UnityEngine.Random.value * 10f; }
+            flame.view = view; flame.other = true; flame.otherTip = tip; flame.otherLean = lean; flame.otherScale = scale; flame.otherRest = isRest;
+            flame.manual = !Application.isPlaying; flame.reported = flame.lit = true;
+            if (materialFor != null) flame.materialFor = materialFor;
+            return flame;
+        }
+
         void LateUpdate()
         {
             var s = Settings;
-            if (bomb == null && !manual) return;
+            if (bomb == null && !manual && !other) return;
             if (view == null && bomb != null) view = bomb.GetSpriteRenderer();
-            if (!s.enabled || view == null || !view.enabled || !view.gameObject.activeInHierarchy || !TntBox.IsRest(view.sprite))
+            // girando na chegada (ou já usada): o pavio só acende com o barril parado
+            if (bomb != null && arrival == null) arrival = bomb.GetComponent<PowerUpArrivalMotion>();
+            var busy = bomb != null && (bomb.IsAppearing || (arrival != null && arrival.IsPlaying));
+            if (busy || !s.enabled || view == null || !view.enabled || !view.gameObject.activeInHierarchy || !(other ? otherRest != null && otherRest(view.sprite) : TntBox.IsRest(view.sprite)))
             {
                 // uma vez por bomba: por que o fogo não acendeu (para conferir no console)
                 if (!reported && view != null && view.enabled && !TntBox.IsFrame(view.sprite))
@@ -182,16 +211,17 @@ namespace RoyalAves.Effects
             if (root == null) Build();
             if (!shown)
             {
-                root.gameObject.SetActive(true); shown = true;
+                root.gameObject.SetActive(true); shown = true; shownAt = clock;
                 if (!lit) { lit = true; Debug.Log("[FogoTNT] aceso: sprite=" + view.sprite.name + " camada=" + view.sortingLayerName + " ordem=" + view.sortingOrder + " mascara=" + view.maskInteraction + " escala=" + view.transform.lossyScale, this); }
             }
             clock += manual ? manualDt : Time.deltaTime;
 
             // ponta do pavio no espaço do desenho (acompanha escala, giro e esmagamento da peça)
             var sprite = view.sprite;
-            var tip = (Vector2.Scale(TntBox.FuseTip, sprite.rect.size) - sprite.pivot) / sprite.pixelsPerUnit;
+            var tip = (Vector2.Scale(Tip, sprite.rect.size) - sprite.pivot) / sprite.pixelsPerUnit;
             root.localPosition = new Vector3(tip.x, tip.y, -0.001f);
-            var height = sprite.rect.height / sprite.pixelsPerUnit * s.size;
+            var height = sprite.rect.height / sprite.pixelsPerUnit * s.size * (other ? otherScale : 1f);
+            if (!manual && Ignite > 0f) height *= Mathf.SmoothStep(0f, 1f, (clock - shownAt + Time.deltaTime) / Ignite);      // acende crescendo
             var order = view.sortingOrder + 1;
             if (bomb != null) foreach (var drawn in bomb.GetSpriteRenderers()) if (drawn != null && !drawn.transform.IsChildOf(root) && drawn.sortingLayerID == view.sortingLayerID && drawn.sortingOrder >= order) order = drawn.sortingOrder + 1;
 
@@ -210,7 +240,7 @@ namespace RoyalAves.Effects
                 var size = height * scale * s.flameScale;
                 Use(sr, Tear);
                 sr.transform.localScale = new Vector3(size * widthScale * (1.05f - 0.1f * stretch), size * stretch, 1f);
-                sr.transform.localRotation = Quaternion.Euler(0f, 0f, TntBox.FuseLean + s.sway * Mathf.Sin(t * speed + phase) * (0.6f + 0.4f * Mathf.Sin(t * 2.3f + phase)));
+                sr.transform.localRotation = Quaternion.Euler(0f, 0f, Lean + s.sway * Mathf.Sin(t * speed + phase) * (0.6f + 0.4f * Mathf.Sin(t * 2.3f + phase)));
                 sr.color = new Color(color.r, color.g, color.b, Mathf.Clamp01(alpha * s.alpha));
                 sr.sortingLayerID = view.sortingLayerID; sr.sortingOrder = order;
                 sr.maskInteraction = view.maskInteraction;
@@ -254,7 +284,7 @@ namespace RoyalAves.Effects
                 var at = (clock + life * Hash(i, 2)) / life;
                 var u = Mathf.Repeat(at, 1f);
                 var cycle = (int)Mathf.Floor(at);
-                var angle = TntBox.FuseLean + (Hash(i, cycle * 3 + 4) - 0.5f) * s.sparkFan;      // 0 = para cima
+                var angle = Lean + (Hash(i, cycle * 3 + 4) - 0.5f) * s.sparkFan;      // 0 = para cima
                 var radians = angle * Mathf.Deg2Rad;
                 var direction = new Vector3(-Mathf.Sin(radians), Mathf.Cos(radians), 0f);
                 var reach = height * s.emberRise * (0.45f + 0.55f * Hash(i, cycle * 5 + 6));
@@ -265,7 +295,7 @@ namespace RoyalAves.Effects
                 embers[i].transform.localPosition = position;
                 embers[i].transform.localRotation = Quaternion.Euler(0f, 0f, angle);
                 embers[i].transform.localScale = new Vector3(height * s.sparkWidth * (1f - 0.5f * u), length, 1f);
-                var color = Color.Lerp(s.core, i % 3 == 0 ? s.outer : s.middle, 0.3f + 0.7f * u);
+                var color = Color.Lerp(s.core, i % 3 == 0 ? s.outer : s.middle, 0.1f + 0.6f * u);      // claras: sobre a madeira, faísca laranja some
                 embers[i].color = new Color(color.r, color.g, color.b, Mathf.Clamp01(s.alpha * Mathf.Clamp01(u / 0.06f) * (1f - u * u) * 1.3f));
                 embers[i].sortingLayerID = view.sortingLayerID; embers[i].sortingOrder = order; embers[i].maskInteraction = view.maskInteraction;
             }

@@ -343,7 +343,7 @@ MonoBehaviour:
     sparkleSize: 0.3
     fireAlpha: 1
     fireballSize: 0.62
-    flamesPerCell: 2
+    flamesPerCell: 0
     flameSize: 0.78
     flameLife: 0.5
     smokeAlpha: 0.7
@@ -944,9 +944,9 @@ MonoBehaviour:
     mergeScale: 1
     mergeGlow: 0.95
     mergeGlowSize: 1.7
-    doubleChargeSeconds: 0.55
+    doubleChargeSeconds: 0.85
     doubleJoin: 0.3
-    doubleChargeScale: 1.8
+    doubleChargeScale: 1
     doubleEmissive: 1.2
     doubleShake: 0.035
     doubleChargeGlow: 0.9
@@ -1137,19 +1137,19 @@ MonoBehaviour:
   tntFuse:
     enabled: 1
     tip: {x: 0.35, y: 0.85}
-    size: 0.3
+    size: 0.42
     lean: 15
-    outer: {r: 1, g: 0.32, b: 0.04, a: 1}
-    middle: {r: 1, g: 0.68, b: 0.1, a: 1}
-    core: {r: 1, g: 0.97, b: 0.72, a: 1}
+    outer: {r: 1, g: 0.5, b: 0.08, a: 1}
+    middle: {r: 1, g: 0.85, b: 0.3, a: 1}
+    core: {r: 1, g: 1, b: 0.9, a: 1}
     alpha: 1
     flicker: 9
     sway: 7
-    glow: 0.55
-    embers: 14
+    glow: 0.9
+    embers: 18
     flameScale: 0
-    tipGlow: 0.75
+    tipGlow: 0.85
     sparkFan: 190
-    sparkLength: 0.55
-    sparkWidth: 0.13
-    emberRise: 1.3
+    sparkLength: 0.8
+    sparkWidth: 0.16
+    emberRise: 1.1

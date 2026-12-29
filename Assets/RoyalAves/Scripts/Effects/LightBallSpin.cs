@@ -64,6 +64,11 @@ namespace RoyalAves.Effects
         public static PowerUpVfxPlayer.LightBallSpinSettings Settings =>
             PowerUpVfx.IsAvailable ? PowerUpVfx.Player.lightBallSpin : fallback ?? (fallback = new PowerUpVfxPlayer.LightBallSpinSettings());
 
+        /// Ligado pela união de duas light balls (LightBallDuo) enquanto elas orbitam: a bola fica com o desenho
+        /// parado e nítido, sem os quadros de giro borrados, sem cópias de borrão, sem luz interna e sem esticão,
+        /// para dar para ver as duas girando uma em volta da outra.
+        public static bool Sharp;
+
         /// Voltas por segundo "age" segundos depois de tocada (acelera até o máximo).
         public static float Speed(float age)
         {
@@ -75,6 +80,7 @@ namespace RoyalAves.Effects
         /// Escala (x, y) da bola girando: achata no toque, depois estica na altura com uma tremida.
         public static Vector2 Pose(float age)
         {
+            if (Sharp) return Vector2.one;
             var s = Settings;
             if (age < s.kickSeconds)
             {
@@ -90,6 +96,7 @@ namespace RoyalAves.Effects
             frames[Mathf.FloorToInt(Mathf.Repeat(phase, 1f) * frames.Length) % frames.Length];
 
         SpriteRenderer view, glow;
+        Sprite rest;      // o desenho parado, guardado antes do primeiro quadro de giro
         SpriteRenderer[] copies = new SpriteRenderer[0];
         bool shown;
 
@@ -100,6 +107,7 @@ namespace RoyalAves.Effects
             var spin = view.GetComponent<LightBallSpin>();
             if (spin == null) spin = view.gameObject.AddComponent<LightBallSpin>();
             spin.view = view;
+            if (!spin.shown) spin.rest = view.sprite;
             return spin;
         }
 
@@ -126,6 +134,13 @@ namespace RoyalAves.Effects
         public void Step(Sprite[] frames, float phase, float speed, float age, float dt, Func<Texture, Material> additive = null, Func<Sprite, Material> normal = null)
         {
             if (view == null || frames == null || frames.Length == 0) return;
+            if (Sharp)
+            {
+                var twisting = LightBallDuo.TwistNow;      // na dupla: a torção de meia volta, nítida
+                if (twisting != null) view.sprite = twisting; else if (rest != null) view.sprite = rest;
+                if (shown) Hide();
+                return;
+            }
             var s = Settings;
             view.sprite = Frame(frames, phase);
 

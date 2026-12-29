@@ -588,6 +588,8 @@ namespace RoyalAves.Effects
             internal float cell, maxDistance, maxRadius;
             internal Action cancel;
             internal int frontOrder;
+            /// União nova (LightBallDuo): órbita, raios e clarão amarelo, com os tempos de lá.
+            internal bool duo;
 
             /// Ordem de desenho do globo que está passando na frente e do que está passando atrás.
             public int FrontOrder => frontOrder;
@@ -595,8 +597,8 @@ namespace RoyalAves.Effects
 
             public Vector3 Center => center;
             /// Segundos (reais) do início até a explosão.
-            public float ExplodeAt => s.ExplodeT / s.speed;
-            public float Total => s.TotalT / s.speed;
+            public float ExplodeAt => duo ? LightBallDuo.ExplodeSeconds : s.ExplodeT / s.speed;
+            public float Total => duo ? LightBallDuo.TotalSeconds : s.TotalT / s.speed;
 
             /// Posição dos dois globos e a escala deles, "seconds" depois do início.
             public void Pose(float seconds, out Vector3 a, out Vector3 b, out float scale) => Pose(seconds, out a, out b, out scale, out _, out _);
@@ -604,6 +606,7 @@ namespace RoyalAves.Effects
             /// Igual, com a órbita deitada: cada globo tem a sua escala (o da frente maior) e "aInFront" diz qual passa na frente.
             public void Pose(float seconds, out Vector3 a, out Vector3 b, out float scaleA, out float scaleB, out bool aInFront)
             {
+                if (duo) { LightBallDuo.Pose(seconds, center, homeA, cell, out a, out b, out scaleA, out scaleB, out aInFront); return; }
                 float scale;
                 var T = seconds * s.speed;
                 var charge = Mathf.Clamp01(T / s.chargeSeconds);
@@ -629,6 +632,7 @@ namespace RoyalAves.Effects
             {
                 var delta = position - center; delta.z = 0f;
                 var distance = delta.magnitude;
+                if (duo) return LightBallDuo.HitTime(distance, maxRadius);
                 var waves = Mathf.Max(1, s.waveCount);
                 var band = Mathf.Min(waves - 1, (int)(waves * distance / (maxDistance + 0.001f)));
                 var x = 1f - Mathf.Pow(1f - Mathf.Clamp01(distance / maxRadius), 1f / 1.5f);
@@ -842,7 +846,7 @@ namespace RoyalAves.Effects
             {
                 if (pieceHead != null && pieceHeadSource == across.texture) return pieceHead;
                 var area = across.rect;
-                area.xMin = area.center.x;
+                area.xMin = area.center.x + CrimsonLine.CapStart * area.width;      // só a tampa roxa em ponta (o rolo fica)
                 var inset = (1f - CrimsonLine.VisibleWidth) * area.height * .5f;
                 area.yMin += inset;
                 area.yMax -= inset;
@@ -983,6 +987,15 @@ namespace RoyalAves.Effects
                     far = Mathf.Max(far, delta.magnitude);
                 }
             plan.maxDistance = far; plan.maxRadius = far + 0.9f * cell;
+            // a bola nova (CosmicOrb) tem a união própria; "skip" é a junção de duas poções, que continua na explosão antiga
+            if (LightBallDuo.Enabled && skip <= 0f && CosmicOrb.Active)
+            {
+                plan.duo = true;
+                var duoEffect = new LightBallDuoEffect { plan = plan, ballA = ballA, ballB = ballB };
+                plan.cancel = () => { if (!duoEffect.done) duoEffect.duration = Mathf.Min(duoEffect.duration, duoEffect.age); };
+                Launch(duoEffect);
+                return plan;
+            }
             var normalized = new List<Color>();
             if (cells != null) for (var i = 0; i < cells.Count; i++) normalized.Add(Normalize(colors != null && i < colors.Count ? colors[i] : Color.clear));
             var effect = new DoubleLightBallEffect { plan = plan, ballA = ballA, ballB = ballB, cells = cells ?? new List<Vector3>(), colors = normalized };
@@ -2187,8 +2200,16 @@ namespace RoyalAves.Effects
 
         // ------------------------------------------------------------------------------------------ LINE CLEANER
 
+        /// Quanto do recheio do feixe do line cleaner é desenhado (labaredas, fumaça, faíscas, fragmentos, raios).
+        /// 1 = tudo, como era (pesado: centenas de sprites por feixe); menor = mais leve.
+        public static float LineDetail = 0.35f;
+        /// A labareda de fora do rastro (a mais escura, que parecia fumaça). false = só o laranja e o amarelo.
+        public static bool LineOuterFlame = false;
+
         sealed class LineEffect : Effect
         {
+            static float Detail => Mathf.Clamp(LineDetail, 0.1f, 1f);
+            static bool Lite => LineDetail < 0.99f;
             public bool violet;                // v2 do line cleaner: raio roxo emissivo em vez do fogo dourado
             public Vector3 origin, endA, endB; public bool horizontal, stopA, stopB;
             public IList<Vector3> ends;          // Cross-X: um braço para cada ponta (em vez de endA/endB)
@@ -2250,17 +2271,17 @@ namespace RoyalAves.Effects
                 beam.time = s.easeIn ? Mathf.Max(0.25f, beam.length / s.speed) : beam.length / s.speed;
                 if (dim == null) dim = Add(Solid, -2, false);
                 // fumaça amarelada e labaredas ancoradas no caminho: nascem quando a cabeça passa e ficam para trás
-                beam.puffs = new SpriteRenderer[Mathf.Min(32, Mathf.CeilToInt(beam.length / cell * s.puffsPerCell))];
+                beam.puffs = new SpriteRenderer[Mathf.Min(Lite ? 10 : 32, Mathf.CeilToInt(beam.length / cell * s.puffsPerCell * Detail))];
                 for (var i = 0; i < beam.puffs.Length; i++) beam.puffs[i] = Add(SmokePuff, 0, false);
-                beam.flames = new SpriteRenderer[3 * Mathf.Min(54, Mathf.CeilToInt(beam.length / cell * s.flamesPerCell))];
-                for (var i = 0; i < beam.flames.Length; i++) beam.flames[i] = Add(FlameBlob, 1 + i % 3, false);
+                beam.flames = new SpriteRenderer[3 * Mathf.Min(Lite ? 18 : 54, Mathf.CeilToInt(beam.length / cell * s.flamesPerCell * Detail))];
+                for (var i = 0; i < beam.flames.Length; i++) { beam.flames[i] = Add(FlameBlob, 1 + i % 3, false); if (i % 3 == 0 && !LineOuterFlame) beam.flames[i].enabled = false; }
                 beam.warm = Add(GlowDot, 0);
                 beam.halo = player.MakeRibbon("Cauda (halo)", 1, objects);
                 beam.smoke = new Ribbon[5];
-                for (var i = 0; i < beam.smoke.Length; i++) beam.smoke[i] = player.MakeRibbon("Aura esfumaçada " + i, 2, objects, SmokeTexture);
+                for (var i = 0; i < beam.smoke.Length; i++) beam.smoke[i] = Lite && i != 1 && i != 4 ? null : player.MakeRibbon("Aura esfumaçada " + i, 2, objects, SmokeTexture);      // leve: só duas faixas
                 beam.mid = player.MakeRibbon("Cauda (meio)", 3, objects);
                 beam.core = player.MakeRibbon("Cauda (núcleo neon)", 4, objects);
-                beam.particles = new SpriteRenderer[ParticleCount];
+                beam.particles = new SpriteRenderer[Lite ? Mathf.RoundToInt(ParticleCount * Detail * 0.7f) : ParticleCount];
                 for (var i = 0; i < beam.particles.Length; i++) beam.particles[i] = Add(GlowDot, 5);
                 beam.tip = Add(player.lineTip, 6);
                 if (heads)
@@ -2306,7 +2327,7 @@ namespace RoyalAves.Effects
                         hit.ring = Add(player.lineBreakRing, 6);
                         hit.puff = Add(player.dot, 7);
                         var color = colors != null && i < colors.Count && colors[i].a > 0.5f ? colors[i] : player.confettiColors[i % Mathf.Max(1, player.confettiColors.Length)];
-                        hit.shards = new Shard[s.fragmentsPerCell];
+                        hit.shards = new Shard[Lite ? Mathf.Min(s.fragmentsPerCell, Mathf.Max(2, Mathf.RoundToInt(s.fragmentsPerCell * Detail))) : s.fragmentsPerCell];
                         for (var k = 0; k < hit.shards.Length; k++)
                         {
                             var perp = Quaternion.Euler(0, 0, 90f) * beam.dir;
@@ -2423,14 +2444,14 @@ namespace RoyalAves.Effects
                 // AURA esfumaçada por cima (roxo, roxo escuro e amarelo): desliza sem parar da frente até a ponta da cauda
                 var scale = length / (cell * 3.2f);
                 // (a aura roxa saiu: a cauda agora é só fogo) duas faixas de fogo vermelho-alaranjado no lugar
-                Shape(beam.smoke[0], head, beam.dir, perp, length, s.fireWidth * 1.35f * cell, 0.7f, fEnd, 0.55f * s.fireAlpha * show, 0.5f, 0.06f, 0.14f, t * 9f, true, scale, -t * s.smokeSpeed);
+                if (beam.smoke[0] != null) Shape(beam.smoke[0], head, beam.dir, perp, length, s.fireWidth * 1.35f * cell, 0.7f, fEnd, 0.55f * s.fireAlpha * show, 0.5f, 0.06f, 0.14f, t * 9f, true, scale, -t * s.smokeSpeed);
                 Shape(beam.smoke[1], head, beam.dir, perp, length, s.fireWidth * 1.1f * cell, 0.7f, fMid, 0.6f * s.fireAlpha * show, 0.45f, 0.08f, 0.18f, -t * 7f + 2f, true, scale * 0.7f, -t * s.smokeSpeed * 0.7f + 0.37f);
-                Shape(beam.smoke[2], head, beam.dir, perp, length, s.smokeWidth * 0.7f * cell, 0.8f, V(Color.Lerp(player.gold, player.white, 0.15f), new Color(0.86f, 0.6f, 1f)), 0.4f * s.smokeAlpha * show, 0.6f, 0.05f, 0.12f, t * 12f + 4f, true, scale * 1.3f, -t * s.smokeSpeed * 1.35f + 0.71f);
+                if (beam.smoke[2] != null) Shape(beam.smoke[2], head, beam.dir, perp, length, s.smokeWidth * 0.7f * cell, 0.8f, V(Color.Lerp(player.gold, player.white, 0.15f), new Color(0.86f, 0.6f, 1f)), 0.4f * s.smokeAlpha * show, 0.6f, 0.05f, 0.12f, t * 12f + 4f, true, scale * 1.3f, -t * s.smokeSpeed * 1.35f + 0.71f);
                 Place(beam.warm, head - beam.dir * (length * 0.25f), Mathf.Max(length * 0.9f, cell), s.glowWidth * cell * 1.5f, A(V(new Color(1f, 0.6f, 0.15f), new Color(0.6f, 0.25f, 1f)), (violet ? 0.3f : 0.12f) * show), beam.angle);
 
                 // FOGO amarelo esfumaçado: duas camadas quentes mais perto do centro, deslizando mais rápido e tremulando
                 var flicker = 0.85f + 0.15f * Mathf.Sin(t * 37f);
-                Shape(beam.smoke[3], head, beam.dir, perp, length, s.fireWidth * cell, 0.75f, V(new Color(1f, 0.62f, 0.14f), new Color(0.82f, 0.36f, 1f)), s.fireAlpha * show * flicker, 0.45f, 0.04f, 0.2f, t * 15f + 1f, true, scale * 1.1f, -t * s.smokeSpeed * 1.7f + 0.19f);
+                if (beam.smoke[3] != null) Shape(beam.smoke[3], head, beam.dir, perp, length, s.fireWidth * cell, 0.75f, V(new Color(1f, 0.62f, 0.14f), new Color(0.82f, 0.36f, 1f)), s.fireAlpha * show * flicker, 0.45f, 0.04f, 0.2f, t * 15f + 1f, true, scale * 1.1f, -t * s.smokeSpeed * 1.7f + 0.19f);
                 Shape(beam.smoke[4], head, beam.dir, perp, length, s.fireWidth * 0.62f * cell, 0.85f, V(new Color(1f, 0.86f, 0.35f), new Color(1f, 0.72f, 1f)), s.fireAlpha * show, 0.4f, 0.03f, 0.16f, -t * 18f + 3f, true, scale * 1.6f, -t * s.smokeSpeed * 2.2f + 0.53f);
 
                 // PARTÍCULAS redondas pequenas: nascem no centro da cauda e saem para fora, em todo o comprimento
@@ -2452,9 +2473,9 @@ namespace RoyalAves.Effects
                 {
                     var seed = 1000 + beams.IndexOf(beam) * 20;
                     bolts.Arc(head, head - beam.dir * length, t, seed, 0.95f * show, cell, 0.03f, true, 0.85f);
-                    bolts.Arc(head - beam.dir * (0.12f * length), head - beam.dir * (0.7f * length), t, seed + 1, 0.75f * show, cell, -0.05f, true, 0.6f);
+                    if (!Lite) bolts.Arc(head - beam.dir * (0.12f * length), head - beam.dir * (0.7f * length), t, seed + 1, 0.75f * show, cell, -0.05f, true, 0.6f);
                     var slot = Mathf.FloorToInt(t * 14f);
-                    for (var j = 0; j < 2; j++)
+                    for (var j = 0; j < (Lite ? 1 : 2); j++)
                     {
                         var from = head - beam.dir * ((0.08f + 0.8f * Hash(j, seed + 3 + slot)) * length);
                         var reach = (j % 2 == 0 ? 1f : -1f) * (0.22f + 0.24f * Hash(j, seed + 7 + slot)) * cell;

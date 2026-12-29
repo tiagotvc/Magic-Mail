@@ -107,7 +107,9 @@ namespace RoyalAves.Effects
         /// até o quadro de frente. A estrela antiga continua com a torção (TwistFrame). null = sem quadros.
         public static Sprite ArrivalFrame(float u)
         {
-            if (!CosmicOrb.Active || spin == null) return TwistFrame(u);
+            // Light ball de duas metades (29/12/2026): a chegada é a torção. A metade de cima dá meia volta para a
+            // esquerda e a de baixo para a direita, e as duas voltam para o começo (os 25 quadros de twist.png).
+            if (!CosmicOrb.Active || spin == null || CosmicOrb.TwistArrival) return TwistFrame(u);
             u = Mathf.Clamp01(u);
             var eased = 1f - Mathf.Pow(1f - u, 3f);
             var phase = eased * Mathf.Max(0.25f, ArrivalTurns);
