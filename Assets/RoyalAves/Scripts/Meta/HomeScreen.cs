@@ -58,8 +58,8 @@ namespace RoyalAves.Meta
         [SerializeField] Button coinsPlusButton;
         [Tooltip("Botão + das vidas: abre a loja de vidas.")]
         [SerializeField] Button livesPlusButton;
-        [Tooltip("Moedas passam a \"100k\" a partir deste valor.")]
-        [SerializeField] int coinsAbbreviateFrom = 100000;
+        [Tooltip("Moedas passam a \"10k\" a partir deste valor (9999, depois 10k, 11k...).")]
+        [SerializeField] int coinsAbbreviateFrom = 10000;
 
         [Header("Play")]
         [SerializeField] Button playButton;
