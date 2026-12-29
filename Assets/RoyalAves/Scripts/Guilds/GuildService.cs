@@ -194,7 +194,13 @@ namespace RoyalAves.Guilds
 
         public static async Task<GuildResult> DonateLife(string requestId)
         {
-            var result = Apply(await Backend.DonateLifeAsync(Me, requestId));
+            return Apply(await Backend.DonateLifeAsync(Me, requestId));
+        }
+
+        /// Coleta a moeda de ter ajudado. Devolve em amount quantas moedas entraram.
+        public static async Task<GuildResult> ClaimHelpReward(string requestId)
+        {
+            var result = Apply(await Backend.ClaimHelpRewardAsync(Me, requestId));
             if (result.ok) AddCoins(result.amount);
             return result;
         }

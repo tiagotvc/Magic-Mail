@@ -31,6 +31,8 @@ namespace RoyalAves.Guilds
         Task<GuildResult> DonateLifeAsync(GuildPlayer actor, string requestId);
         /// Recolhe até "max" vidas já doadas nos pedidos do jogador (result.amount); o que não couber fica guardado.
         Task<GuildResult> ClaimLivesAsync(GuildPlayer actor, int max);
+        /// Moedas de quem ajudou (uma vez por pedido): o botão vira "moeda + valor" e o toque coleta.
+        Task<GuildResult> ClaimHelpRewardAsync(GuildPlayer actor, string requestId);
 
         /// O jogador venceu uma fase: atualiza nível, estrelas, pontuação da semana e reputação.
         Task<GuildResult> ReportLevelWonAsync(GuildPlayer actor);

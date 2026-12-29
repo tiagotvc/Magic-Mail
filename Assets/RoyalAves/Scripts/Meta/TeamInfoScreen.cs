@@ -63,6 +63,8 @@ namespace RoyalAves.Meta
         [SerializeField] TMP_Text accessText;
         [SerializeField] Button joinButton;
         [SerializeField] Image joinBorder;
+        [Tooltip("Miolo vermelho do botão Sair (quando a ficha é da própria equipe).")]
+        [SerializeField] Sprite leaveCenter;
         [SerializeField] TMP_Text joinText;
         [SerializeField] TMP_Text statusText;
 
@@ -103,7 +105,7 @@ namespace RoyalAves.Meta
             if (wired) return;
             wired = true;
             if (closeButton != null) closeButton.onClick.AddListener(Close);
-            if (joinButton != null) joinButton.onClick.AddListener(() => _ = JoinAsync());
+            if (joinButton != null) joinButton.onClick.AddListener(() => _ = IsMine ? LeaveAsync() : JoinAsync());
         }
 
         void OnEnable() => GuildService.Changed += OnGuildChanged;
@@ -216,6 +218,20 @@ namespace RoyalAves.Meta
             RefreshRows(skin);
         }
 
+        bool IsMine => Guild != null && GuildService.Current != null && GuildService.Current.id == Guild.id;
+
+        Image joinCenter;
+        Sprite joinCenterDefault;
+
+        void SetJoinCenter(bool leave)
+        {
+            if (joinCenter == null && joinText != null) joinCenter = joinText.transform.parent.GetComponent<Image>();
+            if (joinCenter == null) return;
+            if (joinCenterDefault == null) joinCenterDefault = joinCenter.sprite;
+            if (leave && leaveCenter != null) joinCenter.sprite = leaveCenter;
+            else if (joinCenterDefault != null) joinCenter.sprite = joinCenterDefault;
+        }
+
         void RefreshJoin()
         {
             var guild = Guild;
@@ -223,8 +239,14 @@ namespace RoyalAves.Meta
             var pt = Pt;
             var mine = GuildService.Current;
             var isMine = mine != null && mine.id == guild.id;
-            joinButton.gameObject.SetActive(!isMine);
-            if (isMine) return;
+            joinButton.gameObject.SetActive(true);
+            SetJoinCenter(isMine);
+            if (isMine)
+            {
+                if (joinText != null) joinText.text = pt ? "Sair" : "Leave";
+                joinButton.interactable = !busy;
+                return;
+            }
             var requested = guild.joinRequests.Exists(r => r.playerId == GuildService.Me.id);
             if (joinText != null) joinText.text = requested ? (pt ? "Pedido enviado" : "Request sent") : (pt ? "Entrar" : "Join");
             var can = !busy && mine == null && !requested && !guild.IsFull && MetaProgress.LevelsWon >= guild.minLevel;
@@ -277,6 +299,35 @@ namespace RoyalAves.Meta
         }
 
         // ---------- entrar ----------
+
+        async Task LeaveAsync()
+        {
+            if (busy || Guild == null) return;
+            var pt = Pt;
+            busy = true;
+            RefreshJoin();
+            SetStatus(pt ? "Saindo..." : "Leaving...");
+            GuildResult result;
+            try { result = await GuildService.Leave(); }
+            catch (Exception e)
+            {
+                Debug.LogException(e, this);
+                result = GuildResult.Fail(pt ? "Não deu para sair agora." : "Could not leave right now.");
+            }
+            busy = false;
+            if (this == null) return;
+            if (result.ok)
+            {
+                // Saiu de fato: fecha a ficha e a tela de Equipes volta para as abas.
+                if (closeButton != null && closeButton.gameObject.activeSelf) Close();
+                else if (Guild != null) Refresh();
+            }
+            else
+            {
+                if (Guild != null) Refresh();
+                SetStatus(result.error);
+            }
+        }
 
         async Task JoinAsync()
         {

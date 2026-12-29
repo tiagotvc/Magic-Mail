@@ -367,6 +367,17 @@ namespace RoyalAves.Guilds
             me.power = R.PowerOf(me);
             guild.reputation += R.reputationPerDonation;
             Save();
+            return Done(GuildResult.Ok(guild));   // a moeda vem depois, ao tocar no botão (ClaimHelpRewardAsync)
+        }
+
+        public Task<GuildResult> ClaimHelpRewardAsync(GuildPlayer actor, string requestId)
+        {
+            if (!Mine(actor, out var guild, out _)) return Fail("Você não está em uma guilda.");
+            var request = guild.lifeRequests.Find(r => r.id == requestId);
+            if (request == null || !request.donors.Contains(actor.id)) return Fail("Você não ajudou neste pedido.");
+            if (request.rewarded.Contains(actor.id)) return Fail("Você já coletou esta moeda.");
+            request.rewarded.Add(actor.id);
+            Save();
             return Done(GuildResult.Ok(guild, R.coinsPerDonation));
         }
 

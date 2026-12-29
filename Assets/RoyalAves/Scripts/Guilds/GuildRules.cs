@@ -50,8 +50,8 @@ namespace RoyalAves.Guilds
         [Min(1)] public int livesPerRequest = 5;
         [Tooltip("Espera entre um pedido e outro, em minutos.")]
         [Min(0)] public int lifeRequestCooldownMinutes = 240;
-        [Tooltip("Moedas que quem ajuda recebe por vida doada (0 = só a reputação e a contagem de ajudas).")]
-        [Min(0)] public int coinsPerDonation = 0;
+        [Tooltip("Moedas que quem ajuda recebe por vida doada (coletadas ao tocar no botão depois de ajudar; 0 = só a reputação e a contagem de ajudas).")]
+        [Min(0)] public int coinsPerDonation = 5;
 
         [Header("Poder (soma do poder dos membros)")]
         [Min(0)] public int powerPerLevel = 10;

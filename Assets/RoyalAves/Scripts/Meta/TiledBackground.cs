@@ -18,6 +18,14 @@ namespace RoyalAves.Meta
 
         float lastWidth = -1f;
 
+        /// Troca a arte (tamanho e linhas de baixo a cortar) e refaz o posicionamento.
+        public void SetArt(Vector2 size, float crop)
+        {
+            artSize = size; cropBottom = crop;
+            lastWidth = -1f;
+            Layout();
+        }
+
         void OnEnable() { lastWidth = -1f; Layout(); }
         void OnRectTransformDimensionsChange() => Layout();
         void LateUpdate() => Layout();

@@ -65,6 +65,7 @@ namespace RoyalAves.Guilds
         public int needed;
         public List<string> donors = new List<string>();
         public int claimed;         // quantas das vidas doadas o dono do pedido já recolheu
+        public List<string> rewarded = new List<string>();   // quem ajudou e já coletou a moeda da ajuda
         public bool Full => donors.Count >= needed;
     }
 

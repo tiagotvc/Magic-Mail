@@ -26,7 +26,7 @@ namespace RoyalAves.Meta
         [SerializeField] TMP_Text infoText;
         [SerializeField] Sprite goldCard;
         [SerializeField] Sprite silverCard;
-        [SerializeField] Color goldName = new Color32(140, 80, 30, 255);
+        [SerializeField] Color goldName = new Color32(0xae, 0x5a, 0x09, 255);
         [SerializeField] Color silverName = new Color32(57, 21, 83, 255);
 
         [Header("Botões de baixo")]
@@ -60,12 +60,23 @@ namespace RoyalAves.Meta
         [SerializeField] Sprite[] bubbles = new Sprite[4];
         [SerializeField] Sprite lifeBase;
         [SerializeField] Sprite notice;
+        [Header("Liga Solar (dourada)")]
+        [Tooltip("Balões da liga Solar, na mesma ordem de bubbles.")]
+        [SerializeField] Sprite[] solarBubbles = new Sprite[4];
+        [SerializeField] Sprite solarLifeBase;
+        [SerializeField] Sprite solarNotice;
+        [Tooltip("Blocos (RawImage) do fundo repetido e a textura de cada liga.")]
+        [SerializeField] RawImage[] backgroundTiles = new RawImage[0];
+        [SerializeField] Texture lunarBackground;
+        [SerializeField] Texture solarBackground;
         [SerializeField] Sprite avatarBox;
         [SerializeField] Sprite heart;
         [SerializeField] Sprite barBox;
         [SerializeField] Sprite barFill;
         [SerializeField] Sprite helpBox;
         [SerializeField] Sprite helpGreen;
+        [Tooltip("Moeda do botão de ajuda e das moedinhas que sobem. Vazio = o ícone de moedas da HUD.")]
+        [SerializeField] Sprite coinIcon;
         [Tooltip("Espaço (em unidades do mock) entre o fim do header e a primeira mensagem, e entre a última e o fim da página.")]
         [SerializeField] float topPad = 219f;
         [SerializeField] float bottomPad = 540f;
@@ -146,6 +157,7 @@ namespace RoyalAves.Meta
         public void Show(Guild guild, bool golden, bool toBottom = false)
         {
             this.guild = guild;
+            if (this.golden != golden) signature = "";   // outra liga: refaz os balões com a arte dela
             this.golden = golden;
             ApplySkin();
             PositionBottom();   // antes de montar: a área de rolagem já tem a altura final ao ir para o fim
@@ -220,6 +232,13 @@ namespace RoyalAves.Meta
         void ApplySkin()
         {
             if (guild == null) return;
+            var wall = golden && solarBackground != null ? solarBackground : lunarBackground;
+            if (wall != null && backgroundTiles != null) foreach (var tile in backgroundTiles) if (tile != null) tile.texture = wall;
+            if (wall != null && backgroundTiles != null && backgroundTiles.Length > 0 && backgroundTiles[0] != null)
+            {
+                var tiled = backgroundTiles[0].GetComponentInParent<TiledBackground>();
+                if (tiled != null) tiled.SetArt(new Vector2(wall.width, wall.height), golden ? 0f : 44f);   // só a arte Lunar traz sombra translúcida embaixo
+            }
             if (topCard != null) { var sprite = golden ? goldCard : silverCard; if (sprite != null) topCard.sprite = sprite; }
             if (nameText != null) { nameText.text = guild.name; nameText.color = golden ? goldName : silverName; }
             if (emblem != null)
@@ -259,6 +278,7 @@ namespace RoyalAves.Meta
                 {
                     var request = guild.lifeRequests.Find(r => r.id == message.requestId);
                     if (request != null) sb.Append(request.donors.Count).Append('/').Append(request.claimed).Append(request.donors.Contains(me) ? "h" : "");
+                    if (request != null && request.rewarded.Contains(me)) sb.Append("r");
                 }
             }
             sb.Append(Pt ? "pt" : "en");
@@ -346,19 +366,39 @@ namespace RoyalAves.Meta
             return text;
         }
 
+        Material tintedShadow;
+
+        /// Texto branco com a sombra na cor dada (instância própria do material, o compartilhado não muda).
+        void TintShadow(TMP_Text text, Color shadow)
+        {
+            if (text == null || shadowMaterial == null) return;
+            shadow.a = shadowMaterial.GetColor(ShaderUtilities.ID_UnderlayColor).a;   // mantém a opacidade da sombra original
+            if (tintedShadow == null || tintedShadow.GetColor(ShaderUtilities.ID_UnderlayColor) != shadow)
+            {
+                tintedShadow = new Material(shadowMaterial) { name = shadowMaterial.name + " (Solar)", hideFlags = HideFlags.DontSave };
+                tintedShadow.SetColor(ShaderUtilities.ID_UnderlayColor, shadow);
+            }
+            text.fontSharedMaterial = tintedShadow;
+        }
+
         // ---------- tipos de linha ----------
 
         static readonly Color Ink = new Color32(70, 24, 120, 255);
         static readonly Color NoticeInk = new Color32(59, 8, 94, 255);
         static readonly Color HeaderName = new Color32(222, 176, 255, 255);
+        static readonly Color SolarInk = new Color32(0x3f, 0x29, 0x08, 255);
+        static readonly Color SolarNoticeInk = new Color32(0x62, 0x20, 0x05, 255);
+        static readonly Color SolarHeaderName = new Color32(122, 74, 28, 255);
+        static readonly Color SolarRequest = new Color32(0xc8, 0x97, 0x50, 255);
+        static readonly Color SolarMuted = new Color32(184, 147, 90, 255);
 
         void AddNotice(GuildMessage message, float scale)
         {
             var row = NewRow(97f + 14f, scale);
             const float H = 97f + 14f;
-            var back = AddImage(row, "Notice", notice);
+            var back = AddImage(row, "Notice", golden && solarNotice != null ? solarNotice : notice);
             PlaceMock(back.rectTransform, 540f, H / 2f, 934f, 97f, MockW, H);
-            var text = AddText(back.rectTransform, "Text", Plain(message.text), 34f, scale, TextAlignmentOptions.Center, NoticeInk, false, true);
+            var text = AddText(back.rectTransform, "Text", Plain(message.text), 34f, scale, TextAlignmentOptions.Center, golden ? SolarNoticeInk : NoticeInk, false, true);
             text.rectTransform.anchorMin = new Vector2(0.03f, 0.05f); text.rectTransform.anchorMax = new Vector2(0.97f, 0.95f);
             text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
         }
@@ -370,16 +410,16 @@ namespace RoyalAves.Meta
             var h = BubbleH[variant];
             var rowH = h + RowGap;
             var row = NewRow(rowH, scale);
-            var back = AddImage(row, "Bubble", bubbles[variant]);
+            var back = AddImage(row, "Bubble", golden && solarBubbles != null && variant < solarBubbles.Length && solarBubbles[variant] != null ? solarBubbles[variant] : bubbles[variant]);
             PlaceMock(back.rectTransform, BubbleLeft + BubbleW / 2f, h / 2f + 4f, BubbleW, h, MockW, rowH);
             AddAvatar(row, message.authorId, rowH, 4f + TailY[variant], scale);
 
-            var name = AddText(back.rectTransform, "Name", message.authorName ?? "", 36f, scale, TextAlignmentOptions.MidlineLeft, HeaderName);
+            var name = AddText(back.rectTransform, "Name", message.authorName ?? "", 36f, scale, TextAlignmentOptions.MidlineLeft, golden ? SolarHeaderName : HeaderName, false, golden);
             PlaceMock(name.rectTransform, 70f + 190f, 31f, 380f, 56f, BubbleW, h);
-            var time = AddText(back.rectTransform, "Time", Ago(now - message.at), 26f, scale, TextAlignmentOptions.MidlineRight, Color.white);
+            var time = AddText(back.rectTransform, "Time", Ago(now - message.at), 26f, scale, TextAlignmentOptions.MidlineRight, golden ? SolarMuted : Color.white, false, golden);
             PlaceMock(time.rectTransform, 700f - 120f, 31f, 240f, 56f, BubbleW, h);
 
-            var text = AddText(back.rectTransform, "Text", body, BodyFont, scale, TextAlignmentOptions.MidlineLeft, Ink, false, true);
+            var text = AddText(back.rectTransform, "Text", body, BodyFont, scale, TextAlignmentOptions.MidlineLeft, golden ? SolarInk : Ink, false, true);
             text.textWrappingMode = TextWrappingModes.Normal;
             text.overflowMode = TextOverflowModes.Truncate;
             text.richText = false;
@@ -461,13 +501,14 @@ namespace RoyalAves.Meta
             var pt = Pt;
             const float H = 280f, RowH = H + RowGap;
             var row = NewRow(RowH, scale);
-            var back = AddImage(row, "Request", lifeBase);
+            var back = AddImage(row, "Request", golden && solarLifeBase != null ? solarLifeBase : lifeBase);
             PlaceMock(back.rectTransform, BubbleLeft + 373.5f, H / 2f + 4f, 747f, H, MockW, RowH);
             AddAvatar(row, message.authorId, RowH, 4f + 222f, scale);
 
             var name = AddText(back.rectTransform, "Name", message.authorName ?? "", 38f, scale, TextAlignmentOptions.MidlineLeft, Color.white, true);
+            if (golden) TintShadow(name, SolarHeaderName);
             PlaceMock(name.rectTransform, 70f + 180f, 62f, 360f, 70f, 747f, H);
-            var subtitle = AddText(back.rectTransform, "Subtitle", pt ? "Solicitação de vidas!" : "Life request!", 25f, scale, TextAlignmentOptions.MidlineRight, HeaderName);
+            var subtitle = AddText(back.rectTransform, "Subtitle", pt ? "Solicitação de vidas!" : "Life request!", 25f, scale, TextAlignmentOptions.MidlineRight, golden ? SolarRequest : HeaderName, false, golden);
             PlaceMock(subtitle.rectTransform, 700f - 150f, 62f, 300f, 60f, 747f, H);
 
             var needed = request != null ? Mathf.Max(1, request.needed) : 1;
@@ -522,6 +563,22 @@ namespace RoyalAves.Meta
                 active = waiting > 0;
                 button.onClick.AddListener(() => _ = ClaimAsync());
             }
+            else if (request.donors.Contains(me) && !request.rewarded.Contains(me) && GuildService.Rules.coinsPerDonation > 0)
+            {
+                // ajudou: o botão vira "moeda + valor" e o toque coleta as moedas
+                var coinAmount = GuildService.Rules.coinsPerDonation;
+                label.text = coinAmount.ToString(); active = true;
+                label.rectTransform.anchorMin = new Vector2(0.6f, 0f); label.rectTransform.anchorMax = new Vector2(0.8f, 1f);
+                label.alignment = TextAlignmentOptions.MidlineLeft;
+                var coin = AddImage(buttonImage.rectTransform, "Coin", CoinArt());
+                coin.preserveAspect = true;
+                coin.rectTransform.anchorMin = new Vector2(0.305f, 0.2f); coin.rectTransform.anchorMax = new Vector2(0.568f, 0.8f);
+                var coinShadow = coin.gameObject.AddComponent<Shadow>();
+                coinShadow.effectColor = new Color(0f, 0f, 0f, 0.45f); coinShadow.effectDistance = new Vector2(0f, -4f * scale);
+                coin.rectTransform.offsetMin = coin.rectTransform.offsetMax = Vector2.zero;
+                var id = request.id;
+                button.onClick.AddListener(() => _ = ClaimHelpAsync(id, buttonImage.transform.position, coinAmount));
+            }
             else if (request.donors.Contains(me)) { label.text = pt ? "Ajudado" : "Helped"; active = false; }
             else if (request.Full) { label.text = pt ? "Completo" : "Full"; active = false; }
             else
@@ -545,6 +602,31 @@ namespace RoyalAves.Meta
             {
                 var result = await GuildService.DonateLife(requestId);
                 if (!result.ok) Toast(result.error);
+            }
+            catch (Exception e) { Debug.LogException(e); }
+            finally { busy = false; }
+        }
+
+        Sprite CoinArt()
+        {
+            if (coinIcon != null) return coinIcon;
+            var target = CoinFlight.HudTarget();
+            var image = target != null ? target.GetComponent<Image>() : null;
+            return image != null ? image.sprite : null;
+        }
+
+        async Task ClaimHelpAsync(string requestId, Vector3 from, int amount)
+        {
+            if (busy) return;
+            busy = true;
+            try
+            {
+                var result = await GuildService.ClaimHelpReward(requestId);
+                if (!result.ok) { Toast(result.error); return; }
+                var layer = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
+                var target = CoinFlight.HudTarget();
+                if (target != null) CoinFlight.Play(this, from, layer, target, CoinArt(), Mathf.Clamp(result.amount > 0 ? result.amount : amount, 3, 10));
+                signature = ""; Show(GuildService.Current ?? guild, golden);
             }
             catch (Exception e) { Debug.LogException(e); }
             finally { busy = false; }

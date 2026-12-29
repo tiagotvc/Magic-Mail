@@ -685,7 +685,7 @@ namespace RoyalAves.EditorTools
 
             // Rolagem: card grande + membros.
             var scrollArea = New("Scroll", root);
-            Place(scrollArea, 540f, (InfoHeaderH + 10f + MockH) / 2f, MockW, MockH - InfoHeaderH - 10f, 0f, 0f, MockW, MockH);
+            Place(scrollArea, 540f, (InfoHeaderH + 45f + MockH) / 2f, MockW, MockH - InfoHeaderH - 45f, 0f, 0f, MockW, MockH);
             scrollArea.anchorMin = new Vector2(scrollArea.anchorMin.x, -0.5f);   // a rolagem usa a altura toda do aparelho, até o pé da tela
             scrollArea.gameObject.AddComponent<RectMask2D>();
             var catcher = scrollArea.gameObject.AddComponent<Image>();
@@ -723,7 +723,7 @@ namespace RoyalAves.EditorTools
             // --- card grande ---
             // O card fica fixo no alto (filho da tela, por cima da rolagem); os membros passam por trás dele.
             var card = Flat("Card", root, Art + "info-card-solar.png");
-            var cardTop = 1f - (InfoHeaderH + 10f) / MockH;
+            var cardTop = 1f - (InfoHeaderH + 45f) / MockH;
             card.anchorMin = new Vector2(0f, cardTop); card.anchorMax = new Vector2(1f, cardTop);
             card.pivot = new Vector2(0.5f, 1f);
             card.offsetMin = card.offsetMax = Vector2.zero;
@@ -867,9 +867,9 @@ namespace RoyalAves.EditorTools
             emblemImage.sprite = EmblemCatalog.Get(0, false);
             Place(emblem, 106f, 95f, 125f, 116f, 0f, 0f, W, H);
             SoftShadow(emblemImage);
-            var name = Text("Name", topCard, font, "Equipe", 46f, TextAlignmentOptions.MidlineLeft, new Color32(59, 23, 102, 255));
+            var name = Text("Name", topCard, font, "Equipe", 84f, TextAlignmentOptions.MidlineLeft, new Color32(59, 23, 102, 255));
             name.overflowMode = TextOverflowModes.Ellipsis;
-            Place(name.rectTransform, 360f, 96f, 340f, 90f, 0f, 0f, W, H);
+            Place(name.rectTransform, 480f, 96f, 560f, 120f, 0f, 0f, W, H);   // do emblema até o botão Info
             var plain = PlainMaterial(font);   // nome sem sombra nem contorno
             if (plain != null) name.fontSharedMaterial = plain;
             var info = SquareButton(topCard, font, buttonMaterial, "InfoButton", "btn-round-center-orange.png", 901f, 96f, 231f, "Info da Equipe", out var infoText, false, W, H, 1.18f);

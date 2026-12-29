@@ -29732,6 +29732,7 @@ MonoBehaviour:
   accessText: {fileID: 6291005153776944508}
   joinButton: {fileID: 598793585855422442}
   joinBorder: {fileID: 7132999348318380799}
+  leaveCenter: {fileID: 6256244422433456428, guid: 900224f7656719e4d9d61e95ce2bb54b, type: 3}
   joinText: {fileID: 3855438368866971780}
   statusText: {fileID: 182117356013336943}
   rowTemplate: {fileID: 1411647353426090887}
@@ -53714,8 +53715,8 @@ RectTransform:
   - {fileID: 7282576169336681975}
   m_Father: {fileID: 6642102300100102586}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0.85316455}
-  m_AnchorMax: {x: 1, y: 0.85316455}
+  m_AnchorMin: {x: 0, y: 0.835443}
+  m_AnchorMax: {x: 1, y: 0.835443}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 1}
@@ -73057,8 +73058,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 5763254142273153734}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.17757009, y: 0.26178008}
-  m_AnchorMax: {x: 0.49532712, y: 0.7329843}
+  m_AnchorMin: {x: 0.18691589, y: 0.18324608}
+  m_AnchorMax: {x: 0.71028036, y: 0.8115183}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -73117,12 +73118,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 46
+  m_fontSize: 84
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 10
-  m_fontSizeMax: 46
+  m_fontSizeMax: 84
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 4096
@@ -82457,7 +82458,7 @@ RectTransform:
   m_Father: {fileID: 6642102300100102586}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: -0.5}
-  m_AnchorMax: {x: 1, y: 0.85316455}
+  m_AnchorMax: {x: 1, y: 0.835443}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -111806,9 +111807,9 @@ MonoBehaviour:
   nameText: {fileID: 4025644277613916666}
   infoButton: {fileID: 4846083625587730723}
   infoText: {fileID: 2637803299931300642}
-  goldCard: {fileID: 21300000, guid: 086fba64e12d490d9abebbb76fc3b3e0, type: 3}
+  goldCard: {fileID: 21300000, guid: e61a0c7a00477894ea2164f8252c113d, type: 3}
   silverCard: {fileID: 21300000, guid: 53aecd75073e4f8780054265eb8da737, type: 3}
-  goldName: {r: 0.54901963, g: 0.3137255, b: 0.11764706, a: 1}
+  goldName: {r: 0.68235296, g: 0.3529412, b: 0.03529412, a: 1}
   silverName: {r: 0.22352941, g: 0.08235294, b: 0.3254902, a: 1}
   requestButton: {fileID: 2053909481360590406}
   requestText: {fileID: 7542954602501944551}
@@ -111838,6 +111839,19 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 55cfb37d6afb406f8affad016cf8541b, type: 3}
   lifeBase: {fileID: 21300000, guid: a73e8895cc084326b4af447f436ad583, type: 3}
   notice: {fileID: 21300000, guid: 7cdb7ade69c54ac49eaac51e02b7c0a5, type: 3}
+  solarBubbles:
+  - {fileID: 21300000, guid: c9cbb476548d28845b4f5a83937cb9d6, type: 3}
+  - {fileID: 21300000, guid: 6a76644b9c91c76428f67184940ec61e, type: 3}
+  - {fileID: 21300000, guid: e17e89b98c1940845ab9469dd24f4ac8, type: 3}
+  - {fileID: 21300000, guid: 3f8ab6823eb18e54d8bac04d9cbdd35a, type: 3}
+  solarLifeBase: {fileID: 21300000, guid: 812ac7fc614b50f48b5a0898989aeef5, type: 3}
+  solarNotice: {fileID: 21300000, guid: 3d8ae29041d70a245a776f38ac5cabd3, type: 3}
+  backgroundTiles:
+  - {fileID: 5408577632417076423}
+  - {fileID: 7952584156171225446}
+  - {fileID: 2167591024172562173}
+  lunarBackground: {fileID: 2800000, guid: 6f32c684f6df46f9ae20dc8b457ab85c, type: 3}
+  solarBackground: {fileID: 2800000, guid: f52202c80e973704da59f5b6f9948045, type: 3}
   avatarBox: {fileID: 21300000, guid: a2a15c226fee9ed69df5455053e366f8, type: 3}
   heart: {fileID: 21300000, guid: 0cf7551978d4d226fe52ed6c96cd1e4e, type: 3}
   barBox: {fileID: 21300000, guid: 4ea8bb3b608d4cdfaaa54b667025d057, type: 3}

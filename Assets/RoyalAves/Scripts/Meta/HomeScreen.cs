@@ -240,6 +240,17 @@ namespace RoyalAves.Meta
         // Miolo verde centralizado e dentro da moldura: a moldura é desenhada com a proporção do sprite
         // (preserveAspect), então o miolo usa o tamanho REAL desenhado, não o retângulo do botão.
         // Proporção da arte: moldura 604x274, miolo 547x214.
+        /// Ícone de moedas da HUD: destino das moedinhas que sobem (CoinFlight).
+        public RectTransform CoinTarget
+        {
+            get
+            {
+                if (coinsText == null) return null;
+                var icon = coinsText.transform.parent != null ? coinsText.transform.parent.Find("CoinIcon") as RectTransform : null;
+                return icon != null ? icon : coinsText.rectTransform;
+            }
+        }
+
         // O texto das moedas não pode ficar atrás da moeda: margem esquerda = parte do texto coberta pelo CoinIcon.
         void AvoidCoinIcon()
         {
