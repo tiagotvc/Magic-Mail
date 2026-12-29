@@ -23,6 +23,7 @@ namespace RoyalAves.Meta
             {
                 if (PlayerPrefs.GetInt(type.ToString()) <= 0 || !PowerUpUnlocks.IsUnlocked(type)) continue;
                 if (type == BoostType.Marmalade) level.BoostMarmalade = 1;
+                else if (type == BoostType.Stripes) level.BoostStriped = 2;
                 else if (type == BoostType.Packages) level.BoostPackage = 2;
                 else if (type == BoostType.MulticolorCandy) level.BoostColorfullBomb = 1;
             }

@@ -14,8 +14,30 @@ namespace RoyalAves.Effects
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
         SpriteRenderer main, back;
 
+        // O prefab da bomba ainda vem com o material do vidro rubi: no barril ele sai (senão o brilho antigo fica por cima).
+        static Material plain;
+        static void Unbind(SpriteRenderer view)
+        {
+            if (view == null || view.sharedMaterial == null || view.sharedMaterial.shader == null || view.sharedMaterial.shader.name != "RoyalAves/RubyBomb") return;
+            if (plain == null)
+            {
+                var probe = new GameObject("material padrão") { hideFlags = HideFlags.HideAndDontSave };
+                plain = probe.AddComponent<SpriteRenderer>().sharedMaterial;
+                if (Application.isPlaying) Object.Destroy(probe); else Object.DestroyImmediate(probe);
+            }
+            if (plain != null) view.sharedMaterial = plain;
+            view.SetPropertyBlock(null);
+        }
+
         public static void Bind(SpriteRenderer view)
         {
+            if (TntBox.Barrel && view != null)
+            {
+                Unbind(view);
+                var inner = view.transform.Find("Sprite");
+                if (inner != null) Unbind(inner.GetComponent<SpriteRenderer>());
+                return;
+            }
             if (view == null || !TntBox.IsRest(view.sprite) || RubyMaterial == null) return;
             if (view.sharedMaterial != ruby) view.sharedMaterial = ruby;
             var rear = Rear(view);

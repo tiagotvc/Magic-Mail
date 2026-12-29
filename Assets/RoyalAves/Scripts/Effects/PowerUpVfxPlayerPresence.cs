@@ -317,7 +317,7 @@ namespace RoyalAves.Effects
                 center = follow.position;
                 seed = Mathf.RoundToInt(center.x * 37f) + Mathf.RoundToInt(center.y * 91f);
                 source = follow.GetComponent<SpriteRenderer>();
-                bare = kind == PowerUpKind.Ball && CosmicOrb.Uses(source);
+                bare = kind == PowerUpKind.Ball && (CosmicOrb.Uses(source) || CosmicOrb.Active);      // com o orbe ligado, toda light ball chega só girando
                 glow = Add(GlowDot, 0);
                 ring = Add(BombRingMagenta, 1);
                 ring2 = Add(BombRingMagenta, 1);

@@ -28168,7 +28168,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 6cfe19dcc69753044b5d772d5e0262fe, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 65edbcd50caec7a4d9017e7ec6ae372a, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -189319,7 +189319,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 2177407f912688c4ba985a116fe5a741, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 6b28a8193df77094b9eb678930a4193b, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -214304,6 +214304,7 @@ GameObject:
   - component: {fileID: 1663535910}
   - component: {fileID: 1663535912}
   - component: {fileID: 1663535913}
+  - component: {fileID: 1663535914}
   m_Layer: 5
   m_Name: Background
   m_TagString: Untagged
@@ -214350,7 +214351,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 5417869217621548551, guid: f5183ca79a72ab345904ff563f7cd45e, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 8c93c3c43319dd34e967a156d2300b2f, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -214381,11 +214382,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   pictures:
-  - {fileID: 5417869217621548551, guid: f5183ca79a72ab345904ff563f7cd45e, type: 3}
-  - {fileID: 5417869217621548551, guid: f5183ca79a72ab345904ff563f7cd45e, type: 3}
-  - {fileID: 5417869217621548551, guid: f5183ca79a72ab345904ff563f7cd45e, type: 3}
-  - {fileID: 5417869217621548551, guid: f5183ca79a72ab345904ff563f7cd45e, type: 3}
-  - {fileID: 5417869217621548551, guid: f5183ca79a72ab345904ff563f7cd45e, type: 3}
+  - {fileID: 21300000, guid: 8c93c3c43319dd34e967a156d2300b2f, type: 3}
+  - {fileID: 21300000, guid: 8c93c3c43319dd34e967a156d2300b2f, type: 3}
+  - {fileID: 21300000, guid: 8c93c3c43319dd34e967a156d2300b2f, type: 3}
+  - {fileID: 21300000, guid: 8c93c3c43319dd34e967a156d2300b2f, type: 3}
+  - {fileID: 21300000, guid: 8c93c3c43319dd34e967a156d2300b2f, type: 3}
 --- !u!114 &1663535913
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -214402,6 +214403,20 @@ MonoBehaviour:
   normalStrength: 5
   normalSmoothing: 1
   computingNormal: 0
+--- !u!114 &1663535914
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1663535908}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f9694a456a7dfc49ac074100bab0e89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Meta.HardLevelBackground
+  hardBackground: {fileID: 21300000, guid: bce0bd47dd5b9184391d6075c91c7b97, type: 3}
+  superHardBackground: {fileID: 0}
 --- !u!1 &1664621174
 GameObject:
   m_ObjectHideFlags: 0

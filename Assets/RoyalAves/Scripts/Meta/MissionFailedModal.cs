@@ -22,7 +22,7 @@ namespace RoyalAves.Meta
         /// Segundos que cada modificador fica na bolinha do anúncio antes de trocar pelo próximo.
         public static float BadgeSeconds = 1.6f;
         public static float EnterSeconds = 0.4f, DimSeconds = 0.35f;
-        static readonly BoostType[] Types = { BoostType.Marmalade, BoostType.Packages, BoostType.MulticolorCandy };
+        static readonly BoostType[] Types = { BoostType.Stripes, BoostType.Packages, BoostType.MulticolorCandy };
 
         MissionFailedView extra;
         PreGameModalView view;

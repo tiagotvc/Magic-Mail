@@ -92,14 +92,14 @@ namespace RoyalAves.Meta
             // Cada modificador só é forçado se o ilimitado DELE vale; os outros seguem a escolha normal do pré-nível.
             // Modificador ainda não apresentado não entra, mesmo ilimitado.
             bool On(BoostType type) => RemainingFor(type) > TimeSpan.Zero && PowerUpUnlocks.IsUnlocked(type);
-            if (On(BoostType.Stripes)) level.BoostStriped = 2;
+            if (On(BoostType.Stripes)) level.BoostStriped = IsChosen(BoostType.Stripes) ? 2 : 0;      // agora ele é escolhido na modal, como os outros
             if (On(BoostType.Packages)) level.BoostPackage = IsChosen(BoostType.Packages) ? 2 : 0;
             if (On(BoostType.MulticolorCandy)) level.BoostColorfullBomb = IsChosen(BoostType.MulticolorCandy) ? 1 : 0;
             if (On(BoostType.Marmalade)) level.BoostMarmalade = IsChosen(BoostType.Marmalade) ? 1 : 0;
             for (var i = 0; i < Types.Length; i++)
             {
                 if (!On(Types[i])) continue;
-                if (Types[i] != BoostType.Stripes && !IsChosen(Types[i])) continue;
+                if (!IsChosen(Types[i])) continue;
                 if (!pending[i]) stock[i] = PlayerPrefs.GetInt(Types[i].ToString());
                 pending[i] = true;
             }

@@ -52,8 +52,12 @@ namespace RoyalAves.Effects
 
         static float CellSize => LevelManager.THIS != null ? LevelManager.THIS.squareWidth : 1.2f;
 
+        /// Avisa cada peça quebrada (posição e cor), antes do efeito. Quem ouve hoje: a batalha (BattleArena).
+        public static event System.Action<Vector3, Color> PieceBroken;
+
         public static void PlayMatch(Vector3 position, Color pieceColor)
         {
+            PieceBroken?.Invoke(position, pieceColor);
             if (Time.time < SuppressMatchUntil) return;
             var p = Player;
             if (p != null) p.PlayMatch(position, pieceColor, CellSize);

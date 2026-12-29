@@ -24,8 +24,7 @@ w = sc.world or bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 bg = w.node_tree.nodes.get('Background'); bg.inputs[0].default_value = (1,1,1,1); bg.inputs[1].default_value = 0.34
 if len(a) > 4 and a[4] == 'luck':
     # versão luck (laranja e prata): só aviva o laranja; o fogo fica mais claro para destacar do corpo laranja
-    s_look.cartoon(hue_purple=0.0, sat_purple=1.0, val_purple=1.0, hue_gold=-0.008, sat_gold=1.15, val_gold=0.93, metal=0.65, rough_min=0.32)
-    s_look.fire(strength=1.0, c0=(0.20, 0.02, 0.70, 1), c1=(0.66, 0.36, 1.0, 1), cm=(0.42, 0.08, 1.0, 1))      # fogo roxo
+    s_look.luck()
 else:
     s_look.cartoon(); s_look.fire()
 

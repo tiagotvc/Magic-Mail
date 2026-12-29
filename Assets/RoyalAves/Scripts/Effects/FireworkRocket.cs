@@ -25,7 +25,7 @@ namespace RoyalAves.Effects
         public static bool FuseLit = false;
         public static float Speed = 1f;
         /// Quanto o voo da lanterna é mais rápido que o do foguete antigo (1 = igual).
-        public static float LanternSpeed = 1.1f;
+        public static float LanternSpeed = 1.0f;
         static float Pace => Mathf.Max(0.01f, Speed * (LanternArt ? LanternSpeed : 1f));
         /// Tempos do voo: acender, subir, sumido lá em cima, voltar pelo lado.
         public static float IgniteSeconds = 0.18f, RiseSeconds = 0.44f, AwaySeconds = 0.14f, ReturnSeconds = 0.42f;
@@ -55,7 +55,7 @@ namespace RoyalAves.Effects
         /// Pontos da arte (fração do lado, a partir do centro): bolinha da antena e fundo do corpo.
         public static Vector2 LanternAntenna = new Vector2(0.027f, 0.363f), LanternTail = new Vector2(0f, -0.36f);
         /// Tamanho no tabuleiro em relação ao foguete (a lanterna é larga e baixa; o foguete era estreito e alto).
-        public static float LanternBoardScale = 1.93f;
+        public static float LanternBoardScale = 1.05f;
         /// Ponto do desenho que fica no centro da casa (0..1). Acima de 0.5 no y = a lanterna desce na casa.
         public static Vector2 LanternPivot = new Vector2(0.5f, 0.55f);
         static Vector2 ArtPivot => lanternArt ? LanternPivot : new Vector2(0.5f, 0.5f);
@@ -66,7 +66,7 @@ namespace RoyalAves.Effects
         /// ícone comum, para ela aparecer lá na mesma proporção do jogo.
         public static float LanternPreviewScale = 1.38f;
         /// Voo: parte do tempo subindo, altura da subida (casas) e quanto cresce ("zoom" de quem chega perto da tela).
-        public static float LanternLiftPart = 0.22f, LanternLift = 0.85f, LanternZoom = 1.55f;
+        public static float LanternLiftPart = 0.22f, LanternLift = 0.85f, LanternZoom = 1.15f;
         /// Voo: parte do tempo pairando antes do dash, balanço enquanto paira e recuo para pegar impulso (casas).
         public static float LanternHoverPart = 0.38f, LanternBob = 0.07f, LanternWindup = 0.22f;
         /// Clarão amarelo das asas: posição no desenho (fração do lado, a partir do centro) e tamanho; largura do rastro do dash (casas).

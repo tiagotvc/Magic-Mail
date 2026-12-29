@@ -83,3 +83,22 @@ def cartoon(hue_purple=-0.045, sat_purple=1.25, val_purple=0.80, hue_gold=-0.012
         o = bpy.data.objects.new('brilho', l); bpy.context.scene.collection.objects.link(o); o.location = loc
         o.rotation_euler = (Vector((0, 0, -0.2)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
         o.visible_diffuse = False
+
+# Luck (laranja e prata), pintura cartoon aprovada (teste A): pouco metal, mais fosco, e as janelas num degrade rosa
+# limpo (magenta embaixo, rosa claro em cima), sem mancha e sem brilho de vidro.
+def luck(metal=0.3, rough=0.45, strength=0.55):
+    cartoon(hue_purple=0.0, sat_purple=1.0, val_purple=1.0, hue_gold=-0.004, sat_gold=1.22, val_gold=1.0, metal=metal, rough_min=rough)
+    fire(strength=strength, c0=(0.62, 0.04, 0.50, 1), c1=(1.0, 0.62, 0.90, 1), cm=(0.95, 0.20, 0.72, 1))
+    m = bpy.data.materials['Material_0']; nt = m.node_tree; N = nt.nodes; Lk = nt.links
+    bsdf = next(n for n in N if n.type == 'BSDF_PRINCIPLED')
+    for n in N:
+        if n.type == 'TEX_NOISE': n.inputs['Scale'].default_value = 0.01
+    mask = bsdf.inputs['Emission Strength'].links[0].from_node.inputs[0].links[0].from_socket
+    def over(name, value):
+        sock = bsdf.inputs[name]
+        mix = N.new('ShaderNodeMix'); mix.data_type = 'FLOAT'; Lk.new(mask, mix.inputs['Factor'])
+        if sock.links: Lk.new(sock.links[0].from_socket, mix.inputs['A'])
+        else: mix.inputs['A'].default_value = sock.default_value
+        mix.inputs['B'].default_value = value; Lk.new(mix.outputs['Result'], sock)
+    over('Roughness', 1.0); over('Metallic', 0.0); over('Specular IOR Level', 0.0)
+    if 'Coat Weight' in bsdf.inputs: over('Coat Weight', 0.0)

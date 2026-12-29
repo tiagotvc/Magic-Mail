@@ -96,7 +96,7 @@ namespace RoyalAves.Gameplay
     {
         /// Velocidade da peça no começo da queda e a máxima, e em quantos segundos ela chega na máxima.
         /// (A cena tinha 1 no começo e 9,8 depois de 1 s.)
-        public static float Start = 4.5f, Max = 12f, RampSeconds = 0.3f;
+        public static float Start = 3f, Max = 8.5f, RampSeconds = 0.5f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Init()
@@ -111,7 +111,7 @@ namespace RoyalAves.Gameplay
             var level = LevelManager.THIS;
             if (level == null) return;
             // Depois do último ponto a curva mantém a velocidade máxima.
-            level.fallingCurve = AnimationCurve.Linear(0f, Start, Mathf.Max(0.01f, RampSeconds), Max);
+            level.fallingCurve = AnimationCurve.EaseInOut(0f, Start, Mathf.Max(0.01f, RampSeconds), Max);      // acelera macio, sem tranco
         }
     }
 }

@@ -14,6 +14,7 @@ namespace RoyalAves.Meta
         public static Sprite IconFor(PreGameModalView view, BoostType type)
         {
             if (type == BoostType.Packages) return view.bombIcon;
+            if (type == BoostType.Stripes) return LineV2Entry.TryGetArt(out var frames, out _) && frames != null && frames.Length > 0 ? frames[0] : null;
             if (type == BoostType.Marmalade) return FireworkRocket.HasArt ? FireworkRocket.RestSprite : null;
             if (type == BoostType.MulticolorCandy) return CosmicOrb.Active ? CosmicOrb.Icon : ColorPotion.HasArt ? ColorPotion.RestSprite : null;
             return null;
@@ -25,7 +26,7 @@ namespace RoyalAves.Meta
             if (slot.icon == null) return;
             slot.icon.sprite = IconFor(view, type);
             slot.icon.enabled = slot.icon.sprite != null;
-            var size = type == BoostType.Marmalade ? PreGameModal.RocketIconSize : type == BoostType.Packages ? PreGameModal.BombIconSize : PreGameModal.PotionIconSize;
+            var size = type == BoostType.Stripes ? PreGameModal.LineIconSize : type == BoostType.Marmalade ? PreGameModal.RocketIconSize : type == BoostType.Packages ? PreGameModal.BombIconSize : PreGameModal.PotionIconSize;
             slot.icon.rectTransform.sizeDelta = new Vector2(size, size);
             var shadow = slot.icon.GetComponent<Shadow>();
             if (shadow == null) shadow = slot.icon.gameObject.AddComponent<Shadow>();

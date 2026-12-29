@@ -19,7 +19,7 @@ namespace RoyalAves.Meta
     {
         /// Tamanho do ícone dentro do botão, em pixels da arte da janela. A light ball preenche a arte quase toda,
         /// então fica menor que os outros para caber no círculo.
-        public static float RocketIconSize = 165f, BombIconSize = 190f, PotionIconSize = 155f;
+        public static float LineIconSize = 175f, RocketIconSize = 165f, BombIconSize = 190f, PotionIconSize = 155f;
         /// Sombra dos ícones dos modificadores: deslocamento (pixels da arte da janela) e cor.
         public static Vector2 IconShadowOffset = new Vector2(5f, -9f);
         public static Color IconShadowColor = new Color(0.30f, 0.12f, 0f, 0.45f);
@@ -114,7 +114,7 @@ namespace RoyalAves.Meta
         // Os três modificadores do pré-jogo, na ordem do mock: fogo de artifício, dinamite e poção de cor. O motor trata
         // os três (BoostMarmalade, BoostPackage, BoostColorfullBomb), mas o pré-nível da cena pode trazer os ícones com
         // outro tipo: nesse caso um ícone livre assume o tipo que falta, só enquanto o jogo roda (a cena não muda).
-        static readonly BoostType[] Wanted = { BoostType.Marmalade, BoostType.Packages, BoostType.MulticolorCandy };
+        static readonly BoostType[] Wanted = { BoostType.Stripes, BoostType.Packages, BoostType.MulticolorCandy };      // line cleaner, bomba e light ball (o seeker não entra)
 
         BoostIcon[] PickBackends()
         {

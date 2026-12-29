@@ -91,6 +91,13 @@ namespace RoyalAves.Effects
                 if (frames == null || frames.Length == 0) frames = ArcaneStone.ArrivalFrames(view);      // Light Ball nova: uma volta nos 48 quadros, parando de frente
             }
             if (view == null) return;
+            // Light ball recém-criada: a arte do orbe pode ainda não ter sido aplicada nesta peça. Sem ela, a chegada não
+            // reconhece o orbe e cai no efeito antigo (clarão branco, anel e giro no plano). Aplica antes de começar.
+            if (kind == PowerUpKind.Ball && item is ItemMulticolor orbBall && CosmicOrb.Active && !CosmicOrb.Uses(view))
+            {
+                CosmicOrb.Apply(orbBall);
+                frames = orbBall.SpinFrames;
+            }
             if (frames != null && frames.Length == 0) frames = null;
             globe = kind == PowerUpKind.Ball && LightGlobe.Uses(view);
             var box = kind == PowerUpKind.Bomb ? TntBox.FramesFor(view) : null;

@@ -18,7 +18,7 @@ namespace RoyalAves.Effects
         public static bool Barrel = true;
         /// Só para a janela de preview, que iguala o tamanho dos ícones: quanto o quadro do barril é maior que o de um
         /// ícone comum, para ele aparecer lá na mesma proporção do jogo (onde o tamanho vem da importação da imagem).
-        public static float PreviewScale = 1.17f;
+        public static float PreviewScale = 1f;
 
         /// Ponta do pavio no desenho (0-1, a partir do canto de baixo à esquerda) e inclinação das faíscas em graus
         /// (0 = para cima, negativo = para a direita).

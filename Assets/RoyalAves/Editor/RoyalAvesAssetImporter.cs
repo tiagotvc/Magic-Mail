@@ -88,7 +88,7 @@ namespace RoyalAves.EditorTools
         const float DynamiteScale = 0.90f;
         // Caixa TNT parada: a arte atual enche quase o quadro inteiro, entao o quadro fica menor que o da bomba antiga
         // (a caixa ocupa perto de 0,9 casa; com 1,12 ela passava de uma casa e meia).
-        const float TntIdleScale = 0.80f;      // barril de madeira: maior que a caixa (0,70), na altura da light ball
+        const float TntIdleScale = 0.68f;      // barril de madeira: maior que a caixa (0,70), na altura da light ball
         // Estrela (color bomb, Art/Specials/orb.png): 26% maior que o globo antigo. Os quadros de chegada e de giro
         // (LightGlobe) seguem o tamanho desta arte parada.
         const float StarScale = 1.26f;
