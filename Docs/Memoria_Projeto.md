@@ -278,3 +278,12 @@ Os bloqueadores são separados por tipo (janela **Royal Magic > Blockers**, uma 
 
 - `Scripts/Effects/SlimeBurst.cs`: ao destruir uma casa o gel incha e estoura (anel, gotas, bolhas, poça curta), com som `slime_pop`; a onda continua. A mesma conta desenha no jogo e no preview.
 - O preview do slime saiu da janela própria e foi para Royal Magic/Blockers > Upper Layer > Slime. Ainda não validado em Play.
+
+## Fases 80 a 100 redesenhadas (29/12/2026)
+
+- Pedido do usuário: seguir o padrão das fases que ele revisou até a 79. Bloqueadores juntos, em fileiras, blocos e colunas simétricos, para quebrar vários de uma vez; nada de item isolado nem "um em cada canto"; 2 a 4 metas por fase (não 5); sem facilitar (ele fecha as fases com 0 a 2 jogadas de sobra).
+- Slime agora é meta em toda fase que tem slime (pedido do mesmo dia). Não pôr slime em cima de runa: a combinação nunca foi usada no jogo.
+- Fases 80 a 100 regravadas direto nos arquivos (a 91, de apresentação do bambu, só mudou de estrelas). Cópia das antigas em `Backups/fases-80-100-2026-12-29/`. As receitas de `Campaign100Tools` NÃO foram atualizadas: rodar "Reescrever fases novas" desfaz este trabalho e o do usuário.
+- Jogadas calibradas com um simulador (`Tools/level-sim/`: `sim.py` joga sozinho, `cal.py` mede fases gravadas, `des.py` mede desenhos de `designs.py`, `gen.py` grava os arquivos no formato do Editor de fases). Régua tirada das fases aprovadas: jogadas / mediana do robô = 1,6 a 2,0 nas normais, 1,3 nas difíceis, 1,1 nas super difíceis; fases com arbusto perto de 1,5. É estimativa: o simulador simplifica power-ups e não foi conferido contra partidas reais.
+- Estrelas de 80 a 100 estimadas pela pontuação: só peça (10), caixa e grama (100 por camada) pontuam; os bloqueadores novos não dão pontos. 3 estrelas = 100 x camadas + 80 x jogadas (65 com cinco cores). Falta conferir em Play.
+- Fases 101 a 200 continuam com os elementos antigos (pedra rúnica, tinteiro, cofre, fita) e não foram mexidas.
