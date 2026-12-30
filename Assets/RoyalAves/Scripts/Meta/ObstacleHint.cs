@@ -3,6 +3,9 @@
 // acesas, uma mão mostra o arrasto e uma placa (a mesma da tela "Novo item desbloqueado!") explica como destruir.
 // Enquanto a dica está na tela só as duas peças da jogada respondem ao toque (trava de tutorial do motor) e as dicas
 // automáticas de jogada (HintDirector) ficam desligadas; feita a jogada, a dica some e tudo volta ao normal.
+// A jogada mostrada tem de ser de verdade o tempo todo: a dica só é montada com o tabuleiro parado e depois de o baú dos
+// modificadores entregar os power-ups, e é reconferida enquanto está na tela. Se alguma coisa mexer nas peças dela sem o
+// jogador jogar, a dica sai (soltando a trava de toque) e procura outra jogada.
 // O tipo da dica e o texto vêm da entrada do catálogo (ver ElementIntroCatalog.Entry: hintKind, hintPt, hintEn).
 using System;
 using System.Collections;
@@ -36,6 +39,16 @@ namespace RoyalAves.Meta
         LevelData data;
         int startMove;
         Item moveA, moveB;
+        // a jogada que está na tela, para reconferir: casas trocadas, casas acesas, obstáculo e tipo da dica
+        ElementIntroCatalog.Entry shownEntry;
+        Vector2Int cellA, cellB;
+        List<Square> litSquares;
+        SquareTypes hintType;
+        bool hintOver;
+        float nextCheck;
+        int rebuilds;
+        /// Quantas vezes a dica pode ser refeita por ter deixado de valer; depois disso ela só some.
+        const int MaxRebuilds = 4;
 
         /// A dica com a mão está na tela (as dicas automáticas não aparecem por cima dela).
         public static bool IsActive => current != null && current.sprites.Count > 0 && current.closing < 0f;
@@ -71,17 +84,19 @@ namespace RoyalAves.Meta
         IEnumerator Run(ElementIntroCatalog.Entry entry)
         {
             var manager = LevelManager.THIS;
-            // espera a fase começar de verdade: tela de introdução fechada, jogo em "Playing" e tabuleiro parado
+            // espera a fase começar de verdade: tela de introdução fechada, jogo em "Playing" e tabuleiro parado por meio
+            // segundo seguido, já com os power-ups do baú entregues (o baú troca peças ao acaso depois que a fase abre)
             var waited = 0f;
+            var calm = 0f;
             while (true)
             {
                 if (manager == null || manager.levelData != data || manager.moveID != startMove || waited > 40f) { Destroy(gameObject); yield break; }
                 var busy = FindFirstObjectByType<ElementIntroScreen>() != null || FindFirstObjectByType<ElementIntroPrototype>() != null;
-                if (!busy && manager.gameStatus == GameState.Playing) break;
+                calm = !busy && manager.gameStatus == GameState.Playing && Settled(manager) ? calm + Time.deltaTime : 0f;
+                if (calm >= 0.5f) break;
                 waited += Time.unscaledDeltaTime;
                 yield return null;
             }
-            yield return new WaitForSeconds(0.5f);
 
             ElementIntroCatalog.TryGetBlockType(entry, out var type);
             var over = ElementIntroCatalog.ResolveHintKind(entry) == ElementIntroCatalog.HintKind.MatchOver;
@@ -89,11 +104,27 @@ namespace RoyalAves.Meta
             for (var attempt = 0; attempt < 12; attempt++)
             {
                 if (manager == null || manager.levelData != data || manager.moveID != startMove || manager.gameStatus != GameState.Playing) { Destroy(gameObject); yield break; }
-                if (FindMove(manager.field, type, over, out a, out b, out lit)) break;
+                if (Settled(manager) && FindMove(manager.field, type, over, out a, out b, out lit)) break;
+                a = b = null;
                 yield return new WaitForSeconds(0.3f);
             }
             if (a == null || b == null) { Destroy(gameObject); yield break; }      // nenhuma jogada serve: sem dica
+            shownEntry = entry; hintType = type; hintOver = over;
             Build(manager.field, a, b, lit, ElementIntroCatalog.HintText(entry, GameLanguage.Portuguese), ElementIntroCatalog.HintText(entry, GameLanguage.English));
+        }
+
+        /// Tabuleiro parado e sem nada marcado para mexer nele: nenhuma tela por cima, toque liberado, baú dos modificadores
+        /// já entregue, nenhuma peça caindo, sumindo ou virando power-up.
+        static bool Settled(LevelManager manager)
+        {
+            if (manager.field == null || manager.DragBlocked || manager.findMatchesStarted || manager.StopFall) return false;
+            if (RoyalAves.Effects.BoosterChest.IsPending || RoyalAves.Effects.ChestOpenScreen.IsOpen || BoosterIntroScreen.IsOpen) return false;
+            foreach (var item in manager.field.GetItems())
+            {
+                if (item == null) continue;
+                if (item.falling || item.needFall || item.destroying || item.IsMulticolorReserved || item.NextType != ItemsTypes.NONE) return false;
+            }
+            return true;
         }
 
         // ------------------------------------------------------------------------------------------ achar a jogada
@@ -101,58 +132,100 @@ namespace RoyalAves.Meta
         static bool HasType(Square square, SquareTypes type) =>
             square != null && (square.type == type || (square.subSquares != null && square.subSquares.Any(s => s != null && s.type == type)));
 
-        static bool Plain(Square square) => square != null && !square.IsNone() && square.Item != null && square.Item.currentType == ItemsTypes.NONE &&
-            !RoyalAves.Gameplay.FoliageLayer.Covers(square);
+        // Peça comum, parada e viva na casa (a peça que virou power-up volta para o estoque: ela não conta mais).
+        static bool Plain(Square square)
+        {
+            if (square == null || square.IsNone()) return false;
+            var item = square.Item;
+            return item != null && item.isActiveAndEnabled && item.square == square && item.currentType == ItemsTypes.NONE &&
+                   item.NextType == ItemsTypes.NONE && item.CanMatchByColor && !item.falling && !item.destroying && !item.IsMulticolorReserved;
+        }
 
         static bool Movable(Square square) =>
             Plain(square) && !square.IsItemLocked && square.GetSubSquare() != null && square.GetSubSquare().CanGoOut() && square.GetSubSquare().CanGoInto();
 
         /// Procura uma troca de duas peças vizinhas que forma uma linha de três e acerta o obstáculo: "ao lado" (alguma
         /// peça da linha encosta nele) ou "em cima" (alguma peça da linha está na casa dele).
+        static readonly Vector2Int[] Steps = { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
+
         static bool FindMove(FieldBoard field, SquareTypes type, bool over, out Square from, out Square to, out List<Square> lit)
         {
             from = to = null; lit = null;
             if (field == null || field.fieldData == null) return false;
             int cols = field.fieldData.maxCols, rows = field.fieldData.maxRows;
-            Square At(int c, int r) => c < 0 || r < 0 || c >= cols || r >= rows ? null : field.GetSquare(c, r, true);
-            var steps = new[] { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
             for (var r = 0; r < rows; r++)
                 for (var c = 0; c < cols; c++)
-                {
-                    var a = At(c, r);
-                    if (!Movable(a)) continue;
-                    var color = a.Item.color;
-                    foreach (var step in steps)
-                    {
-                        var b = At(c + step.x, r + step.y);
-                        if (!Movable(b) || b.Item.color == color) continue;
-                        int bc = c + step.x, br = r + step.y;
-                        // cor de cada casa depois da troca (a peça "a" passa a estar na casa de "b")
-                        int ColorAt(int x, int y)
-                        {
-                            if (x == bc && y == br) return color;
-                            if (x == c && y == r) return -1;
-                            var square = At(x, y);
-                            return Plain(square) ? square.Item.color : -1;
-                        }
-                        foreach (var axis in new[] { new Vector2Int(1, 0), new Vector2Int(0, 1) })
-                        {
-                            var run = new List<Vector2Int> { new Vector2Int(bc, br) };
-                            for (var k = 1; ColorAt(bc + axis.x * k, br + axis.y * k) == color; k++) run.Add(new Vector2Int(bc + axis.x * k, br + axis.y * k));
-                            for (var k = 1; ColorAt(bc - axis.x * k, br - axis.y * k) == color; k++) run.Add(new Vector2Int(bc - axis.x * k, br - axis.y * k));
-                            if (run.Count < 3) continue;
-                            var hits = over
-                                ? run.Any(p => HasType(At(p.x, p.y), type))
-                                : run.Any(p => steps.Any(n => HasType(At(p.x + n.x, p.y + n.y), type) && !run.Contains(new Vector2Int(p.x + n.x, p.y + n.y))));
-                            if (!hits) continue;
-                            from = a; to = b;
-                            lit = run.Select(p => At(p.x, p.y)).Where(s => s != null).ToList();
-                            if (!lit.Contains(a)) lit.Add(a);
-                            return true;
-                        }
-                    }
-                }
+                    foreach (var step in Steps)
+                        if (TryMove(field, new Vector2Int(c, r), new Vector2Int(c + step.x, r + step.y), type, over, out from, out to, out lit)) return true;
+            from = to = null; lit = null;
             return false;
+        }
+
+        /// A troca da peça da casa "ca" com a da vizinha "cb" forma, agora, uma linha de três que acerta o obstáculo?
+        /// É a mesma conta para achar a jogada e para reconferir a que está na tela.
+        static bool TryMove(FieldBoard field, Vector2Int ca, Vector2Int cb, SquareTypes type, bool over, out Square from, out Square to, out List<Square> lit)
+        {
+            from = to = null; lit = null;
+            if (field == null || field.fieldData == null) return false;
+            int cols = field.fieldData.maxCols, rows = field.fieldData.maxRows;
+            Square At(int x, int y) => x < 0 || y < 0 || x >= cols || y >= rows ? null : field.GetSquare(x, y, true);
+            if (Mathf.Abs(ca.x - cb.x) + Mathf.Abs(ca.y - cb.y) != 1) return false;
+            var a = At(ca.x, ca.y); var b = At(cb.x, cb.y);
+            if (!Movable(a) || !Movable(b)) return false;
+            var color = a.Item.color;
+            if (b.Item.color == color) return false;
+            int c = ca.x, r = ca.y, bc = cb.x, br = cb.y;
+            // cor de cada casa depois da troca (a peça "a" passa a estar na casa de "b")
+            int ColorAt(int x, int y)
+            {
+                if (x == bc && y == br) return color;
+                if (x == c && y == r) return -1;
+                var square = At(x, y);
+                return Plain(square) ? square.Item.color : -1;
+            }
+            foreach (var axis in new[] { new Vector2Int(1, 0), new Vector2Int(0, 1) })
+            {
+                var run = new List<Vector2Int> { new Vector2Int(bc, br) };
+                for (var k = 1; ColorAt(bc + axis.x * k, br + axis.y * k) == color; k++) run.Add(new Vector2Int(bc + axis.x * k, br + axis.y * k));
+                for (var k = 1; ColorAt(bc - axis.x * k, br - axis.y * k) == color; k++) run.Add(new Vector2Int(bc - axis.x * k, br - axis.y * k));
+                if (run.Count < 3) continue;
+                var hits = over
+                    ? run.Any(p => HasType(At(p.x, p.y), type))
+                    : run.Any(p => Steps.Any(n => HasType(At(p.x + n.x, p.y + n.y), type) && !run.Contains(new Vector2Int(p.x + n.x, p.y + n.y))));
+                if (!hits) continue;
+                from = a; to = b;
+                lit = run.Select(p => At(p.x, p.y)).Where(s => s != null).ToList();
+                if (!lit.Contains(a)) lit.Add(a);
+                return true;
+            }
+            return false;
+        }
+
+        /// A jogada que está na tela continua sendo de verdade? Durante a troca do próprio jogador (toque travado pelo
+        /// motor) quem decide é o motor: se a troca vale a dica fecha pelo OnMove, se não vale as peças voltam ao lugar.
+        bool StillReal(LevelManager manager)
+        {
+            if (manager.DragBlocked || manager.findMatchesStarted) return true;
+            if (moveA == null || moveB == null || litSquares == null) return false;
+            if (!TryMove(manager.field, cellA, cellB, hintType, hintOver, out var a, out var b, out var lit)) return false;
+            if (a.Item != moveA || b.Item != moveB || lit.Count != litSquares.Count) return false;
+            foreach (var square in lit) if (!litSquares.Contains(square)) return false;
+            return true;
+        }
+
+        /// A jogada mostrada deixou de valer: apaga o desenho, solta a trava de toque e procura outra com o tabuleiro parado.
+        void Rebuild()
+        {
+            Debug.LogWarning("[Dica] a jogada da dica de obstáculo deixou de existir no tabuleiro (" + cellA + " -> " + cellB + "); refazendo.");
+            Release();
+            foreach (var sr in sprites) if (sr != null) Destroy(sr.gameObject);
+            sprites.Clear();
+            if (banner != null) Destroy(banner.gameObject);
+            banner = null; handTransform = null; handRenderer = null; litSquares = null;
+            shown = 0f;
+            StopAllCoroutines();
+            if (++rebuilds > MaxRebuilds || shownEntry == null) { Destroy(gameObject); return; }
+            StartCoroutine(Run(shownEntry));
         }
 
         // ------------------------------------------------------------------------------------------ desenho
@@ -206,6 +279,9 @@ namespace RoyalAves.Meta
         {
             EnsureArt();
             moveA = a.Item; moveB = b.Item;
+            cellA = CellOf(field, a); cellB = CellOf(field, b);
+            litSquares = lit;
+            nextCheck = 0f;
             RoyalAves.Effects.HintDirector.CancelAll();
             from = a.transform.position; to = b.transform.position;
             cell = Mathf.Max(0.1f, Vector2.Distance(from, to));
@@ -225,6 +301,15 @@ namespace RoyalAves.Meta
                 handTransform = handRenderer.transform;
             }
             BuildBanner(lit.Select(s => s.transform.position).Concat(new[] { to }).ToList(), textPt, textEn);
+        }
+
+        static Vector2Int CellOf(FieldBoard field, Square square)
+        {
+            int cols = field.fieldData.maxCols, rows = field.fieldData.maxRows;
+            for (var r = 0; r < rows; r++)
+                for (var c = 0; c < cols; c++)
+                    if (field.GetSquare(c, r, true) == square) return new Vector2Int(c, r);
+            return new Vector2Int(-9, -9);
         }
 
         /// Tamanho da placa da dica em relação à placa da tela de item novo.
@@ -376,6 +461,12 @@ namespace RoyalAves.Meta
             if (sprites.Count == 0) return;                      // ainda esperando a fase começar
             var manager = LevelManager.THIS;
             if (closing < 0f && (manager == null || manager.levelData != data || manager.gameStatus != GameState.Playing || manager.moveID != startMove)) Close();
+            // a jogada tem de continuar existindo: reconfere algumas vezes por segundo, antes de religar a trava de toque
+            if (closing < 0f && Time.unscaledTime >= nextCheck)
+            {
+                nextCheck = Time.unscaledTime + 0.1f;
+                if (!StillReal(manager)) { Rebuild(); return; }
+            }
             if (closing < 0f) Hold();
             shown += Time.unscaledDeltaTime;
             var fade = Mathf.Clamp01(shown / 0.25f);
