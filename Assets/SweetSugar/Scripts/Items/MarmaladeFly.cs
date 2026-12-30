@@ -42,6 +42,7 @@ namespace SweetSugar.Scripts.Items
         public bool setJelly;
         public Vector2Int[] targets;
         public float animationTime = 1.5f;
+        [global::System.NonSerialized] public float flightTimeOverride;
         private Vector3 pos, scale;
         private Quaternion rot;
         public int originSortingOrder = 2;
@@ -495,6 +496,7 @@ namespace SweetSugar.Scripts.Items
                 apex = Vector3.Lerp(start, end, 0.5f) + Vector3.up * lift + (Vector3)(launchDirection * .45f);
                 flightTime = Mathf.Clamp(distance / Mathf.Max(0.5f, heliFlight.flySpeed), Mathf.Min(heliFlight.flySeconds.x, heliFlight.flySeconds.y), Mathf.Max(heliFlight.flySeconds.x, heliFlight.flySeconds.y));
             }
+            if (flightTimeOverride > 0f) flightTime = flightTimeOverride;      // Royal Aves: seeker luck, voo extra que já sai no meio do caminho
 #if UNITY_EDITOR
             FlightPlanned?.Invoke(this,start,end,apex,flightTime);
 #endif

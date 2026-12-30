@@ -129,6 +129,16 @@ namespace RoyalAves.Effects
         /// A arte em uso é a lanterna (e não o foguete)?
         public static bool LanternArt { get { Load(); return lanternArt; } }
         static float Axis => lanternArt ? 90f : AxisAngle;      // a lanterna fica em pé na arte
+        // Seeker luck: o voo da lanterna avisa quando larga a pairada (posição no mundo e segundos que faltam), para ele se dividir ali.
+        public static event System.Action<FireworkRocket, Vector3, float> LanternDash;
+        /// Quem criou este foguete (o seeker), para o evento saber de quem é o voo.
+        public object Owner;
+        /// Lado e tamanho da curva do próximo voo da lanterna (0 = sorteia): os três da luck seguem caminhos diferentes.
+        public static float NextSide, NextSwerve;
+        public float LanternSideOf => lanternSide;
+        /// Quanto a lanterna luck cresce ao se aproximar da tela, em relação à normal.
+        public static float LuckZoom = 1.3f;
+        float swerveK = 1f;
         Sprite restOnView; SpriteRenderer shadow; Vector2 lanternLast; float lanternTilt, lanternSide = 1f, lanternTrail; bool lanternMoved, lanternDashing;
         Vector2 lanternDashFrom; SpriteRenderer[] wingTrail; float lanternDepth; static int lanternLaunches;
         TntFuseFlame lanternFuse; SpriteRenderer lanternFuseView;
@@ -271,11 +281,12 @@ namespace RoyalAves.Effects
             var start = returnOnly ? entry : from;
             var hover = start + Vector2.up * (returnOnly ? 0f : LanternLift * unit);
             Vector2 position; float zoom; var dashing = false;
+            var zoomTop = LanternZoom * (IsLuck(restOnView) ? LuckZoom : 1f);      // a luck chega mais perto da tela antes de se dividir
             if (u < liftPart)
             {
                 var k = u / liftPart;
                 position = Vector2.Lerp(start, hover, 1f - (1f - k) * (1f - k) * (1f - k));
-                zoom = Mathf.Lerp(1f, LanternZoom, Mathf.SmoothStep(0f, 1f, k));
+                zoom = Mathf.Lerp(1f, zoomTop, Mathf.SmoothStep(0f, 1f, k));
                 lanternDashing = false;
             }
             else if (u < liftPart + hoverPart)
@@ -285,20 +296,29 @@ namespace RoyalAves.Effects
                 var gap = target - hover; var away = gap.sqrMagnitude > 1e-6f ? -gap.normalized : Vector2.down;
                 float settle = Mathf.SmoothStep(0f, 1f, k / 0.2f), windup = Mathf.SmoothStep(0f, 1f, (k - 0.7f) / 0.3f);
                 position = hover + new Vector2(Mathf.Sin(clock * 5.2f) * 0.5f, Mathf.Sin(clock * 8.1f)) * (LanternBob * unit * settle) + away * (LanternWindup * unit * windup);
-                zoom = LanternZoom * (1f + 0.03f * Mathf.Sin(clock * 6.3f));
+                zoom = zoomTop * (1f + 0.03f * Mathf.Sin(clock * 6.3f));
                 lanternDashing = false;
             }
             else
             {
                 // dash: arranca de onde estava pairando e acelera até o alvo, numa curva leve
-                if (!lanternDashing) { lanternDashing = true; lanternDashFrom = returnOnly || !lanternMoved ? hover : lanternLast; }
+                if (!lanternDashing)
+                {
+                    lanternDashing = true; lanternDashFrom = returnOnly || !lanternMoved ? hover : lanternLast;
+                    if (!returnOnly && IsLuck(restOnView))
+                    {
+                        var splitAt = fxRoot.TransformPoint(new Vector3(lanternDashFrom.x, lanternDashFrom.y, basePosition.z));
+                        lanternSplitWorld = splitAt; lanternSplitAt = Time.realtimeSinceStartup;
+                        LanternDash?.Invoke(this, splitAt, (1f - u) * (lead + back) / Pace);
+                    }
+                }
                 var v = (u - liftPart - hoverPart) / Mathf.Max(0.01f, 1f - liftPart - hoverPart);
                 var e = v * v * (0.35f + 0.65f * v);
                 var span = target - lanternDashFrom; var length = span.magnitude;
                 var along = length > 1e-4f ? span / length : Vector2.right; var across = new Vector2(-along.y, along.x);
-                var bend = (lanternDashFrom + target) * 0.5f + across * (lanternSide * LanternSwerve * 0.5f * Mathf.Min(length, 5f * unit));
+                var bend = (lanternDashFrom + target) * 0.5f + across * (lanternSide * LanternSwerve * swerveK * 0.5f * Mathf.Min(length, 5f * unit));
                 position = (1f - e) * (1f - e) * lanternDashFrom + 2f * (1f - e) * e * bend + e * e * target;
-                zoom = returnOnly ? Mathf.Lerp(1.15f, 1f, v) : Mathf.Lerp(LanternZoom, 1f, Mathf.SmoothStep(0f, 1f, (v - 0.35f) / 0.65f));
+                zoom = returnOnly ? Mathf.Lerp(IsLuck(restOnView) ? zoomTop : 1.15f, 1f, v) : Mathf.Lerp(zoomTop, 1f, Mathf.SmoothStep(0f, 1f, (v - 0.35f) / 0.65f));
                 dashing = true;
             }
             var moved = lanternMoved ? position - lanternLast : Vector2.zero;
@@ -564,7 +584,7 @@ namespace RoyalAves.Effects
             entry = new Vector2(side, target.y + EntryRise * unit);
             flightColor = new Color(color.r, color.g, color.b, 1f);
             onHit = hit;
-            restOnView = lanternArt ? view.sprite : null; lanternSide = Random.value < 0.5f ? -1f : 1f; lanternMoved = false; lanternDashing = false; lanternDepth = 0.02f * (1 + lanternLaunches++ % 12); lanternTilt = 0f; lanternTrail = 0f;
+            restOnView = lanternArt ? view.sprite : null; lanternSide = NextSide != 0f ? NextSide : (Random.value < 0.5f ? -1f : 1f); swerveK = NextSwerve > 0f ? NextSwerve : 1f; NextSide = 0f; NextSwerve = 0f; lanternMoved = false; lanternDashing = false; lanternDepth = 0.02f * (1 + lanternLaunches++ % 12); lanternTilt = 0f; lanternTrail = 0f;
             super = mode == 1; returnOnly = mode == 2; grown = super ? SuperScale : 1f; auraTimer = 0f; returnSeconds = ReturnSeconds;
             if (returnOnly)
             {

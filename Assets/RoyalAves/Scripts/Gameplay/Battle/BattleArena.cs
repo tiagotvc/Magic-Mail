@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using RoyalAves.Effects;
 using RoyalAves.Meta;
 using SweetSugar.Scripts.Core;
+using SweetSugar.Scripts.Items;
 using TMPro;
 using UnityEngine;
 
@@ -29,6 +30,10 @@ namespace RoyalAves.Gameplay
         public static int PieceDamage = 10;
         /// Velocidade do projétil (casas por segundo) e tamanho dele (em casas).
         public static float ProjectileSpeed = 16f, ProjectileSize = 0.42f;
+        /// Seeker: voa do tabuleiro até um inimigo. Dano base dele sozinho, quanto multiplica quando leva carga (line ou
+        /// bomba) e a que distância do inimigo o golpe acontece (em casas).
+        public static int SeekerDamage = 60;
+        public static float SeekerCargo = 2.5f, SeekerReach = 1f;
         /// Inimigos do turno 1: coluna e linha do canto de baixo à esquerda, largura, altura e HP.
         public static (int col, int row, int wide, int tall, int hp)[] Enemies =
         {
@@ -39,7 +44,7 @@ namespace RoyalAves.Gameplay
         /// Mapa (Resources/Battle/map): largura e altura em casas, e em que linha dele a zona de combate começa.
         public static int MapCols = 11, MapRows = 22, MapZoneRow = 10;
         /// Arte dos inimigos: largura da imagem em casas (torre e castelo) e onde fica o centro da base nela.
-        public static float TowerUnits = 2.6f, CastleUnits = 3.8f, EnemyPivot = 0.3125f;
+        public static float TowerUnits = 2.6f, CastleUnits = 3.8f, EnemyPivot = 0.25f;
         public static Color FloorA = new Color(0.20f, 0.14f, 0.30f), FloorB = new Color(0.25f, 0.18f, 0.37f);
         public static Color EnemyColor = new Color(0.45f, 0.25f, 0.75f);
     }
@@ -81,6 +86,7 @@ namespace RoyalAves.Gameplay
             var level = LevelManager.THIS;
             if (level == null || level.field == null || level.gameStatus != GameState.Playing) return;
             if (builtFor != level.field) Build(level);
+            if (root != null) WatchSeekers();
             if (ended || root == null) return;
             var alive = false;
             foreach (var enemy in enemies) if (enemy != null && enemy.Hp > 0) alive = true;
@@ -89,6 +95,54 @@ namespace RoyalAves.Gameplay
         }
 
         public static int Projectiles;
+
+        // ---- seeker: em vez de uma peça do tabuleiro, o alvo é um inimigo ----
+        readonly Dictionary<MarmaladeFly, (BattleEnemy enemy, int damage)> seekers = new Dictionary<MarmaladeFly, (BattleEnemy, int)>();
+        static readonly List<MarmaladeFly> scratch = new List<MarmaladeFly>();
+
+        void WatchSeekers()
+        {
+            // voos que acabaram por conta própria devolvem o dano que estava reservado
+            scratch.Clear();
+            foreach (var pair in seekers) if (pair.Key == null || !pair.Key.isActiveAndEnabled || !pair.Key.IsFlying) scratch.Add(pair.Key);
+            foreach (var gone in scratch)
+            {
+                var (enemy, damage) = seekers[gone];
+                if (enemy != null && enemy.Hp > 0) enemy.Expected += damage;
+                seekers.Remove(gone);
+            }
+            if (MarmaladeFly.ActiveCount <= 0 || ended) return;
+            foreach (var fly in FindObjectsByType<MarmaladeFly>(FindObjectsInactive.Exclude))
+            {
+                if (!fly.IsFlying) continue;
+                if (!seekers.TryGetValue(fly, out var claim) || claim.enemy == null || claim.enemy.Hp <= 0)
+                {
+                    // escolhe o inimigo com mais vida ainda sem dono (voos simultâneos se espalham)
+                    BattleEnemy pick = null;
+                    foreach (var enemy in enemies) if (enemy != null && enemy.Expected > 0 && (pick == null || enemy.Expected > pick.Expected)) pick = enemy;
+                    seekers.Remove(fly);
+                    if (pick == null) continue;
+                    var damage = PlayerStats.Damage(Mathf.RoundToInt(BattleSetup.SeekerDamage * (fly.nextItemType != ItemsTypes.NONE ? BattleSetup.SeekerCargo : 1f)));
+                    pick.Expected -= damage;
+                    claim = (pick, damage); seekers[fly] = claim;
+                }
+                if (!ReferenceEquals(fly.TargetItem, claim.enemy))
+                {
+                    // solta a peça que o motor tinha reservado para este voo e aponta para o inimigo
+                    if (fly.TargetItem is Object old && old != null && fly.TargetItem.GetMarmaladeTarget == fly.gameObject) fly.TargetItem.GetMarmaladeTarget = null;
+                    fly.TargetItem = claim.enemy;
+                }
+                var to = claim.enemy.transform.position - fly.transform.position; to.z = 0f;
+                if (to.magnitude > BattleSetup.SeekerReach * cellWide) continue;
+                // chegou: o golpe é nosso (o motor só sabe acertar peça e casa), e o voo termina aqui
+                try { PowerUpVfx.PlaySeekerImpact(claim.enemy.transform.position, Color.clear); } catch (System.Exception) { }
+                claim.enemy.Hit(claim.damage);
+                seekers.Remove(fly);
+                fly.TargetItem = null;
+                fly.gameObject.SetActive(false);
+                if (LevelManager.THIS != null) LevelManager.THIS.FindMatches();
+            }
+        }
 
         void Build(LevelManager level)
         {
@@ -99,9 +153,11 @@ namespace RoyalAves.Gameplay
             if (root != null) Destroy(root.gameObject);
             enemies.Clear(); ended = false; Projectiles = 0;
             cols = field.fieldData.maxCols; rows = field.fieldData.maxRows;
-            // tudo da batalha fica na camada das casas, logo atrás delas; só os projéteis vão para a camada de efeitos
+            // Tudo da batalha fica na camada das casas. O fundo da fase é um canvas na mesma camada e ordem das casas, a
+            // 100 de distância: o mapa usa essa mesma ordem e fica um pouco atrás das casas (z), então cobre o fundo sem
+            // cobrir o tabuleiro. O resto vem por cima do mapa. Só os projéteis vão para a camada de efeitos.
             var probe = first.GetComponentInChildren<SpriteRenderer>();
-            Layer = probe != null ? probe.sortingLayerID : 0; BaseOrder = (probe != null ? probe.sortingOrder : 0) - 60;
+            Layer = probe != null ? probe.sortingLayerID : 0; BaseOrder = probe != null ? probe.sortingOrder : 0;
             origin = first.transform.position;
             cellWide = right.transform.position.x - origin.x;
             cellTall = origin.y - below.transform.position.y;
@@ -114,7 +170,7 @@ namespace RoyalAves.Gameplay
                 var pivot = new Vector2(1f / BattleSetup.MapCols, (float)BattleSetup.MapZoneRow / BattleSetup.MapRows);
                 var map = Box("Mapa", root, Color.white, 0);
                 map.sprite = Sprite.Create(mapArt, new Rect(0, 0, mapArt.width, mapArt.height), pivot, mapArt.width / (BattleSetup.MapCols * cellWide), 0, SpriteMeshType.FullRect);
-                map.transform.position = new Vector3(origin.x - cellWide * 0.5f, origin.y + cellTall * 0.5f, 0f);
+                map.transform.position = new Vector3(origin.x - cellWide * 0.5f, origin.y + cellTall * 0.5f, origin.z + 5f);
             }
             for (var row = 0; mapArt == null && row < BattleSetup.Rows; row++)
                 for (var col = 0; col < cols; col++)
@@ -131,6 +187,7 @@ namespace RoyalAves.Gameplay
                 enemy.Setup(this, col, row, wide, tall, hp);
                 enemies.Add(enemy);
             }
+            SlimHud();
             banner = Label("Aviso", root, 9f, 50);
             banner.transform.position = CellCentre((cols - 1) * 0.5f, (BattleSetup.Rows - 1) * 0.5f);
             banner.gameObject.SetActive(false);
@@ -145,6 +202,22 @@ namespace RoyalAves.Gameplay
             var y = bottom - (2f * BattleSetup.BoardBottom - 1f) * view.orthographicSize;
             var at = view.transform.position;
             if (Mathf.Abs(at.y - y) > 0.001f) view.transform.position = new Vector3(at.x, y, at.z);
+        }
+
+        // Na batalha o HUD de cima fica só com as jogadas e o avatar: a barra e os objetivos somem (só nesta partida, a
+        // cena não muda), para o mapa e os inimigos aparecerem.
+        public static void SlimHud()
+        {
+            var top = GameObject.Find("TopPanel");
+            var frame = top != null ? top.transform.Find("MolduraFase") : null;
+            if (frame == null) return;
+            var art = frame.GetComponent<UnityEngine.UI.Image>();
+            if (art != null) art.enabled = false;
+            foreach (var name in new[] { "Target", "PlacaObjetivos", "TituloObjetivos" })
+            {
+                var part = frame.Find(name);
+                if (part != null) part.gameObject.SetActive(false);
+            }
         }
 
         void End(bool won)
@@ -212,8 +285,12 @@ namespace RoyalAves.Gameplay
     }
 
     [AddComponentMenu("")]
-    public sealed class BattleEnemy : MonoBehaviour
+    public sealed class BattleEnemy : MonoBehaviour, IMarmaladeTargetable
     {
+        // o seeker do motor aceita qualquer alvo com esta interface
+        public GameObject GetMarmaladeTarget { get; set; }
+        public GameObject GetGameObject => gameObject;
+        public Item GetItem => null;
         public int Col, Row, Wide, Tall, Hp, MaxHp;
         /// HP descontando os projéteis que já estão a caminho (para ninguém atirar em quem já vai morrer).
         public int Expected;
@@ -239,7 +316,7 @@ namespace RoyalAves.Gameplay
             }
             body.transform.localScale = bodyScale;
             barWide = wide * arena.CellWide * 0.8f;
-            var barAt = new Vector3(0f, art != null ? arena.CellTall * 2.15f : tall * arena.CellTall * 0.5f + arena.CellTall * 0.16f, 0f);
+            var barAt = new Vector3(0f, art != null ? arena.CellTall * (wide >= 3 ? 2.6f : 2.15f) : tall * arena.CellTall * 0.5f + arena.CellTall * 0.16f, 0f);
             var back = BattleArena.Box("Barra", transform, new Color(0.1f, 0.05f, 0.12f), 40);
             back.transform.localPosition = barAt; back.transform.localScale = new Vector3(barWide + 0.06f, arena.CellTall * 0.24f, 1f);
             fill = BattleArena.Box("Vida", transform, new Color(0.9f, 0.2f, 0.25f), 41);

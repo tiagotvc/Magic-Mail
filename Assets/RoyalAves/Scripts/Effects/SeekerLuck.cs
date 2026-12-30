@@ -75,7 +75,7 @@ namespace RoyalAves.Effects
             if (all) { guarding.Clear(); guardDone.Clear(); }
         }
 
-        void OnDisable() => Release(true);
+        void OnDisable() { FireworkRocket.LanternDash -= OnDash; pending = null; Release(true); }
 
         void WatchTargets()
         {
@@ -123,6 +123,9 @@ namespace RoyalAves.Effects
             if (original == null) original = item.marmalades;
             item.marmalades = original;      // a peça volta do pool com os voos de sempre
             foreach (var extra in extras) if (extra != null) extra.gameObject.SetActive(false);
+            pending = null; splitFirst = null;
+            foreach (var flyer in original) if (flyer != null) flyer.flightTimeOverride = 0f;
+            foreach (var extra in extras) if (extra != null) extra.flightTimeOverride = 0f;
             launched = false; Release(true);
             lucky = Application.isPlaying && FireworkRocket.HasLuckArt && Random.value < RoyalAves.Meta.PlayerStats.Chance(Chance);      // a sorte do jogador (familiar) aumenta a chance
         }
@@ -155,24 +158,40 @@ namespace RoyalAves.Effects
             }
             if (others.Count == 0) return;
 
-            // a peça espera todos os voos pousarem antes de sumir
+            // os voos extras ficam guardados: saem só quando o primeiro, depois de se aproximar da tela, larga a pairada
+            pending = others;
+            splitFirst = first;
+            guarding.Add(first);
+        }
+
+        List<MarmaladeFly> pending;
+        MarmaladeFly splitFirst;
+
+        void OnEnable() => FireworkRocket.LanternDash += OnDash;
+
+        // O primeiro voo (um só, luck) chegou ao ponto da divisão: dali saem os outros dois, cada um por uma curva própria.
+        void OnDash(FireworkRocket rocket, Vector3 world, float remaining)
+        {
+            if (pending == null || splitFirst == null || item == null) return;
+            if (!(rocket.Owner is SeekerBeetle owner) || owner == null || owner.gameObject != splitFirst.gameObject) return;
+            var others = pending; pending = null;
             var all = new List<MarmaladeFly>(original);
             foreach (var extra in extras) if (extra != null && !all.Contains(extra)) all.Add(extra);
-            item.marmalades = all.ToArray();
-
-            guarding.Add(first);
+            item.marmalades = all.ToArray();      // a peça espera todos os voos pousarem antes de sumir
             for (var i = 0; i < others.Count; i++)
             {
                 var flyer = others[i];
                 flyer.gameObject.SetActive(true);
-                flyer.targets = first.targets;
-                flyer.setJelly = first.setJelly;
+                var at = world; at.z = flyer.transform.position.z;
+                flyer.transform.position = at;
+                flyer.targets = splitFirst.targets;
+                flyer.setJelly = splitFirst.setJelly;
                 flyer.SetDirection(i % 2 == 0 ? Vector2.left : Vector2.right);
+                flyer.flightTimeOverride = Mathf.Max(0.25f, remaining - SearchGap * (i + 1));
+                var beetle = flyer.GetComponent<SeekerBeetle>();
+                if (beetle != null) { beetle.SplitSide = i % 2 == 0 ? -rocket.LanternSideOf : rocket.LanternSideOf; beetle.SplitSwerve = i % 2 == 0 ? 1.4f : 2.4f; }
                 StartCoroutine(StartLater(flyer, SearchGap * (i + 1)));      // um de cada vez: quem procura depois já vê a guarda do anterior
                 guarding.Add(flyer);
-                var cell = PowerUpVfx.Cell;
-                var side = (i % 2 == 0 ? -1f : 1f) * (1 + i / 2);
-                StartCoroutine(Open(flyer.transform, first.transform.position, new Vector3(side * Spread * cell, SpreadRise * cell, 0f)));
             }
         }
     }

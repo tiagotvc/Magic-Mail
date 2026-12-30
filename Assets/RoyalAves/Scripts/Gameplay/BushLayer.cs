@@ -279,7 +279,12 @@ namespace RoyalAves.Gameplay
             var expected = new HashSet<Vector2Int>();
             foreach (var plan in BlockerGoals.BushGrass(field.fieldData))
                 if (plan.col == minCol && plan.row == minRow) { expected.UnionWith(plan.cells); break; }
-            // grama: primeiro as casas do bloco, depois um anel de cada vez em volta
+            // grama: as folhas saem do arbusto e voam até as casas (primeiro as do bloco, depois um anel de cada vez em volta)
+            var origin = visual != null ? visual.position : field.transform.position;
+            var unit = field.squareWidth * Mathf.Abs(field.transform.lossyScale.x);
+            var sortLayer = frame != null ? frame.sortingLayerID : 0;
+            var sortOrder = frame != null ? frame.sortingOrder + 20 : 20;
+            var pending = 0;
             for (var ring = 0; ring <= GrassRing; ring++)
             {
                 if (manager == null || manager.levelData != data || field == null) break;
@@ -290,13 +295,20 @@ namespace RoyalAves.Gameplay
                         if (ring > 0 && !edge) continue;
                         if (col < 0 || row < 0 || col >= field.fieldData.maxCols || row >= field.fieldData.maxRows) continue;
                         var square = field.GetSquare(col, row);
-                        if (!PlantGrass(square)) continue;
-                        // prevista: sai da parte "por nascer" da meta de grama. Fora da previsão (a casa ficou livre depois)
-                        // ela já entra na conta por estar no tabuleiro.
-                        if (expected.Remove(new Vector2Int(col, row))) BlockerGoals.GrassPlanted(data, 1);
+                        if (!CanPlant(square)) continue;
+                        pending++;
+                        var cellKey = new Vector2Int(col, row);
+                        field.StartCoroutine(FlyLeaf(field, square, origin, unit, sortLayer, sortOrder, ring * GrassStep + Random.value * 0.06f, () =>
+                        {
+                            // prevista: sai da parte "por nascer" da meta de grama. Fora da previsão (a casa ficou livre depois)
+                            // ela já entra na conta por estar no tabuleiro.
+                            if (manager != null && manager.levelData == data && PlantGrass(square) && expected.Remove(cellKey))
+                                BlockerGoals.GrassPlanted(data, 1);
+                            pending--;
+                        }));
                     }
-                if (GrassStep > 0f) yield return new WaitForSeconds(GrassStep);
             }
+            while (pending > 0) yield return null;
             // previstas que não receberam grama (bloqueador no caminho, grama de outro arbusto): saem da meta de grama;
             // e agora, com a grama no tabuleiro, o arbusto conta como quebrado
             if (manager != null && manager.levelData == data)
@@ -318,6 +330,73 @@ namespace RoyalAves.Gameplay
                 }
             }
             if (visual != null) Destroy(visual.gameObject);
+        }
+
+        static Sprite leafSprite;
+        static Sprite LeafSprite()
+        {
+            if (leafSprite != null) return leafSprite;
+            const int n = 48;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            for (var y = 0; y < n; y++)
+                for (var x = 0; x < n; x++)
+                {
+                    // folha pontuda em pé: largura cai para as duas pontas
+                    var v = (y + 0.5f) / n; var half = 0.42f * Mathf.Sin(Mathf.PI * Mathf.Pow(v, 0.8f));
+                    var u = Mathf.Abs((x + 0.5f) / n - 0.5f);
+                    var a = Mathf.Clamp01((half - u) * n * 0.5f);
+                    var shade = Mathf.Clamp01(0.5f + ((x + 0.5f) / n - 0.5f) * 1.2f + (v - 0.5f) * 0.4f);
+                    var c = Color.Lerp(LeafDark, LeafLight, shade); c.a = a;
+                    tex.SetPixel(x, y, c);
+                }
+            tex.Apply();
+            leafSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
+            return leafSprite;
+        }
+
+        // Um tufo de folhas sai do arbusto, sobe em arco girando e cai na casa; ao pousar a grama nasce ali.
+        static IEnumerator FlyLeaf(FieldBoard field, Square target, Vector3 from, float unit, int sortLayer, int sortOrder, float delay, System.Action land)
+        {
+            var holder = new GameObject("Folha do arbusto");
+            holder.transform.position = from;
+            holder.transform.localScale = Vector3.zero;
+            var kinds = new[] { LeafDark, LeafLight, new Color(0.38f, 0.70f, 0.10f) };
+            for (var i = 0; i < 3; i++)
+            {
+                var leaf = new GameObject("f");
+                leaf.transform.SetParent(holder.transform, false);
+                leaf.transform.localRotation = Quaternion.Euler(0f, 0f, (i - 1) * 38f);
+                leaf.transform.localPosition = new Vector3((i - 1) * 0.12f, 0.02f * i, 0f) * unit;
+                var view = leaf.AddComponent<SpriteRenderer>();
+                view.sprite = LeafSprite(); view.color = kinds[i];
+                view.sortingLayerID = sortLayer; view.sortingOrder = sortOrder + i;
+                leaf.transform.localScale = Vector3.one * unit * (i == 1 ? 0.55f : 0.42f);
+            }
+            if (delay > 0f) yield return new WaitForSeconds(delay);
+            var end = target != null ? target.transform.position : from; end.z = from.z;
+            var seconds = 0.46f;
+            var arc = Mathf.Max(0.55f, Vector3.Distance(from, end) / Mathf.Max(0.0001f, unit) * 0.28f) * unit;
+            var spin = (Random.value < 0.5f ? -1f : 1f) * Random.Range(360f, 620f);
+            for (var t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                if (holder == null) yield break;
+                var u = t / seconds;
+                var ease = u * u * (3f - 2f * u);
+                var p = Vector3.Lerp(from, end, ease); p.y += Mathf.Sin(Mathf.PI * u) * arc;
+                holder.transform.position = p;
+                holder.transform.localRotation = Quaternion.Euler(0f, 0f, spin * u);
+                var grow = Mathf.Clamp01(u * 5f);
+                holder.transform.localScale = Vector3.one * Mathf.Lerp(0.5f, 1f, grow) * (1f - 0.35f * u);
+                yield return null;
+            }
+            if (target != null) BreakAccent.Soft(field, end, unit, holder.layer, new Color(0.52f, 0.84f, 0.16f));
+            land();
+            if (holder != null) Destroy(holder);
+        }
+
+        static bool CanPlant(Square square)
+        {
+            return square != null && !square.IsNone() && square.type == SquareTypes.EmptySquare;
         }
 
         // Grama só em casa de chão livre (com ou sem peça): não entra por baixo de caixa, cofre, pedra etc., nem onde já há grama.

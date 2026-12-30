@@ -121,6 +121,8 @@ namespace RoyalAves.Effects
             }
         }
         FireworkRocket flightRocket; ComboWhirl whirl;
+        /// Seeker luck: voo extra que sai do ponto da divisão (lado e tamanho da curva; 0 = voo normal). Zera ao desligar.
+        [System.NonSerialized] public float SplitSide, SplitSwerve;
         bool cargoFlight, hidMain, comboHidden;
         int cargoArt = -1;      // 0 = line, 1 = bomba: o combo vira o personagem próprio (FireworkRocket.CargoBoardSprite)
         readonly List<Renderer> hiddenParts = new List<Renderer>();
@@ -203,10 +205,17 @@ namespace RoyalAves.Effects
                 if (color.a <= 0.01f) color = new Color(1f, 0.78f, 0.20f);      // alvo sem cor (bloco, obstáculo): dourado
                 var left = PowerUpVfx.SeekerFlightLeft(target);
                 if (small) FireworkRocket.Return(holder.transform, target, color, cell * FireworkSmallCell, board, null, 0f, left > 0f ? left : 0.6f);
+                else if (SplitSide != 0f)
+                {
+                    // seeker luck: este voo nasce do ponto onde o primeiro se dividiu, no tamanho normal, e segue por uma curva própria
+                    FireworkRocket.NextSide = SplitSide; FireworkRocket.NextSwerve = SplitSwerve;
+                    FireworkRocket.Return(holder.transform, target, color, cell, board, null, 0f, left > 0f ? left : 0.6f);
+                }
                 else FireworkRocket.Launch(holder.transform, target, color, cell, board, null, left);
             }
             var rocket = holder.GetComponent<FireworkRocket>();
             if (rocket == null || !rocket.IsFlying) { Destroy(holder); return null; }
+            rocket.Owner = this;
             rocket.DestroyWhenDone();
             return rocket;
         }
@@ -794,7 +803,7 @@ namespace RoyalAves.Effects
 
         void OnDisable()
         {
-            EndFireworkFlight(); wasFlying = false;
+            EndFireworkFlight(); wasFlying = false; SplitSide = 0f; SplitSwerve = 0f;
             openUntil = 0f; flapping = false; gustLevel = 0f;
             foreach (var gust in gusts) if (gust != null) gust.enabled = false;
             foreach (var flame in flames) if (flame != null) flame.enabled = false;

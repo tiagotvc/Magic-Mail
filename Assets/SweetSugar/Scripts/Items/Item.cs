@@ -1030,7 +1030,8 @@ namespace SweetSugar.Scripts.Items
                 float fracJourney = 0;
                 if (waypoint.square?.teleportDestination != null) TeleportationEffect(waypoint.square);
                 else if (waypoint.square?.teleportOrigin != null) TeleportationEffect(waypoint.square);
-                while (fracJourney < .9f)
+                // o último trecho vai até o fim (antes parava em 90% e estalava para o lugar); os do meio passam direto para o seguinte
+                while (fracJourney < (i == waypoints.Count - 1 ? 1f : .9f))
                 {
                     if(LevelManager.THIS.StopFall)
                     {
@@ -1057,9 +1058,12 @@ namespace SweetSugar.Scripts.Items
                               || ((Vector2)destPos-(Vector2)startPos).normalized != square.direction
                               || !ShouldSkipItem(hit2D))
                     {
-                        var distCovered = (Time.time - startTime) * speed;
-                        fracJourney = distCovered / distance;
-                        transform.position = Vector2.Lerp(startPos, destPos, fracJourney);
+                        // Anda a velocidade da curva a cada quadro (antes era tempo do trecho x velocidade atual: a cada casa o
+                        // tempo zerava e a peça dava um tranco, e a velocidade nunca era contínua).
+                        var step = speed * Time.deltaTime;
+                        var remaining = Vector2.Distance(transform.position, destPos);
+                        transform.position = Vector2.MoveTowards(transform.position, destPos, step);
+                        fracJourney = 1f - Mathf.Max(0f, remaining - step) / Mathf.Max(0.0001f, distance);
                     }
                     else if(ShouldSkipItem(hit2D))
                     {
