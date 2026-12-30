@@ -368,6 +368,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 22
+          anotherSquare: 0
+          originalPos: {x: 2, y: 1}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -402,7 +407,7 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 30
+        - squareType: 22
           anotherSquare: 0
           originalPos: {x: 3, y: 1}
           rotate: 0
@@ -441,7 +446,7 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 30
+        - squareType: 22
           anotherSquare: 0
           originalPos: {x: 4, y: 1}
           rotate: 0
@@ -480,6 +485,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 22
+          anotherSquare: 0
+          originalPos: {x: 5, y: 1}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -650,6 +660,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 22
+          anotherSquare: 0
+          originalPos: {x: 2, y: 2}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -762,6 +777,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 22
+          anotherSquare: 0
+          originalPos: {x: 5, y: 2}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -932,6 +952,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 22
+          anotherSquare: 0
+          originalPos: {x: 2, y: 3}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -966,6 +991,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 30
+          anotherSquare: 0
+          originalPos: {x: 3, y: 3}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1000,6 +1030,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 30
+          anotherSquare: 0
+          originalPos: {x: 4, y: 3}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1034,6 +1069,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 22
+          anotherSquare: 0
+          originalPos: {x: 5, y: 3}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1170,16 +1210,6 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 4
-          anotherSquare: 0
-          originalPos: {x: 1, y: 4}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 22
-          anotherSquare: 0
-          originalPos: {x: 1, y: 4}
-          rotate: 0
-          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1253,6 +1283,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 22
+          anotherSquare: 0
+          originalPos: {x: 3, y: 4}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1287,6 +1322,11 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
+        - squareType: 22
+          anotherSquare: 0
+          originalPos: {x: 4, y: 4}
+          rotate: 0
+          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -1360,16 +1400,6 @@ MonoBehaviour:
           originalPos: {x: 0, y: 0}
           rotate: 0
           size: {x: 0, y: 0}
-        - squareType: 4
-          anotherSquare: 0
-          originalPos: {x: 6, y: 4}
-          rotate: 0
-          size: {x: 1, y: 1}
-        - squareType: 22
-          anotherSquare: 0
-          originalPos: {x: 6, y: 4}
-          rotate: 0
-          size: {x: 1, y: 1}
         spawners: []
         block: 1
         blockLayer: 1
@@ -2867,59 +2897,41 @@ MonoBehaviour:
         startWithoutItem: 0
         separatorIndexes: 00000000y
       bombTimer: 15
-      layers: 3
+      layers: 2
       switchSublevelNoMatch: 0
       frankingMachines: []
     target:
-      name: SolidBlock
+      name: Bees
       localization:
         description:
-          text: Destroy solid blocks
-          index: 63
+          text: Solte as abelhas
+          index: -1
         failed:
-          text: You didn't destroy all blocks
-          index: 64
+          text: Ainda faltam abelhas
+          index: -1
       collectAction: 0
-      setCount: 1
+      setCount: 0
       CanSwithSublevel: 0
       defaultSprites:
         array:
         - sprites:
             array:
-            - icon: {fileID: 21300000, guid: ac000c640549df6468427ebf48d5ab95, type: 3}
+            - icon: {fileID: 21300000, guid: 8a45b20c26efc274d8921aa1f6663937, type: 3}
               uiSprite: 1
-            - icon: {fileID: 21300000, guid: b7ccc980852c24f4b82e78430d001347, type: 3}
-              uiSprite: 0
-            - icon: {fileID: 21300000, guid: b253d20056c1b794a8ff21ea1db947ca, type: 3}
-              uiSprite: 0
-            - icon: {fileID: 21300000, guid: 65780b0c563202944aee72a76bcec413, type: 3}
-              uiSprite: 0
       prefabs:
-      - {fileID: 1793582136509744, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
+      - {fileID: 5868954484869620202, guid: ac2fd87e846315a41ab8ecb1f80f358c, type: 3}
     limitType: 0
     limit: 17
     colorLimit: 4
     pieceColors: 
-    star1: 1400
-    star2: 2800
-    star3: 4200
+    star1: 550
+    star2: 800
+    star3: 1350
     enableMarmalade: 0
     selectedTutorial: 0
     currentSublevelIndex: 0
     subTargetsContainers:
-    - targetPrefab: {fileID: 1667342636537358, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
-      count: 0
-      preCount: 0
-      extraObject: {fileID: 0}
-    - targetPrefab: {fileID: 1880170683520274, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
-      count: 0
-      preCount: 0
-      extraObject: {fileID: 0}
-    - targetPrefab: {fileID: 1500800877303290, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
-      count: 0
-      preCount: 0
-      extraObject: {fileID: 0}
-    - targetPrefab: {fileID: 1500800877303294, guid: 9dbfaa88340224d8eb06d56878decb22, type: 3}
+    - targetPrefab: {fileID: 5868954484869620202, guid: ac2fd87e846315a41ab8ecb1f80f358c, type: 3}
       count: 0
       preCount: 0
       extraObject: {fileID: 0}
