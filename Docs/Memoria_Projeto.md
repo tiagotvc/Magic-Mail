@@ -287,3 +287,13 @@ Os bloqueadores são separados por tipo (janela **Royal Magic > Blockers**, uma 
 - Jogadas calibradas com um simulador (`Tools/level-sim/`: `sim.py` joga sozinho, `cal.py` mede fases gravadas, `des.py` mede desenhos de `designs.py`, `gen.py` grava os arquivos no formato do Editor de fases). Régua tirada das fases aprovadas: jogadas / mediana do robô = 1,6 a 2,0 nas normais, 1,3 nas difíceis, 1,1 nas super difíceis; fases com arbusto perto de 1,5. É estimativa: o simulador simplifica power-ups e não foi conferido contra partidas reais.
 - Estrelas de 80 a 100 estimadas pela pontuação: só peça (10), caixa e grama (100 por camada) pontuam; os bloqueadores novos não dão pontos. 3 estrelas = 100 x camadas + 80 x jogadas (65 com cinco cores). Falta conferir em Play.
 - Fases 101 a 200 continuam com os elementos antigos (pedra rúnica, tinteiro, cofre, fita) e não foram mexidas.
+
+## Dicas: só jogada que existe agora (30/12/2026)
+
+- Regra do usuário, reforçada em 30/12/2026: **dica nunca pode mostrar jogada que não é real**. A dica de obstáculo novo trava o toque nas duas peças da jogada; se a jogada é falsa, a tela fica presa.
+- Causa achada: na fase de obstáculo novo com power-ups escolhidos, o baú dos modificadores (`BoosterChest`) chegava 0,45 s depois da tela "Novo item desbloqueado!" e a dica da mão (`ObstacleHint`) era montada aos 0,5 s; em seguida o baú trocava peças ao acaso por power-ups, inclusive as da dica.
+- `ObstacleHint`: só monta com o tabuleiro parado por 0,5 s e sem entrega do baú pendente (`BoosterChest.IsPending`); reconfere a jogada 10 vezes por segundo (`StillReal`, mesma conta de `TryMove`) e, se ela deixou de existir, apaga, solta a trava e procura outra (`Rebuild`, até 4 vezes).
+- `HintDirector`: toda dica passa por `HintMoveFinder.Evaluate` e é reconferida na tela (`IsReal`). A jogada que o `AI.cs` aponta não é mais mostrada como veio: `FromAI` a refaz no tabuleiro de agora (aceita quadrado de 4 e troca com power-up) ou devolve nada.
+- Avisos no Console para investigar: `[Dica] a jogada da dica de obstáculo deixou de existir...` e `[Dica] o motor apontou uma jogada que não confere...`.
+- Ao criar qualquer coisa que mexa em peça sem o jogador jogar (entrega, embaralhar, gerador), conferir o efeito nas dicas.
+- Compilado com `dotnet build`; **não testado em Play** nesta sessão.

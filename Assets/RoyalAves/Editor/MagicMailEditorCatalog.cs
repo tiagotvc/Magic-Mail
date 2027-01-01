@@ -46,7 +46,7 @@ namespace RoyalAves.EditorTools
                 case ItemsTypes.HORIZONTAL_STRIPED:return "Foguete horizontal";
                 case ItemsTypes.VERTICAL_STRIPED:return "Foguete vertical";
                 case ItemsTypes.PACKAGE:return "Dinamite";
-                case ItemsTypes.MARMALADE:return "Fogos de artifício";
+                case ItemsTypes.MARMALADE:return "Magic Snitch";
                 case ItemsTypes.MULTICOLOR:return "Poção de cores";
                 case ItemsTypes.FLYING_LETTER:return "Ovo mágico";
                 default:return type+" (legado)";
@@ -96,7 +96,7 @@ namespace RoyalAves.EditorTools
         {
             var choices=Generators.Contains(current)?Generators:Generators.Concat(new[]{current}).ToArray();
             string Label(Spawners value)=>value==Spawners.None?"Nenhum":value==Spawners.HORIZONTAL_STRIPED?"Foguete horizontal":
-                value==Spawners.VERTICAL_STRIPED?"Foguete vertical":value==Spawners.MARMALADE?"Fogos de artifício":
+                value==Spawners.VERTICAL_STRIPED?"Foguete vertical":value==Spawners.MARMALADE?"Magic Snitch":
                 value==Spawners.MULTICOLOR?"Poção de cores":value+" (legado)";
             return (Spawners)EditorGUILayout.IntPopup((int)current,choices.Select(Label).ToArray(),choices.Select(v=>(int)v).ToArray(),GUILayout.Width(250));
         }

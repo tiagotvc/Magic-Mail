@@ -69,6 +69,8 @@ namespace RoyalAves.Effects
         }
         /// true enquanto o baú está na tela (entrada, entrega e saída).
         public static bool IsRunning => instance != null && instance.running;
+        /// true enquanto há entrega marcada para a fase (o baú ainda vai entrar) ou em andamento: o tabuleiro ainda vai mudar.
+        public static bool IsPending => instance != null && (instance.waiting || instance.running);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Init()

@@ -157,7 +157,7 @@ namespace RoyalAves.Meta
             if (!string.IsNullOrEmpty(title)) return title;
             switch (type)
             {
-                case BoostType.Marmalade: return pt ? "Foguete" : "Firework";
+                case BoostType.Marmalade: return "Magic Snitch";
                 case BoostType.Packages: return pt ? "Dinamite" : "Dynamite";
                 case BoostType.MulticolorCandy: return pt ? "Globo de Luz" : "Light Ball";
                 case BoostType.Stripes: return pt ? "Limpa-linha" : "Line Cleaner";
@@ -179,7 +179,7 @@ namespace RoyalAves.Meta
             if (!string.IsNullOrEmpty(text)) return text.Replace("<hl>", "").Replace("</hl>", "");
             switch (type)
             {
-                case BoostType.Marmalade: return pt ? "Comece o nível com um foguete" : "Start the level with a firework";
+                case BoostType.Marmalade: return pt ? "Comece o nível com um Magic Snitch" : "Start the level with a Magic Snitch";
                 case BoostType.Packages: return pt ? "Comece o nível com uma dinamite" : "Start the level with a dynamite";
                 case BoostType.MulticolorCandy: return pt ? "Comece o nível com um globo de luz" : "Start the level with a light ball";
                 case BoostType.Stripes: return pt ? "Comece o nível com um limpa-linha" : "Start the level with a line cleaner";
