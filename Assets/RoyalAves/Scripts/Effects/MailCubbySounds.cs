@@ -24,10 +24,8 @@ namespace RoyalAves.Effects
             if (Time.unscaledTime - lastDoors < 0.06f) return;
             if (doors == null) doors = Resources.Load<AudioClip>(DoorsClip);
             if (doors == null) return;
-            var source = sound.GetComponent<AudioSource>();
-            if (source == null) return;
             lastDoors = Time.unscaledTime;
-            source.PlayOneShot(doors, DoorsVolume * Mathf.Clamp01(ParcelSoundEffects.Volume));
+            RoyalAves.Audio.SoftSounds.Break(doors, DoorsVolume * Mathf.Clamp01(ParcelSoundEffects.Volume));
         }
     }
 }

@@ -27,9 +27,11 @@ namespace RoyalAves.Effects
         /// Chegada pela torção das duas metades (twist.png: cima para a esquerda, baixo para a direita, até a meia volta,
         /// e volta). Desligado = a chegada antiga, a bola inteira girando pelos quadros do giro até frear de frente.
         public static bool TwistArrival = true;
-        /// Tamanho da bola no tabuleiro em relação à arte que ela substitui (1,15 = 15% maior). Os quadros do giro e da
+        /// Tamanho da bola no tabuleiro em relação à arte do prefab (1,9 unidade). Com 0,94 ela ocupa ~0,88 da casa, como
+        /// os outros power-ups. É sempre o mesmo, seja qual for o desenho que estava na peça. Os quadros do giro e da
         /// chegada e os raios acompanham, porque são medidos pela arte parada.
-        public static float BoardScale = 1.15f;
+        public static float BoardScale = 0.94f;
+        public static float BoardSide => 1.9f * BoardScale;
         /// Raio da bola na arte parada, em fração do lado do quadro (os raios nascem e morrem nessa borda).
         public static float Radius = 0.42f;
         /// Quanto sobra da decoração dourada/arco-íris do efeito de uso (clarões, fitas, órbitas, poeira) quando a bola é
@@ -73,11 +75,9 @@ namespace RoyalAves.Effects
             var view = ball.GetSpriteRenderer();
             if (view == null) view = ball.GetComponentInChildren<SpriteRenderer>(true);
             if (view == null) return false;
-            if (!IsRest(view.sprite) && !LightGlobe.IsFrame(view.sprite))
+            if (!LightGlobe.IsFrame(view.sprite))
             {
-                var old = view.sprite;
-                var side = (old != null ? Mathf.Max(old.bounds.size.x, old.bounds.size.y) : 1.9f) * BoardScale;
-                var art = Rest(side);
+                var art = Rest(BoardSide);
                 if (art == null) return false;
                 view.sprite = art;
             }
@@ -430,11 +430,10 @@ namespace RoyalAves.Effects
             if (st != null && st.bomb) { st.core = BombCore; st.glow = BombGlow; st.strength = BombStrength; }
             // light ball parada com outro desenho (a estrela do prefab, devolvida pelo Animator ou pelo reuso da peça): volta ao orbe
             if (st == null && ball != null && CosmicOrb.Active && !spinning && !ball.destroying && ball.Phase == ItemMulticolor.SequencePhase.Idle
-                && view.sprite != null && !CosmicOrb.IsRest(view.sprite) && !LightGlobe.IsFrame(view.sprite))
+                && view.sprite != null && !LightGlobe.IsFrame(view.sprite))
             {
-                var old = view.sprite;
-                var rest = CosmicOrb.Rest(Mathf.Max(old.bounds.size.x, old.bounds.size.y) * CosmicOrb.BoardScale);
-                if (rest != null) view.sprite = rest;
+                var rest = CosmicOrb.Rest(CosmicOrb.BoardSide);
+                if (rest != null && view.sprite != rest) view.sprite = rest;
             }
             var strength = Strength * (st != null ? st.strength : 1f);
             var on = strength > 0.001f && view.enabled && view.sprite != null && (st != null ? st.uses(view) : CosmicOrb.Uses(view));

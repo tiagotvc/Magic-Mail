@@ -2,6 +2,7 @@
 // SweetSugar continuam mandando na regra (escolher, comprar, travar, começar a fase): aqui só se esconde o desenho
 // antigo e se mostra o novo, repassando os toques.
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using RoyalAves.Effects;
 using SweetSugar.Scripts;
@@ -23,16 +24,18 @@ namespace RoyalAves.Meta
         /// Sombra dos ícones dos modificadores: deslocamento (pixels da arte da janela) e cor.
         public static Vector2 IconShadowOffset = new Vector2(5f, -9f);
         public static Color IconShadowColor = new Color(0.30f, 0.12f, 0f, 0.45f);
-        /// Objetivos: tamanho do ícone e distância máxima entre eles.
+        /// Objetivos na modal de missão falha: tamanho do ícone e distância máxima entre eles.
         public static float GoalIconSize = 150f, GoalStep = 190f;
+        /// Distância máxima entre as recompensas.
+        public static float RewardStep = 230f;
 
         PreGameModalView view;
         int difficultyLevel = -1;
         LevelDifficulty difficulty = LevelDifficulty.Normal;
         bool eyeFlamesAdded;
         BoostIcon[] backends = new BoostIcon[0];
-        Image[] goalIcons = new Image[0];
-        TMP_Text[] goalCounts = new TMP_Text[0];
+        Image[] rewardIcons = new Image[0];
+        TMP_Text[] rewardTexts = new TMP_Text[0];
 
         // Vigia: assim que o pré-nível do motor existe na cena, a modal nova assume o desenho dele. Assim não importa
         // por onde o pré-nível é aberto (tela inicial, mapa, repetir fase).
@@ -144,7 +147,7 @@ namespace RoyalAves.Meta
         IEnumerator RefreshAfterLoad() { yield return null; Refresh(); }
         void LateUpdate() { if (view != null) Sync(); }
 
-        public void Refresh() { RefreshGoals(); Sync(); }
+        public void Refresh() { RefreshRewards(); Sync(); }
 
         void Sync()
         {
@@ -169,14 +172,18 @@ namespace RoyalAves.Meta
             var art = hard ? view.panelHard : view.panelNormal;
             if (window != null && art != null) window.sprite = art;
             var miolo = hard ? view.mioloHard : view.mioloNormal;
-            if (view.miolo != null && miolo != null) view.miolo.sprite = miolo;
+            if (view.miolo != null) { if (miolo != null) view.miolo.sprite = miolo; view.miolo.enabled = miolo != null; } // na arte nova a janela já traz o miolo
             var goalsFrame = hard ? view.goalsHard : view.goalsNormal;
             if (view.goalsFrame != null && goalsFrame != null) view.goalsFrame.sprite = goalsFrame;
-            if (view.title != null) view.title.text = "Level " + number;
-            if (view.titleHard != null) view.titleHard.text = "Level " + number;
+            var ring = hard ? view.ringHard : view.ringNormal;
+            if (ring != null) foreach (var slot in view.slots) if (slot.button != null && slot.button.image != null) slot.button.image.sprite = ring;
+            var playCenter = hard ? view.playCenterHard : view.playCenterNormal;
+            if (view.playCenter != null && playCenter != null) view.playCenter.sprite = playCenter;
+            if (view.title != null) view.title.text = (pt ? "Nível " : "Level ") + number;
+            if (view.titleHard != null) view.titleHard.text = (pt ? "Nível " : "Level ") + number;
             if (view.difficultyLabel != null)
                 view.difficultyLabel.text = difficulty == LevelDifficulty.SuperHard ? (pt ? "Super difícil" : "Super Hard") : pt ? "Difícil" : "Hard";
-            if (view.goalsLabel != null) view.goalsLabel.text = pt ? "Objetivos" : "Goals";
+            if (view.goalsLabel != null) view.goalsLabel.text = pt ? "Recompensas" : "Rewards";
             if (view.boostersLabel != null) view.boostersLabel.text = pt ? "Escolha os modificadores" : "Choose your boosters";
             if (view.playLabel != null) view.playLabel.text = pt ? "Jogar" : "Play";
 
@@ -191,65 +198,61 @@ namespace RoyalAves.Meta
             }
         }
 
-        // Objetivos de bloqueador (caixote, grama...) só ganham a quantidade quando o tabuleiro é montado: antes disso
-        // ela vem zerada, então aqui se contam as casas da fase que têm aquele bloco.
-        static int GoalAmount(LevelData level, SweetSugar.Scripts.TargetScripts.TargetSystem.TargetCounter target)
+        struct Reward { public Sprite icon; public string text; }
+
+        // O que a fase paga: moedas, estrelas que ainda faltam nela e, no futuro, os itens dos eventos (é só acrescentar
+        // na lista, a caixa se ajeita sozinha). As moedas saem da pontuação, então aqui vale o prêmio das três estrelas.
+        List<Reward> RewardsOf(int number, bool pt)
         {
-            if (level != null && target.targetLevel != null && target.GetTargetName() == "SugarSquare" &&
-                RoyalAves.Gameplay.BlockerGoals.HasBushGrass(level))
-                return RoyalAves.Gameplay.BlockerGoals.GrassLeft(level);   // inclui a grama que os arbustos vão plantar
-            if (target.count > 0 || level == null || level.fields == null || target.targetLevel == null) return target.count;
-            var name = target.GetTargetName();
-            var fromBoard = RoyalAves.Gameplay.BlockerGoals.Count(level, name);
-            if (fromBoard > 0) return fromBoard;
-            // folhagem e slime contam as casas cobertas (o tipo deles não tem nome na lista de blocos)
-            if (name == "Foliage") return RoyalAves.Gameplay.FoliageLayer.CountCells(level);
-            if (name == "Moss") return RoyalAves.Gameplay.MossLayer.CountCells(level);
-            if (!System.Enum.TryParse(name, out SweetSugar.Scripts.Blocks.SquareTypes block)) return target.count;
-            var cells = 0;
-            foreach (var field in level.fields)
+            var rewards = new List<Reward>();
+            var config = AreaProgressionConfig.Instance;
+            var level = LoadingManager.LoadForPlay(number);
+            var upTo = pt ? "até " : "up to ";
+            if (config != null && level != null)
             {
-                if (field == null || field.levelSquares == null) continue;
-                foreach (var cell in field.levelSquares)
-                    if (cell != null && cell.blocks != null && cell.blocks.Any(layer => layer.squareType == block)) cells++;
+                // a mesma conta de VictoryRewards, que é quem credita
+                var share = number > MetaProgress.LevelsWon ? 1f : config.replayCoinShare;
+                var coins = Mathf.RoundToInt(level.star3 * config.coinsPerPoint * share);
+                if (coins > 0) rewards.Add(new Reward { icon = view.coinIcon, text = upTo + CoinFormat.Short(coins) });
             }
-            return cells;
+            var stars = MetaProgress.StarsLeft(number, config);
+            if (stars > 0) rewards.Add(new Reward { icon = view.starIcon, text = (stars > 1 ? upTo : "") + stars });
+            return rewards;
         }
 
-        void RefreshGoals()
+        void RefreshRewards()
         {
             if (view == null || view.goalsArea == null || view.goalIcon == null || view.goalCount == null) return;
-            var level = LoadingManager.LoadForPlay(Mathf.Max(1, PlayerPrefs.GetInt("OpenLevel", 1)));
-            var targets = level != null ? level.GetTargetContainersForUI() : null;
-            var count = targets != null ? targets.Length : 0;
+            var rewards = RewardsOf(Mathf.Max(1, PlayerPrefs.GetInt("OpenLevel", 1)), LocalizedImage.Current == GameLanguage.Portuguese);
+            var count = rewards.Count;
 
-            if (goalIcons.Length < count)
+            if (rewardIcons.Length < count)
             {
-                var from = goalIcons.Length;
-                System.Array.Resize(ref goalIcons, count); System.Array.Resize(ref goalCounts, count);
+                var from = rewardIcons.Length;
+                System.Array.Resize(ref rewardIcons, count); System.Array.Resize(ref rewardTexts, count);
                 for (var i = from; i < count; i++)
                 {
-                    goalIcons[i] = Instantiate(view.goalIcon, view.goalsArea, false); goalIcons[i].name = "Goal " + (i + 1);
-                    goalCounts[i] = Instantiate(view.goalCount, view.goalsArea, false); goalCounts[i].name = "Goal count " + (i + 1);
+                    rewardIcons[i] = Instantiate(view.goalIcon, view.goalsArea, false); rewardIcons[i].name = "Reward " + (i + 1);
+                    rewardTexts[i] = Instantiate(view.goalCount, view.goalsArea, false); rewardTexts[i].name = "Reward text " + (i + 1);
                 }
             }
 
-            var step = Mathf.Min(GoalStep, (view.goalsArea.rect.width - 40f) / Mathf.Max(1, count));
-            var side = Mathf.Min(GoalIconSize, step * 0.88f);
+            var step = Mathf.Min(RewardStep, (view.goalsArea.rect.width - 40f) / Mathf.Max(1, count));
+            var side = Mathf.Min(view.goalIconSize, step * 0.88f);
             var iconY = view.goalIcon.rectTransform.anchoredPosition.y;
-            var countY = view.goalCount.rectTransform.anchoredPosition.y;
-            for (var i = 0; i < goalIcons.Length; i++)
+            var textY = view.goalCount.rectTransform.anchoredPosition.y;
+            for (var i = 0; i < rewardIcons.Length; i++)
             {
                 var shown = i < count;
-                goalIcons[i].gameObject.SetActive(shown); goalCounts[i].gameObject.SetActive(shown);
+                rewardIcons[i].gameObject.SetActive(shown); rewardTexts[i].gameObject.SetActive(shown);
                 if (!shown) continue;
                 var x = (i - (count - 1) * 0.5f) * step;
-                goalIcons[i].sprite = targets[i].extraObject as Sprite;
-                goalIcons[i].enabled = goalIcons[i].sprite != null;
-                goalIcons[i].rectTransform.sizeDelta = new Vector2(side, side);
-                goalIcons[i].rectTransform.anchoredPosition = new Vector2(x, iconY);
-                goalCounts[i].text = GoalAmount(level, targets[i]).ToString();
-                goalCounts[i].rectTransform.anchoredPosition = new Vector2(x, countY);
+                rewardIcons[i].sprite = rewards[i].icon;
+                rewardIcons[i].enabled = rewards[i].icon != null;
+                rewardIcons[i].rectTransform.sizeDelta = new Vector2(side, side);
+                rewardIcons[i].rectTransform.anchoredPosition = new Vector2(x, iconY);
+                rewardTexts[i].text = rewards[i].text;
+                rewardTexts[i].rectTransform.anchoredPosition = new Vector2(x, textY);
             }
         }
     }

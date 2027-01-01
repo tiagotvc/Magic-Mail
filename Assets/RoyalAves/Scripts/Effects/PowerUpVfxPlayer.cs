@@ -667,15 +667,7 @@ namespace RoyalAves.Effects
         SpriteRenderer Rent(Sprite sprite, int order, bool additiveMaterial)
         {
             SpriteRenderer sr;
-            if (pool.Count > 0) sr = pool.Pop();
-            else
-            {
-                if (poolRoot == null) { poolRoot = new GameObject("Pool").transform; poolRoot.SetParent(transform, false); }
-                var go = new GameObject("VFX");
-                go.transform.SetParent(poolRoot, false);
-                sr = go.AddComponent<SpriteRenderer>();
-                if (defaultMaterial == null) defaultMaterial = sr.sharedMaterial;
-            }
+            sr = pool.Count > 0 ? pool.Pop() : CreateRenderer();
             sr.gameObject.SetActive(true);
             sr.sprite = sprite;
             sr.sharedMaterial = additiveMaterial && additive != null ? MaterialFor(sprite != null ? sprite.texture : null) : defaultMaterial;
@@ -685,6 +677,26 @@ namespace RoyalAves.Effects
             sr.transform.localScale = Vector3.one;
             sr.transform.rotation = Quaternion.identity;
             return sr;
+        }
+
+        SpriteRenderer CreateRenderer()
+        {
+            if (poolRoot == null) { poolRoot = new GameObject("Pool").transform; poolRoot.SetParent(transform, false); }
+            var go = new GameObject("VFX");
+            go.transform.SetParent(poolRoot, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            if (defaultMaterial == null) defaultMaterial = sr.sharedMaterial;
+            return sr;
+        }
+
+        /// Cria as camadas aos poucos antes de uma sequência grande (bônus do fim da fase); criadas na hora do disparo, engasgavam.
+        public System.Collections.IEnumerator Prewarm(int count, int perFrame)
+        {
+            for (var made = 0; made < count && pool.Count < count; made++)
+            {
+                Return(CreateRenderer());
+                if (made % perFrame == perFrame - 1) yield return null;
+            }
         }
 
         // Um material por textura: com um material só, a Unity junta os sprites num lote e desenha todos com a textura do primeiro.

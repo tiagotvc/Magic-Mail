@@ -74,31 +74,8 @@ namespace RoyalAves.Meta
             if (prefab == null) return false;
             var screen = Instantiate(prefab).GetComponent<RoyalLoadingScreen>();
             DontDestroyOnLoad(screen.gameObject);
-            PlayHomeMusic();
             screen.StartCoroutine(screen.Load(sceneName));
             return true;
-        }
-
-        /// Trilha da tela inicial e dos menus. Desligada: a faixa é rápida demais e só a fase toca música
-        /// (o motor, MusicBase, ainda manda tocar a faixa 0 ao voltar para o mapa; PlayHomeMusic a cala).
-        public const bool HomeMusic = false;
-
-        // Com HomeMusic ligada, a trilha da tela inicial começa junto com o carregamento; como o motor não reinicia a
-        // faixa 0 que já está tocando, ela segue sem corte quando o jogo abre. O liga/desliga da música continua no mixer.
-        internal static void PlayHomeMusic()
-        {
-            var player = MusicBase.Instance;
-            if (player == null || player.music == null || player.music.Length == 0) return;
-            var source = player.GetComponent<AudioSource>();
-            if (!HomeMusic)
-            {
-                if (source.isPlaying && source.clip == player.music[0]) source.Stop();
-                return;
-            }
-            if (source.clip == player.music[0] && source.isPlaying) return;
-            source.clip = player.music[0];
-            source.loop = true;
-            source.Play();
         }
 
         IEnumerator Load(string sceneName)

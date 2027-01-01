@@ -32,7 +32,7 @@ namespace RoyalAves.EditorTools
         // Tipos: 0 bambu, 1 folhagem, 2 grama, 3 vaso, 4 abelha, 5 caixote, 6 poção, 7 caixote colorido, 8 slime, 9 runa.
         sealed class Flyer { public Vector2 from, to, bend; public float age, life, spin; public int kind; public Sprite art; }
         readonly List<Flyer> flyers = new List<Flyer>();
-        readonly int[] goalLeft = new int[20]; readonly float[] goalPulse = Enumerable.Repeat(10f, 20).ToArray();      // 10 e 11 areia (Sand.cs, Scroll.cs), 12 espírito (Urn.cs), 13 areia do unicórnio (Unicorn.cs), 14 sarcófago (Sarcophagus.cs), 15 ampulheta (Hourglass.cs), 16 pedra rúnica (RuneStone.cs), 17 cera (Wax.cs), 18 livros e 19 cofre de livros (Books.cs)
+        readonly int[] goalLeft = new int[21]; readonly float[] goalPulse = Enumerable.Repeat(10f, 21).ToArray();      // 10 e 11 areia (Sand.cs, Scroll.cs), 12 espírito (Urn.cs), 13 areia do unicórnio (Unicorn.cs), 14 sarcófago (Sarcophagus.cs), 15 ampulheta (Hourglass.cs), 16 pedra rúnica (RuneStone.cs), 17 cera (Wax.cs), 18 livros e 19 cofre de livros (Books.cs)
         Sprite bambooGoal, grassGoal; Rect lastBoard, goalBox; float lastCell = 1f;
         // Corte da grama: o mesmo efeito do jogo (GrassDefoliateEffect): um risco claro atravessa a casa e, atrás dele,
         // lâminas recortadas da própria arte da grama saltam, giram e caem.
@@ -95,6 +95,7 @@ namespace RoyalAves.EditorTools
             ResetWax();
             ResetBooks();
             ResetSafeBooks();
+            ResetStone();
         }
 
         void OnDisable() { EditorApplication.update -= Tick; ReleaseSlime(); ReleaseRune(); ReleaseWax(); }
@@ -332,11 +333,11 @@ namespace RoyalAves.EditorTools
                     GUILayout.EndArea();
                     break;
                 case "Lower Layer":
-                    if (lowerKind == 1) DrawLowerSand(area); else DrawGrass(area);
+                    if (lowerKind == 2) DrawStone(area); else if (lowerKind == 1) DrawLowerSand(area); else DrawGrass(area);
                     GUILayout.BeginArea(side);
-                    lowerKind = GUILayout.SelectionGrid(lowerKind, LowerKinds, 2);
+                    lowerKind = GUILayout.SelectionGrid(lowerKind, LowerKinds, 3);
                     EditorGUILayout.Space();
-                    if (lowerKind == 1) SandLowerPanel(); else LowerPanel();
+                    if (lowerKind == 2) StonePanel(); else if (lowerKind == 1) SandLowerPanel(); else LowerPanel();
                     GUILayout.EndArea();
                     break;
                 case "Upper Layer":
@@ -687,7 +688,7 @@ namespace RoyalAves.EditorTools
         }
 
         // Igual ao jogo: o que quebra só quebra e conta, sem voar até o quadrinho (0 bambu, 1 folhagem, 2 grama).
-        static bool OnlyBreaks(int kind) => kind <= 2 || kind == VaseGoal || kind == CrateGoal || kind == PotionGoal ||
+        static bool OnlyBreaks(int kind) => kind <= 2 || kind == StoneGoal || kind == VaseGoal || kind == CrateGoal || kind == PotionGoal ||
             kind == ColorCrateGoal || kind == SlimeGoal || kind == RuneGoal;
 
         // from em casas do tabuleiro; delay em segundos.
@@ -705,7 +706,7 @@ namespace RoyalAves.EditorTools
         void DrawIcon(int kind, Vector2 centre, float size, float angle, float alpha, Sprite own = null)
         {
             if (kind == HiveGoal) { DrawBee(centre, size, false, angle, alpha, false); return; }      // a abelha inteira, de asas paradas
-            var sprite = own != null ? own : kind == BookGoal ? (bookArt != null ? bookArt[0] : null) : kind == SafeBookGoal ? safeClosed : kind == WaxGoal ? waxIcon : kind == RuneStoneGoal ? rsIcon : kind == HourglassGoal ? hgIcon : kind == SarcGoal ? sarcLid : kind == SandGoal && sheetArt != null ? sheetArt : kind == SandGoal || kind == SandLowerGoal || kind == UnicornGoal ? sandArt : kind == SpiritGoal ? spiritArt : kind == RuneGoal ? RoyalAves.Effects.RuneArt.Whole : kind == SlimeGoal ? slimeGoalArt : kind == ColorCrateGoal ? colorCrateGoalArt : kind == PotionGoal ? potionGoalArt : kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : kind == CrateGoal ? (crateArt != null ? crateArt[0] : null) : grassGoal;
+            var sprite = own != null ? own : kind == StoneGoal ? stoneLight[0] : kind == BookGoal ? (bookArt != null ? bookArt[0] : null) : kind == SafeBookGoal ? safeClosed : kind == WaxGoal ? waxIcon : kind == RuneStoneGoal ? rsIcon : kind == HourglassGoal ? hgIcon : kind == SarcGoal ? sarcLid : kind == SandGoal && sheetArt != null ? sheetArt : kind == SandGoal || kind == SandLowerGoal || kind == UnicornGoal ? sandArt : kind == SpiritGoal ? spiritArt : kind == RuneGoal ? RoyalAves.Effects.RuneArt.Whole : kind == SlimeGoal ? slimeGoalArt : kind == ColorCrateGoal ? colorCrateGoalArt : kind == PotionGoal ? potionGoalArt : kind == 0 ? bambooGoal : kind == 1 ? folArt : kind == VaseGoal ? vaseWhole : kind == CrateGoal ? (crateArt != null ? crateArt[0] : null) : grassGoal;
             var texture = sprite != null ? sprite.texture : kind == 2 ? grass : null;
             if (texture == null) return;
             float h = size, w = size * texture.width / Mathf.Max(1f, texture.height);

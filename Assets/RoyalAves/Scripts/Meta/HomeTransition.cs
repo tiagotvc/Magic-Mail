@@ -1,4 +1,4 @@
-// Volta da fase vencida para a tela inicial sem a tela de "Loading" do pacote original: a imagem escurece, a cena é
+// Volta da fase (vencida, perdida ou abandonada) para a tela inicial sem a tela de "Loading" do pacote original: a imagem escurece, a cena é
 // recarregada por trás (o mesmo que o "Next" do motor fazia) e a tela inicial aparece clareando.
 // A regra não muda: o próximo nível aberto e o aviso de "abrir o próximo" são gravados como o motor gravava.
 using System.Collections;
@@ -23,7 +23,12 @@ namespace RoyalAves.Meta
         Image veil;
 
         /// Sai da fase vencida para a tela inicial. false = fora de uma fase (nada acontece).
-        public static bool AfterWin()
+        public static bool AfterWin() => LevelManager.THIS != null && Go(LevelManager.THIS.currentLevel + 1);
+
+        /// Sai da fase perdida ou abandonada: a mesma troca, sem abrir o próximo nível.
+        public static bool Leave() => Go(0);
+
+        static bool Go(int nextLevel)
         {
             if (running != null) return true;
             var game = LevelManager.THIS;
@@ -42,15 +47,19 @@ namespace RoyalAves.Meta
             running = go.AddComponent<HomeTransition>();
             running.veil = image;
             if (SoundBase.Instance != null) SoundBase.Instance.PlayOneShot(SoundBase.Instance.click);
-            running.StartCoroutine(running.Run(game.currentLevel + 1));
+            running.StartCoroutine(running.Run(nextLevel));
             return true;
         }
 
         IEnumerator Run(int nextLevel)
         {
             yield return Fade(0f, 1f, FadeOutSeconds);
-            PlayerPrefs.SetInt("OpenLevel", nextLevel);
-            CrosssceneData.openNextLevel = true;
+            Time.timeScale = 1f;
+            if (nextLevel > 0)
+            {
+                PlayerPrefs.SetInt("OpenLevel", nextLevel);
+                CrosssceneData.openNextLevel = true;
+            }
             var switcher = Resources.Load<MapSwitcher>("Scriptable/MapSwitcher");
             SceneManager.LoadScene(switcher != null ? switcher.GetSceneName() : SceneManager.GetActiveScene().name);
             // a cena nova monta a tela inicial nos primeiros quadros: o véu só abre depois

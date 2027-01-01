@@ -1,4 +1,4 @@
-// Vaso: monta o prefab do bloco (Resources/Blocks/26) e o tabuleiro de teste, jogado pelo Playground (não entra na
+// Bússola (antigo vaso): monta o prefab do bloco (Resources/Blocks/26) e o tabuleiro de teste, jogado pelo Playground (não entra na
 // campanha nem na contagem de fases). Pode rodar de novo: só regrava o prefab e o tabuleiro de teste.
 using System;
 using System.IO;
@@ -15,7 +15,7 @@ namespace RoyalAves.EditorTools
 {
     public static class VaseTools
     {
-        const string Menu = "Royal Aves/Elementos/Vaso/";
+        const string Menu = "Royal Aves/Elementos/Bússola/";
         public const string Art = "Assets/RoyalAves/Art/Obstacles/Vase/";
         // O motor carrega o bloco por Resources "Blocks/<nome do tipo>"; o tipo do vaso ainda não tem nome (ver VaseLayer.BlockType).
         public const string PrefabPath = "Assets/RoyalAves/Resources/Blocks/26.prefab";
@@ -42,19 +42,19 @@ namespace RoyalAves.EditorTools
 
         static Sprite LoadSprite(string file) => AssetDatabase.LoadAssetAtPath<Sprite>(Art + file);
 
-        [MenuItem(Menu + "Preparar vaso (prefab e fase de teste)")]
+        [MenuItem(Menu + "Preparar bússola (prefab e fase de teste)")]
         public static void Build()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
-                throw new InvalidOperationException("Prepare o vaso fora do Play Mode.");
+                throw new InvalidOperationException("Prepare a bússola fora do Play Mode.");
             foreach (var file in Directory.GetFiles(Art, "*.png")) AssetDatabase.ImportAsset(file.Replace('\\', '/'), ImportAssetOptions.ForceSynchronousImport);
             Sprite whole = Whole, cracked = Cracked;
             if (whole == null || cracked == null)
-                throw new InvalidOperationException("Imagens do vaso ausentes em " + Art);
+                throw new InvalidOperationException("Imagens da bússola ausentes em " + Art);
             BuildPrefab(whole, cracked);
             BuildTestLayout();
             AssetDatabase.SaveAssets();
-            Debug.Log($"[Vaso] Pronto: prefab em {PrefabPath} e tabuleiro de teste em {TestLayoutPath}. Para ver: menu " + Menu + "Jogar fase de teste.");
+            Debug.Log($"[Bússola] Pronto: prefab em {PrefabPath} e tabuleiro de teste em {TestLayoutPath}. Para ver: menu " + Menu + "Jogar fase de teste.");
         }
 
         static GameObject BuildPrefab(Sprite whole, Sprite cracked)
@@ -145,7 +145,7 @@ namespace RoyalAves.EditorTools
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Saia do Play antes.");
             if (AssetDatabase.LoadAssetAtPath<PlaygroundLayout>(TestLayoutPath) == null)
-                throw new InvalidOperationException("Rode antes: " + Menu + "Preparar vaso (prefab e fase de teste).");
+                throw new InvalidOperationException("Rode antes: " + Menu + "Preparar bússola (prefab e fase de teste).");
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             // O mesmo caminho do botão Jogar da janela do Playground, com o tabuleiro de teste no lugar do da janela.
             SessionState.SetString(Playground.OverrideLayoutKey, TestLayoutPath);

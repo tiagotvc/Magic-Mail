@@ -33,7 +33,7 @@ namespace RoyalAves.Gameplay
             if (breakSound == null || sound == null) return;
             bool chained = Time.unscaledTime - lastBreakTime <= ChainWindow;
             lastBreakTime = Time.unscaledTime;
-            if (!chained) { sound.PlayOneShot(breakSound); return; }
+            if (!chained) { RoyalAves.Audio.SoftSounds.Break(breakSound, 1f); return; }
             // PlayOneShot always starts at zero, so a trimmed start needs its own short-lived voice.
             float offset = Mathf.Clamp(ChainStartOffset, 0, breakSound.length - .05f);
             var reference = sound.GetComponent<AudioSource>();
@@ -41,9 +41,10 @@ namespace RoyalAves.Gameplay
             voice.transform.SetParent(sound.transform, false);
             voice.clip = breakSound;
             voice.playOnAwake = false;
+            RoyalAves.Audio.SoftSounds.Soften(voice);
             if (reference != null)
             {
-                voice.volume = reference.volume;
+                voice.volume = reference.volume * RoyalAves.Audio.SoftSounds.BreakVolume;
                 voice.spatialBlend = reference.spatialBlend;
                 voice.outputAudioMixerGroup = reference.outputAudioMixerGroup;
             }

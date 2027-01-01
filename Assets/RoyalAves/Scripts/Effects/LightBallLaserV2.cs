@@ -515,6 +515,7 @@ namespace RoyalAves.Effects
                 go.transform.SetParent(view.transform.parent != null ? view.transform.parent : view.transform, false);
                 root = go.transform;
             }
+            root.gameObject.SetActive(true);      // fica desligada entre um uso e outro (Stop)
             view.sortingOrder = LaserOrder + 3;      // a bola fica por cima dos feixes que saem dela
             white = MakeSprite("Branco", LaserOrder + 4, whiteMaterial, view.transform);
             white.transform.localPosition = new Vector3(0f, 0f, -0.001f);
@@ -664,6 +665,7 @@ namespace RoyalAves.Effects
         {
             var was = running;
             running = false;
+            var live = view != null && view.gameObject.activeInHierarchy;
             foreach (var beam in beams)
             {
                 beam.alive = false; beam.mark = null;
@@ -675,7 +677,12 @@ namespace RoyalAves.Effects
                 mark.alive = false; mark.on = false; mark.piece = null; mark.target = null;
                 if (mark.glow != null) mark.glow.enabled = false;
                 // a marca volta para a nossa raiz: a peça vai ser destruída e levaria a cópia junto
-                if (mark.lit != null) { mark.lit.enabled = false; if (root != null) mark.lit.transform.SetParent(root, false); }
+                if (mark.lit != null)
+                {
+                    mark.lit.enabled = false;
+                    if (live && root != null) mark.lit.transform.SetParent(root, false);
+                    else { Kill(mark.lit); mark.lit = null; }      // no meio de um desligamento o Unity não deixa trocar o pai
+                }
             }
             foreach (var flash in flashes) { flash.alive = false; if (flash.sr != null) flash.sr.enabled = false; }
             if (streaks != null && streaks.Alive) streaks.Hide();
@@ -688,6 +695,10 @@ namespace RoyalAves.Effects
             Kill(white); white = null;
             if (spin != null) { spin.Stop(); Kill(spin.gameObject); spin = null; }
             StopSound(charge); charge = null;
+            // A bola volta para o estoque e é reaproveitada: ao renascer, Item.HideSprites(false) religa todo SpriteRenderer de
+            // objeto ativo dentro dela, e os restos deste uso acendiam de uma vez (o clarão em cima da bola recém-criada).
+            // Com a raiz desligada ele não os alcança.
+            if (root != null) { if (live) root.gameObject.SetActive(false); else DropRoot(); }
             if (view != null)
             {
                 if (was && withBurst && Kit.burst != null && view.gameObject.activeInHierarchy)
@@ -703,6 +714,17 @@ namespace RoyalAves.Effects
         }
 
         void OnDisable() { if (running) Stop(false); }
+
+        // Joga fora os desenhos do uso; o próximo Launch monta outros.
+        void DropRoot()
+        {
+            foreach (var beam in beams) if (beam.strip.Alive) beam.strip.Kill();
+            foreach (var mark in marks) if (mark.lit != null) Kill(mark.lit);
+            beams.Clear(); marks.Clear(); flashes.Clear();
+            glow = corona = orbit = null; gather = gatherCore = null; streaks = stars = null;
+            if (root != null) Kill(root.gameObject);
+            root = null;
+        }
 
         void OnDestroy()
         {

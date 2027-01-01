@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3588563df0cf94246aa6dc413ca98428, type: 3}
+  m_Name: StoneFloorArt
+  m_EditorClassIdentifier: Assembly-CSharp::RoyalAves.Effects.StoneFloorArt
+  dark:
+  - {fileID: 21300000, guid: 9ad794d99de655d40a98035fe0d59d75, type: 3}
+  - {fileID: 21300000, guid: 70da47ebd204b42428da5cdde31f5788, type: 3}
+  - {fileID: 21300000, guid: b5fe5084e44b9984faddc97992944076, type: 3}
+  - {fileID: 21300000, guid: 18ee454c422efb741ae3d7ade175dbec, type: 3}
+  - {fileID: 21300000, guid: 5a96261cb98b5ed439a5e8ca0c62ce30, type: 3}
+  - {fileID: 21300000, guid: 808bab0953ca2294885963ed05134b88, type: 3}
+  - {fileID: 21300000, guid: 87ea24c238b3050459a23be0da129be8, type: 3}
+  - {fileID: 21300000, guid: 6d20b298a0806484ca8630b5fafed269, type: 3}
+  light:
+  - {fileID: 21300000, guid: 3e59e444dd8afc042b2f5b78605ca3c3, type: 3}
+  - {fileID: 21300000, guid: 878d34211bf377d4c8e9005ae698b7a9, type: 3}
+  - {fileID: 21300000, guid: 77c727dab35f04a4ab61900811e3199a, type: 3}
+  - {fileID: 21300000, guid: 3ea6e424f7e3cec4b93bb5a4d02dfc9c, type: 3}
+  - {fileID: 21300000, guid: d204291832bcc0a4986a61d9bd80b801, type: 3}
+  - {fileID: 21300000, guid: de22134e41f3eae4f842085feaafcff7, type: 3}
+  - {fileID: 21300000, guid: 2bcaa6ad6e546cf41a74c7cff5143290, type: 3}
+  - {fileID: 21300000, guid: 1609919ee71071341b44786a599aa21d, type: 3}
+  bitsDark: {fileID: 2800000, guid: de09256616b2ecc4c9f07b9747a5b7bc, type: 3}
+  bitsLight: {fileID: 2800000, guid: a62e48201091ce24db3e3ce857a88ce3, type: 3}
+  dust: {fileID: 2800000, guid: 74fa7db370041384590ee89f2b77b77f, type: 3}
+  goal: {fileID: 21300000, guid: 3e59e444dd8afc042b2f5b78605ca3c3, type: 3}
+  breakSound: {fileID: 8300000, guid: 12c993105c8d4091bc049751d56bc2d1, type: 3}
+  darkVolume: 0.45
+  lightVolume: 0.5

@@ -24,7 +24,7 @@ namespace RoyalAves.EditorTools
         const int TemplateLevel = 23;
         const string GameScene = "Assets/SweetSugar/Scenes/game.unity";
 
-        // Casas do teste: coluna, linha, cor (0 vermelho, 1 amarelo, 2 verde) e camadas.
+        // Casas do teste: coluna, linha, cor (0 rosa, 1 amarelo, 2 verde) e camadas.
         static readonly (int col, int row, int kind, int layers)[] Crates =
         {
             (1, 2, 0, 4), (2, 2, 0, 3), (5, 2, 1, 3), (6, 2, 1, 4),
@@ -93,7 +93,7 @@ namespace RoyalAves.EditorTools
             var data = Playground.Clone(source);
             data.fields = data.fields.Take(1).ToList();
             data.currentSublevelIndex = data.selectedTutorial = 0;
-            data.colorLimit = 4;   // roxo, verde, amarelo e vermelho
+            data.colorLimit = 5;   // as cinco peças: o caixote verde precisa da poção verde
             var field = data.fields[0];
             int rows = field.maxRows, cols = field.maxCols;
             if (rows != 8 || cols != 8) throw new InvalidOperationException("A fase modelo precisa ser 8x8.");

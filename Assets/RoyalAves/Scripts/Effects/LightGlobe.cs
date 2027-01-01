@@ -61,7 +61,7 @@ namespace RoyalAves.Effects
             if (loaded && loadedFolder == folder && (twist == null || twist[0] != null)) return;
             loaded = true; loadedFolder = folder;
             // mesmo tamanho da arte parada no tabuleiro, qualquer que seja a escala com que ela foi importada
-            var restScale = IsRest(rest) ? rest.pixelsPerUnit / rest.rect.width : RestPixelsPerUnit / RestPixels;
+            var restScale = CosmicOrb.Active ? 1f / CosmicOrb.BoardSide : IsRest(rest) ? rest.pixelsPerUnit / rest.rect.width : RestPixelsPerUnit / RestPixels;
             twist = Sheet(folder, "twist", TwistCount, Cell * restScale);
             spin = Sheet(folder, "spin", SpinCount, Cell * restScale);
             if (twist == null || spin == null) twist = spin = null;

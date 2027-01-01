@@ -1,6 +1,6 @@
-// Vaso (tipo "em camadas", 1 casa, 2 golpes): ocupa a casa sem peça embaixo. O primeiro golpe (combinação numa casa
-// vizinha ou power-up) RACHA o vaso; o segundo QUEBRA: a própria arte rachada se parte em cacos grandes, a boca salta
-// para cima e despenca, e a casa fica livre. Mexer nele (dedo passando por cima) faz o vaso balançar no pé.
+// Bússola (no código ainda "Vase", nome de quando era um vaso; tipo "em camadas", 1 casa, 2 golpes): ocupa a casa sem peça embaixo. O primeiro golpe (combinação numa casa
+// vizinha ou power-up) RACHA a bússola; o segundo QUEBRA: a própria arte rachada se parte (aro em pedaços, vidro em
+// cacos), o ponteiro salta girando e despenca, e a casa fica livre. Mexer nela (dedo passando por cima) faz balançar.
 //
 // Como o golpe é percebido (igual ao Arbusto, sem mexer no motor): a camada é "não destrutível" para o motor não aplicar
 // a remoção genérica dele, e o vaso observa o marcador de golpe da casa (Square.destroyIteration).
@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace RoyalAves.Gameplay
 {
-    [AddComponentMenu("Royal Aves/Vaso")]
+    [AddComponentMenu("Royal Aves/Bússola")]
     [RequireComponent(typeof(Square), typeof(SpriteRenderer))]
     public sealed class VaseLayer : MonoBehaviour
     {
@@ -21,9 +21,9 @@ namespace RoyalAves.Gameplay
         /// Golpes para remover: o primeiro racha, o segundo quebra.
         public const int Hits = 2;
         /// Altura do vaso em relação à casa, e o quanto ele desce do centro (fração da casa).
-        public static float Fit = 0.84f, Drop = 0f;
-        /// Largura em relação à arte (1 = proporção original): um pouco mais largo, para encolher mais na altura que na largura.
-        public static float Wide = 1.09f;
+        public static float Fit = 0.88f, Drop = 0f;
+        /// Largura em relação à arte (1 = proporção original).
+        public static float Wide = 1f;
         /// Golpe que racha: tempo do balanço (segundos), ângulo (graus) e o quanto amassa.
         public static float HitSeconds = 0.5f, HitAngle = 9f, HitSquash = 0.10f;
         /// Toque: tempo do balanço (segundos) e ângulo (graus).
@@ -32,17 +32,17 @@ namespace RoyalAves.Gameplay
         public static float Swings = 2.5f;
         /// Golpes mais próximos que isto contam como um só (segundos).
         public static float HitWindow = 0.08f;
-        /// Farelos de cerâmica ao rachar e ao quebrar.
+        /// Farelos ao rachar e ao quebrar.
         public static int CrackCrumbs = 7, BreakCrumbs = 16;
-        /// Cores dos farelos: cerâmica clara, roxo e dourado do vaso.
+        /// Cores dos farelos: aro rosado claro e escuro, vidro lilás e dourado do pino.
         public static readonly Color[] Ceramic =
         {
-            new Color(0.98f, 0.80f, 0.70f), new Color(0.93f, 0.68f, 0.58f), new Color(0.56f, 0.13f, 0.83f), new Color(1.00f, 0.74f, 0.13f),
+            new Color(0.93f, 0.58f, 0.54f), new Color(0.72f, 0.33f, 0.30f), new Color(0.93f, 0.90f, 1.00f), new Color(1.00f, 0.74f, 0.13f),
         };
 
-        [Tooltip("Vaso inteiro.")]
+        [Tooltip("Bússola inteira.")]
         [SerializeField] private Sprite whole;
-        [Tooltip("Vaso rachado (depois do primeiro golpe). É esta arte que se parte em cacos.")]
+        [Tooltip("Bússola rachada (depois do primeiro golpe). É esta arte que se parte em cacos.")]
         [SerializeField] private Sprite cracked;
 
         Square layer, cell;
@@ -72,7 +72,7 @@ namespace RoyalAves.Gameplay
             marker.enabled = false;      // quem desenha é o filho, preso pelo pé
             var field = cell.field;
             unit = field.squareWidth * Mathf.Abs(field.transform.lossyScale.x);
-            var holder = new GameObject("Vaso") { layer = gameObject.layer };
+            var holder = new GameObject("Bussola") { layer = gameObject.layer };
             foot = holder.transform;
             foot.SetParent(transform, false);
             var own = transform.lossyScale;

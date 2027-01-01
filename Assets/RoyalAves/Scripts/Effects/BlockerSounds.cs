@@ -1,6 +1,7 @@
 // Sons dos bloqueadores (Resources/Audio/Blockers). No jogo tocam pela fonte de som do jogo, no volume dos efeitos;
 // fora do jogo (janela Royal Magic/Blockers) quem toca é quem preencher PreviewSound.
 using System.Collections.Generic;
+using RoyalAves.Audio;
 using SweetSugar.Scripts;
 using UnityEngine;
 
@@ -14,6 +15,7 @@ namespace RoyalAves.Effects
         public const string FoliageRustle = "foliage_rustle", FoliageBreak = "foliage_break";
         public const string HiveBee = "hive_bee", HiveVisit = "hive_visit", HiveArrive = "hive_arrive";
         public const string CrateTouch = "crate_touch", CratePlank = "crate_plank", CrateIron = "crate_iron", CrateBreak = "crate_break";
+        public const string BookBreak = "book_break";
         public const string PotionTouch = "potion_touch", PotionBreak = "potion_break";
         public const string PortalPass = "portal_pass";
         public const string SlimePop = "slime_pop";
@@ -32,7 +34,10 @@ namespace RoyalAves.Effects
             if (!clips.TryGetValue(clip, out var audio) || audio == null) clips[clip] = audio = Resources.Load<AudioClip>(Folder + clip);
             if (audio == null) return;
             lastPlayed[clip] = now;
-            if (!Application.isPlaying) { PreviewSound?.Invoke(audio, volume); return; }
+            // a passagem pelo portal não é quebra: segue no volume dela
+            var soft = clip != PortalPass;
+            if (!Application.isPlaying) { PreviewSound?.Invoke(audio, soft ? volume * SoftSounds.BreakVolume : volume); return; }
+            if (soft) { SoftSounds.Break(audio, volume * Mathf.Clamp01(ParcelSoundEffects.Volume)); return; }
             var sound = SoundBase.Instance;
             var source = sound != null ? sound.GetComponent<AudioSource>() : null;
             if (source != null) source.PlayOneShot(audio, volume * Mathf.Clamp01(ParcelSoundEffects.Volume));

@@ -82,6 +82,7 @@ namespace RoyalAves.Effects
                 if (parcel.IsFinishing) return;
                 parcel.PlayHitReaction();
                 if (BoxBreakEffect.Handles(visual)) BoxBreakEffect.Chips(visual, at);
+                else if (BookBlockerArt.Is(visual)) Soft3DElementEffect.Burst(visual, BookBreakEffect.Light, 3, 0.45f);
                 else Soft3DElementEffect.Burst(visual, ChipColor(top.type), 3, 0.45f);
                 return;
             }

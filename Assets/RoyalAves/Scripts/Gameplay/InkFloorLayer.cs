@@ -19,6 +19,7 @@ namespace RoyalAves.Gameplay
         public bool IsRemoving => removed;
         SpriteRenderer visual;
         GrassOrganicBorder organicBorder;
+        StoneFloorVisual stone;      // pedra no lugar da grama (todas as fases sem arbusto)
         Square cell;
         Vector3 baseVisualScale;
         Vector3 baseVisualPosition;
@@ -28,7 +29,13 @@ namespace RoyalAves.Gameplay
         {
             visual = GetComponent<SpriteRenderer>();
             cell = transform.parent != null ? transform.parent.GetComponent<Square>() : null;
-            if (cell != null)
+            var level = LevelManager.THIS != null ? LevelManager.THIS.levelData : null;
+            if (cell != null && cell.field != null && StoneFloorArt.UsedIn(level))
+            {
+                stone = gameObject.AddComponent<StoneFloorVisual>();
+                stone.Setup(visual, cell, remainingLayers, level.levelNum);
+            }
+            else if (cell != null)
             {
                 organicBorder = GetComponent<GrassOrganicBorder>();
                 if (organicBorder == null) organicBorder = gameObject.AddComponent<GrassOrganicBorder>();
@@ -69,7 +76,12 @@ namespace RoyalAves.Gameplay
             if (visual == null || cell == null) return;
             var exposedInk = cell.subSquares.LastOrDefault(layer => layer.GetComponent<InkFloorLayer>() != null);
             bool visible = !removed && exposedInk == GetComponent<Square>();
-            if (organicBorder != null)
+            if (stone != null)
+            {
+                stone.Show(visible);
+                visual.enabled = false;
+            }
+            else if (organicBorder != null)
             {
                 organicBorder.Show(visual, cell, visible);
                 visual.enabled = false;
@@ -88,19 +100,22 @@ namespace RoyalAves.Gameplay
             var sprite = source.sprite;
             if (!CountsAsObjective)
             {
-                GrassDefoliateEffect.Play(source, manager, false);
+                if (stone != null) StoneBreakEffect.Play(source, manager, true);
+                else GrassDefoliateEffect.Play(source, manager, false);
                 boardCell.CompleteLayerRemoval(layer);
                 return;
             }
             var counters = data.TargetCounters.Where(counter =>
                 counter.collectingAction == CollectingTypes.Destroy &&
                 counter.extraObjects != null && counter.extraObjects.Contains(sprite)).ToArray();
-            GrassDefoliateEffect.Play(source, manager, true, () =>
+            System.Action complete = () =>
             {
                 if (boardCell == null || layer == null || manager == null || manager.levelData != data) return;
                 if (!boardCell.CompleteLayerRemoval(layer)) return;
                 foreach (var counter in counters) counter.changeCount(-1);
-            });
+            };
+            if (stone != null) { StoneBreakEffect.Play(source, manager, false, complete); stone.Show(false); }
+            else GrassDefoliateEffect.Play(source, manager, true, complete);
             source.enabled = false;
         }
     }

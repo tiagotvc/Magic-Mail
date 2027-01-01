@@ -27,7 +27,7 @@ namespace RoyalAves.EditorTools
         static readonly Goal[] Goals =
         {
             new Goal { name = "Foliage", text = "Remova a folhagem", failed = "Ainda há folhagem", types = new[] { 22 }, fromBoardSprite = true },
-            new Goal { name = BlockerGoals.Vases, text = "Quebre os vasos", failed = "Ainda há vasos", types = new[] { 26 },
+            new Goal { name = BlockerGoals.Vases, text = "Quebre as bússolas", failed = "Ainda há bússolas", types = new[] { 26 },
                 icon = "Assets/RoyalAves/Art/Obstacles/Vase/vase.png" },
             new Goal { name = BlockerGoals.Bushes, text = "Pode os arbustos", failed = "Ainda há arbustos", types = new[] { 24 },
                 icon = "Assets/RoyalAves/Art/Obstacles/Bush/bush-stage-1.png" },

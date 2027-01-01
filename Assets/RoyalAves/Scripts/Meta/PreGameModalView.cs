@@ -22,6 +22,7 @@ namespace RoyalAves.Meta
             public Button button;
             [Tooltip("O miolo do botão: amarelo (não escolhido) ou verde (escolhido).")] public Image center;
             public Image icon;
+            [Tooltip("Vidro da bola, por cima do ícone. Só na arte nova; a modal de derrota não tem.")] public Image glass;
             [Tooltip("Bolinha verde com o +: aparece quando o jogador não tem nenhum.")] public GameObject plus;
             [Tooltip("Bolinha vermelha com a quantidade.")] public GameObject count;
             public TMP_Text countText;
@@ -38,6 +39,9 @@ namespace RoyalAves.Meta
         public TMP_Text title, goalsLabel, boostersLabel, playLabel;
         public Slot[] slots = new Slot[0];
         [Tooltip("Miolo do botão não escolhido e escolhido.")] public Sprite centerIdle, centerSelected;
+        [Tooltip("Miolo de quem não tem nenhum (cinza). Vazio = arte antiga, só com dois miolos.")] public Sprite centerEmpty;
+        [Tooltip("Vidro por cima do ícone em cada estado: tem e não ativou, ativo e não tem.")] public Sprite glassIdle, glassSelected, glassEmpty;
+        [Tooltip("Tempo do ilimitado em texto curto (1h 3m): o símbolo de infinito é uma imagem à parte.")] public bool compactTimer;
         [Tooltip("Ícone da dinamite (os outros dois vêm da arte viva do power-up).")] public Sprite bombIcon;
 
         [Tooltip("Cadeado do modificador que ainda não foi apresentado.")] public Sprite lockIcon;
@@ -49,16 +53,23 @@ namespace RoyalAves.Meta
         [Tooltip("Borda da janela na fase normal e na difícil (a borda padrão das modais grandes).")] public Sprite panelNormal, panelHard;
         [Tooltip("Miolo da janela, por cima da borda.")] public Image miolo;
         [Tooltip("Arte do miolo na fase normal e na difícil.")] public Sprite mioloNormal, mioloHard;
+        [Tooltip("Aro das bolas na fase normal e na difícil.")] public Sprite ringNormal, ringHard;
+        [Tooltip("Miolo do botão Jogar e a arte dele na fase normal (verde) e na difícil (roxa).")] public Image playCenter;
+        public Sprite playCenterNormal, playCenterHard;
         [Tooltip("Quanto o cabeçalho passa do topo da janela (arte): na fase difícil as caveiras sobem mais.")]
         public float aboveNormal = 125f, aboveHard = 330f;
+        [Tooltip("Largura da moldura e altura da arte da janela, usadas para caber na tela.")]
+        public float frameWidth = FrameWidth, panelHeight = PanelHeight;
         [HideInInspector] public bool hard;
 
-        [Header("Objetivos")]
+        [Header("Recompensas (na modal de missão falha, objetivos)")]
+        [Tooltip("Ícones das recompensas da fase.")] public Sprite coinIcon, starIcon;
         [Tooltip("Retângulo atrás dos objetivos.")] public Image goalsFrame;
         [Tooltip("Arte do retângulo na fase normal e na difícil.")] public Sprite goalsNormal, goalsHard;
         [Tooltip("Área do retângulo dos objetivos; os ícones são criados aqui dentro.")] public RectTransform goalsArea;
         public Image goalIcon;
         public TMP_Text goalCount;
+        [Tooltip("Tamanho máximo do ícone de objetivo.")] public float goalIconSize = 150f;
 
         // Tamanho na tela: fração comum de todas as modais (RoyalAves.UI.ModalFit.WidthFraction / HeightFraction).
 
@@ -76,8 +87,8 @@ namespace RoyalAves.Meta
             if (area.width <= 0f || area.height <= 0f) return;
             // O cabeçalho passa do topo da janela: a altura total conta com ele.
             var above = hard ? aboveHard : aboveNormal;
-            var TotalHeight = PanelHeight + above; var RibbonAbove = above;
-            var scale = RoyalAves.UI.ModalFit.Scale(area, FrameWidth, TotalHeight);
+            var TotalHeight = panelHeight + above; var RibbonAbove = above;
+            var scale = RoyalAves.UI.ModalFit.Scale(area, frameWidth, TotalHeight);
             var parent = panel.parent;
             var inherited = parent != null && Mathf.Abs(parent.lossyScale.x) > 0.0001f ? Mathf.Abs(screen.lossyScale.x / parent.lossyScale.x) : 1f;
             panel.localScale = new Vector3(scale * inherited, scale * inherited, 1f);

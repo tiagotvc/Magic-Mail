@@ -16,7 +16,7 @@ namespace RoyalAves.EditorTools
     public sealed partial class BlockersPreviewWindow
     {
         const int SandGoal = 10, SandLowerGoal = 11;
-        static readonly string[] LowerKinds = { "Grama", "Areia" };
+        static readonly string[] LowerKinds = { "Grama", "Areia", "Pedra" };
         const string SandArtPath = "Assets/RoyalAves/Art/Obstacles/Sand/sand.png";
         static readonly string[] SandShape = { "........", "........", "..SSSS..", ".SSSSSS.", ".SSSSSS.", "..SSSS..", "........", "........" };
 

@@ -26,6 +26,8 @@ namespace RoyalAves.Meta
         void OnEnable()
         {
             image = GetComponent<Image>();
+            // O fundo da partida fica nítido: o material da cena desfocava a arte (e custava caro no celular).
+            image.material = null;
             checkedLevel = -1;
             normalSprite = null;
         }

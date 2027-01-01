@@ -75,6 +75,15 @@ namespace RoyalAves.Meta
 
         public static bool HasNextArea(AreaProgressionConfig config) => Data.areaIndex + 1 < config.areas.Count;
 
+        /// Quantas estrelas ainda dá para ganhar nesta fase (a mesma regra de RecordWin).
+        public static int StarsLeft(int level, AreaProgressionConfig config)
+        {
+            var record = Data.records.Find(r => r.level == level);
+            var previous = record != null && record.awardedStars > 0 ? record.awardedStars
+                : level <= Data.highestLevelWon ? (config != null ? config.starsPerFirstWin : 1) : 0;
+            return Mathf.Clamp(3 - previous, 0, 3);
+        }
+
         /// Credits only newly earned stars, including improvements on replays.
         public static int RecordWin(int level, AreaProgressionConfig config)
         {

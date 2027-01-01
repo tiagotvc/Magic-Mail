@@ -107,6 +107,8 @@ namespace RoyalAves.EditorTools
         // Caixote novo (5 estados): o desenho ocupa a imagem inteira, com a largura que o desenho da caixa antiga tinha (1,853 unidade).
         public const string CrateV2Folder = "Assets/RoyalAves/Art/Obstacles/CrateV2/";
         public const float CrateV2CanvasUnits = 1.853f;
+        // Livro liso que entra no lugar do caixote: a mesma altura dele na casa.
+        public const string BookAsset = "Assets/RoyalAves/Art/Obstacles/Layered/Books/livro-1.png";
         public const string GrassFloorAsset = "Assets/RoyalAves/Art/Obstacles/grass.png";
         public const string GrassSparseAsset = "Assets/RoyalAves/Art/Obstacles/grass-sparse.png";
         public const float FloorCanvasUnits = 1.95f;
@@ -214,6 +216,7 @@ namespace RoyalAves.EditorTools
             path == XIconAsset ? CanvasPixelsPerUnit(path, XCanvasUnits) :
             // Caixas (SolidBlock): os três estados no tamanho da arte antiga (2,04 unidades por quadro).
             path.StartsWith(BoxStatesFolder) ? CanvasPixelsPerUnit(path, BoxCanvasUnits) :
+            path == BookAsset ? CanvasPixelsPerUnit(path, CrateV2CanvasUnits) :
             path.StartsWith(CrateV2Folder) ? CanvasPixelsPerUnit(path, CrateV2CanvasUnits) :
             // Seeker com hélice (render 3D de 512 px): o maior lado do desenho com ~1,85 unidade, como o escaravelho.
             path == SeekerIconAsset && RoyalAves.Effects.SeekerHeli.Enabled ? CanvasPixelsPerUnit(path, SeekerCanvasUnits) :

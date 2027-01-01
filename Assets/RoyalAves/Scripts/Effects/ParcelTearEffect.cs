@@ -73,14 +73,16 @@ namespace RoyalAves.Effects
                     burstStarted = true;
                     transform.localRotation = restRotation;
                     // Caixa de madeira: quebra em cacos da própria arte (antes eram lascas genéricas, BoxBreakEffect.Burst).
-                    if(BoxBreakEffect.IsCrateV2(visual)){BlockerSounds.Play(BlockerSounds.CrateBreak,1f,0.03f);WoodShards.BreakCrate(visual);}
+                    var book=BookBlockerArt.Is(visual);
+                    if(book){BlockerSounds.Play(BlockerSounds.BookBreak,1f,0.05f);BookBreakEffect.Play(visual);}
+                    else if(BoxBreakEffect.IsCrateV2(visual)){BlockerSounds.Play(BlockerSounds.CrateBreak,1f,0.03f);WoodShards.BreakCrate(visual);}
                     else if(BoxBreakEffect.Handles(visual))SpriteShatterEffect.Play(visual);
                     else if(soft3D)Soft3DElementEffect.Burst(visual,new Color(.77f,.43f,.16f));
                     else if (cabinet) FallingBoardDebris.ShatterCabinet(visual);
                     else FallingBoardDebris.ShatterWood(visual, 1);
-                    BreakAccent.Play(visual, CrateTones, cabinet ? 2f : 1f);
+                    BreakAccent.Play(visual, book ? BookBreakEffect.Tones : CrateTones, cabinet ? 2f : 1f);
                     if (cabinet) ParcelSoundEffects.Play(1);
-                    if(!soft3D && !BoxBreakEffect.Handles(visual))ParcelSparkEffect.Play(visual, true);
+                    if(!soft3D && !book && !BoxBreakEffect.Handles(visual))ParcelSparkEffect.Play(visual, true);
                     visual.enabled = false;
                 }
                 yield return null;

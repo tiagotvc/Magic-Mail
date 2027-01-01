@@ -182,6 +182,13 @@ namespace RoyalAves.Effects
             if (p != null) p.PlaySeekerWhirl(follow, seconds, CellSize, strength);
         }
 
+        /// Barril TNT chegando: vento circular em volta dele durante o giro.
+        public static void PlayTntWind(Transform follow, float seconds)
+        {
+            var p = Player;
+            if (p != null) p.PlayTntWind(follow, seconds, CellSize);
+        }
+
         /// Color bomb parada: brilho permanente (raios coloridos e halo quente). null = sem prefab dos efeitos.
         public static PowerUpVfxPlayer.IdleGlow PlayLightBallIdle(Transform follow)
         {

@@ -1,4 +1,4 @@
-// Royal Magic/Blockers, aba Layered > Vaso: o mesmo balanço (VaseLayer.RockPose), os mesmos recortes e o mesmo lançamento
+// Royal Magic/Blockers, aba Layered > Bússola (antigo vaso): o mesmo balanço (VaseLayer.RockPose), os mesmos recortes e o mesmo lançamento
 // dos cacos do jogo (VaseShards.Pieces / Throw), num tabuleiro de mentira. Clique = golpe; passar o mouse = toque.
 using RoyalAves.Effects;
 using RoyalAves.Gameplay;
@@ -11,7 +11,7 @@ namespace RoyalAves.EditorTools
     public sealed partial class BlockersPreviewWindow
     {
         const int VaseGoal = 3;
-        static readonly string[] LayeredKinds = { "Arbusto", "Vaso", "Caixote", "Poções", "Caixote cor", "Unicórnio", "Sarcófago", "Livros" };
+        static readonly string[] LayeredKinds = { "Arbusto", "Bússola", "Caixote", "Poções", "Caixote cor", "Unicórnio", "Sarcófago", "Livros" };
         static readonly string[] VaseShape = { "........", "........", "..V..V..", "...VV...", "...VV...", "..V..V..", "........", "V......V" };
 
         sealed class Shard { public int piece; public Vector2 at, speed; public float spin, angle, age; }
@@ -116,8 +116,8 @@ namespace RoyalAves.EditorTools
 
         void VasePanel()
         {
-            EditorGUILayout.LabelField("Vaso (Layered)", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("1 casa, 2 golpes: o primeiro racha, o segundo quebra em cacos grandes (a boca salta e despenca).\nClique num vaso: golpe. Passe o mouse: mexe nele (balança no pé).", MessageType.None);
+            EditorGUILayout.LabelField("Bússola (Layered)", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox("1 casa, 2 golpes: o primeiro racha, o segundo quebra em cacos grandes (o ponteiro salta girando).\nClique numa bússola: golpe. Passe o mouse: mexe nela (balança).", MessageType.None);
             if (GUILayout.Button("Recomeçar")) ResetVase();
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Tamanho", EditorStyles.boldLabel);
@@ -140,7 +140,7 @@ namespace RoyalAves.EditorTools
             EditorGUILayout.Space();
             if (vaseWhole == null || vaseCracked == null)
             {
-                EditorGUILayout.HelpBox("Arte não importada. Rode: Royal Aves > Elementos > Vaso > Preparar vaso.", MessageType.Warning);
+                EditorGUILayout.HelpBox("Arte não importada. Rode: Royal Aves > Elementos > Bússola > Preparar bússola.", MessageType.Warning);
                 if (GUILayout.Button("Recarregar artes")) LoadArt();
             }
             if (GUILayout.Button("Jogar fase de teste (Play)")) VaseTools.PlayTestLevel();

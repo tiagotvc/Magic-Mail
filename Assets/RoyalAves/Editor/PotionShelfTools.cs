@@ -24,7 +24,7 @@ namespace RoyalAves.EditorTools
         const int TemplateLevel = 23;
         const string GameScene = "Assets/SweetSugar/Scenes/game.unity";
 
-        // R = armário vermelho, Y = amarelo, . = peça.
+        // R = armário rosa, Y = amarelo, . = peça.
         static readonly string[] TestLayout =
         {
             "........",
@@ -101,7 +101,7 @@ namespace RoyalAves.EditorTools
             var data = Playground.Clone(source);
             data.fields = data.fields.Take(1).ToList();
             data.currentSublevelIndex = data.selectedTutorial = 0;
-            data.colorLimit = 4;   // roxo, verde, amarelo e vermelho: as cores dos dois armários entram
+            data.colorLimit = 4;   // caldeirão, moeda, diamante e escudo: as cores dos dois armários entram
             var field = data.fields[0];
             int rows = TestLayout.Length, cols = TestLayout[0].Length;
             if (field.maxRows != rows || field.maxCols != cols)

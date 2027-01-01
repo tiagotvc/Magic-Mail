@@ -26,12 +26,12 @@ namespace RoyalAves.Gameplay
     [RequireComponent(typeof(Square), typeof(SpriteRenderer))]
     public sealed class PotionShelfLayer : MonoBehaviour, IColorHit
     {
-        /// Tipos de bloco, um por cor, na ordem de KindNames (28 = vermelha ... 32 = roxa). Valores sem nome em
+        /// Tipos de bloco, um por cor, na ordem de KindNames (28 = rosa ... 32 = roxa). Valores sem nome em
         /// SquareTypes: o motor carrega o prefab pelo número.
         public const SquareTypes FirstType = (SquareTypes)28;
-        public static readonly string[] KindNames = { "vermelha", "amarela", "verde", "azul", "roxa" };
-        /// Índice de cor da peça (item.color) que quebra cada poção: maçã, pedra amarela, trevo, livro e caldeirão.
-        public static readonly int[] PieceColor = { 3, 2, 1, 4, 0 };
+        public static readonly string[] KindNames = { "rosa", "amarela", "verde", "azul", "roxa" };
+        /// Índice de cor da peça (item.color) que quebra cada poção e cada caixote: diamante rosa, moeda, poção verde, escudo e caldeirão.
+        public static readonly int[] PieceColor = { 2, 1, 4, 3, 0 };
         public static SquareTypes TypeOf(int kind) => (SquareTypes)((int)FirstType + kind);
         public static bool Is(SquareTypes type) => (int)type >= (int)FirstType && (int)type < (int)FirstType + KindNames.Length;
 
@@ -52,7 +52,7 @@ namespace RoyalAves.Gameplay
 
         [Tooltip("O armário vazio.")]
         [SerializeField] private Sprite cabinet;
-        [Tooltip("As poções, na ordem: vermelha, amarela, verde, azul, roxa.")]
+        [Tooltip("As poções, na ordem: rosa, amarela, verde, azul, roxa.")]
         [SerializeField] private Sprite[] potions;
         [Tooltip("Cor de cada poção (índice na lista acima): 0..2 em cima, 3..5 embaixo, da esquerda para a direita.")]
         [SerializeField] private int[] slots = new int[Slots];

@@ -40,17 +40,17 @@ namespace RoyalAves.Gameplay
         public static float ShakeSeconds = 0.22f, ShakeSquash = 0.055f;
         public static float SpecialGap = 0.2f;
 
-        /// Tons das farpas de cada cor (escuro, claro, miolo), na ordem vermelho, amarelo, verde, azul, roxo.
+        /// Tons das farpas de cada cor (escuro, claro, miolo), na ordem rosa, amarelo, verde, azul, roxo.
         public static readonly Color[][] Tones =
         {
-            new[] { new Color(0.55f, 0.02f, 0.05f), new Color(0.95f, 0.16f, 0.16f), new Color(1f, 0.55f, 0.50f) },
+            new[] { new Color(0.60f, 0.02f, 0.32f), new Color(0.96f, 0.15f, 0.56f), new Color(1f, 0.58f, 0.80f) },
             new[] { new Color(0.80f, 0.55f, 0.00f), new Color(1f, 0.86f, 0.12f), new Color(1f, 0.96f, 0.60f) },
             new[] { new Color(0.08f, 0.42f, 0.02f), new Color(0.30f, 0.82f, 0.10f), new Color(0.70f, 0.98f, 0.52f) },
             new[] { new Color(0.03f, 0.26f, 0.66f), new Color(0.12f, 0.58f, 0.98f), new Color(0.58f, 0.82f, 1f) },
             new[] { new Color(0.36f, 0.05f, 0.55f), new Color(0.70f, 0.22f, 0.92f), new Color(0.88f, 0.62f, 1f) },
         };
 
-        [Tooltip("0 vermelho, 1 amarelo, 2 verde, 3 azul, 4 roxo.")]
+        [Tooltip("0 rosa, 1 amarelo, 2 verde, 3 azul, 4 roxo.")]
         [SerializeField] private int kind;
         [Tooltip("Estados do caixote: inteiro, uma tábua, duas tábuas, ferros.")]
         [SerializeField] private Sprite[] states;

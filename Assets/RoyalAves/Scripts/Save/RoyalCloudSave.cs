@@ -145,6 +145,8 @@ namespace RoyalAves.Save
         {
             if (provider == null || !provider.IsSignedIn || busy || Status == CloudSaveStatus.Connecting) return;
             if (Time.realtimeSinceStartup < nextCheck) return;
+            // ler o save inteiro custa um quadro: espera o bônus do fim da fase terminar
+            if (LevelManager.THIS != null && LevelManager.THIS.gameStatus == GameState.PreWinAnimations) return;
             nextCheck = Time.realtimeSinceStartup + UploadEverySeconds;
             _ = UploadIfChangedAsync();
         }

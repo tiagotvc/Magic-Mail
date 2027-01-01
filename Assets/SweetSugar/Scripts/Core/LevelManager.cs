@@ -1083,6 +1083,10 @@ namespace SweetSugar.Scripts.Core
             ItemMonoBehaviour.finishBonusCounter = 0;
             FindMatches();
             yield return new WaitWhile(() => findMatchesStarted);
+            // Correio Mágico: o tabuleiro para por inteiro antes de as jogadas começarem a saltar.
+            yield return WaitBoardSettled(.25f, EndSettleTimeout);
+            var bonusData = levelData;
+            var launchInterval = MoveBonusLaunch.IntervalFor(levelData.limit);
             // Correio Mágico: antes de o foguete ser apresentado as jogadas que sobram viram só pontos.
             if (levelData.limitType == LIMIT.MOVES && levelData.limit > 0 && !RoyalAves.Meta.PowerUpUnlocks.IsUnlocked(ItemsTypes.HORIZONTAL_STRIPED))
             {
@@ -1120,19 +1124,33 @@ namespace SweetSugar.Scripts.Core
                 var target = candidates[Random.Range(0, candidates.Count)];
                 target.NextType = Random.value < .5f ? ItemsTypes.HORIZONTAL_STRIPED : ItemsTypes.VERTICAL_STRIPED;
                 pendingPlacements++;
-                target.ChangeType(created =>
-                {
-                    PowerUpFormation.Born(created);
-                    pendingPlacements--;
-                }, false, false);
                 levelData.limit--;
-                yield return new WaitForSeconds(.08f);
+                // Correio Mágico: o line cleaner salta do contador de jogadas e só vira power-up quando cai na casa.
+                MoveBonusLaunch.Fly(target, target.NextType, levelData.limit, () =>
+                {
+                    if (levelData != bonusData) return;
+                    if (target == null || !target.gameObject.activeInHierarchy || target.destroying || target.square == null ||
+                        target.square.IsItemLocked || target.NextType == ItemsTypes.NONE)
+                    {
+                        // A peça sumiu durante o salto: a jogada vale os mesmos pontos de quando não há casa livre.
+                        Score += 100;
+                        pendingPlacements--;
+                        return;
+                    }
+                    target.ChangeType(created =>
+                    {
+                        PowerUpFormation.Born(created);
+                        pendingPlacements--;
+                    }, false, false);
+                });
+                yield return new WaitForSeconds(launchInterval);
             }
             // Finish placing the whole batch before launching it. Wait for actual placement/glow,
             // rather than a guessed pause between explosions.
             yield return new WaitUntil(() => pendingPlacements == 0);
             yield return new WaitWhile(() => field.GetComponentInChildren<PowerUpBirthGlow>() != null);
-            yield return new WaitForSeconds(.18f);
+            MoveBonusLaunch.End();
+            yield return new WaitForSeconds(remainingMoves > 0 ? MoveBonusLaunch.BeforeFire : .18f);
             yield return FireCampaignWinSpecials();
             if (Application.isEditor)
                 Debug.Log($"[Campaign bonus] level={currentLevel} remainingMoves={remainingMoves} " +
@@ -1144,6 +1162,7 @@ namespace SweetSugar.Scripts.Core
         {
             float quietSince = -1f;
             int quietFrame = -1;
+            var fireInterval = MoveBonusLaunch.FireIntervalFor(field.GetAllExtaItems().Count());
             while (gameStatus == GameState.PreWinAnimations)
             {
                 var item = field.GetAllExtaItems().FirstOrDefault(candidate => candidate != null &&
@@ -1190,8 +1209,8 @@ namespace SweetSugar.Scripts.Core
                     : null;
                 if (partner != null) item.Check(item, partner);
                 else item.DestroyItem(showScore: true, playerActivated: true);
-                // One launch per frame: ordered activation with overlapping effects and no timed gap.
-                yield return null;
+                // Correio Mágico: um disparo de cada vez, com um respiro curto entre eles (os efeitos ainda se sobrepõem).
+                yield return new WaitForSeconds(fireInterval);
             }
         }
 

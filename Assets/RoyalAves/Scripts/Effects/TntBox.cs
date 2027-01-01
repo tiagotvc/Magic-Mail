@@ -28,9 +28,9 @@ namespace RoyalAves.Effects
         public static Vector2 DialCentre = new Vector2(0.498f, 0.439f);
         public static float DialRadius = 0.134f;
 
-        /// Tempo mínimo da chegada, em segundos, e quantas voltas o barril dá nesse tempo (freando até parar de frente).
-        public static float ArrivalSeconds = 0.55f;
-        public static float ArrivalTurns = 2f;
+        /// Tempo da chegada, em segundos, e quantas voltas o barril dá nesse tempo (freando até parar de frente).
+        public static float ArrivalSeconds = 0.5f;
+        public static float ArrivalTurns = 4f;
         /// Quanto o giro freia no fim (0 = velocidade constante, 1 = para suave; acima de ~0,6 os últimos quadros engasgam).
         public static float ArrivalBrake = 0.45f;
 

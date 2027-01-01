@@ -36,6 +36,8 @@ namespace RoyalAves.Meta
         readonly List<GameObject> goals = new List<GameObject>();
         BoostType offered = BoostType.None;
         bool leaving;
+        bool adWatched;            // um vídeo por derrota; além disso cada modificador tem as horas dele (BoostAdCooldown)
+        Vector3 playRest, playAlone;
 
         /// true = a modal assumiu a janela (ou já tinha assumido). false = falta o prefab: vale a modal de derrota antiga.
         public static bool Install(GameObject menu)
@@ -68,6 +70,11 @@ namespace RoyalAves.Meta
             dim = view.dim != null ? view.dim.GetComponent<Image>() : null;
             if (dim != null) dimAlpha = dim.color.a;
 
+            // com o vídeo já usado o botão azul some e o "De novo" vai para o meio dos dois
+            playRest = view.play.transform.localPosition;
+            var freeRest = view.play.transform.parent.InverseTransformPoint(extra.free.transform.position);
+            playAlone = new Vector3((playRest.x + freeRest.x) * 0.5f, playRest.y, playRest.z);
+
             view.play.onClick.AddListener(Retry);
             view.close.onClick.AddListener(Leave);
             extra.free.onClick.AddListener(WatchForBooster);
@@ -89,7 +96,7 @@ namespace RoyalAves.Meta
 
         void Begin()
         {
-            clock = 0f; leaving = false; adAskedAt = -10f; offered = BoostType.None;
+            clock = 0f; leaving = false; adWatched = false; adAskedAt = -10f; offered = BoostType.None;
             picked.Clear();
             ShowGoals();
             Enter();
@@ -175,7 +182,7 @@ namespace RoyalAves.Meta
         void WatchForBooster()
         {
             var init = InitScript.Instance;
-            if (init == null || offered == BoostType.None || Time.unscaledTime - adAskedAt < 1.5f) return;
+            if (init == null || adWatched || offered == BoostType.None || Time.unscaledTime - adAskedAt < 1.5f) return;
             var ready = AdReady();
 #if UNITY_EDITOR
             var simulate = !ready;
@@ -189,6 +196,7 @@ namespace RoyalAves.Meta
             init.PrepareBoosterReward(type, 1, () =>
             {
                 BoostAdCooldown.Start(type);
+                adWatched = true;
                 if (this != null && InfiniteBoosters.RemainingFor(type) <= TimeSpan.Zero) picked.Add(type);   // já entra na próxima tentativa
             });
             if (simulate) init.ShowReward();
@@ -197,6 +205,9 @@ namespace RoyalAves.Meta
 
         void SyncFree(bool pt)
         {
+            if (extra.free.gameObject.activeSelf == adWatched) extra.free.gameObject.SetActive(!adWatched);
+            view.play.transform.localPosition = adWatched ? playAlone : playRest;
+            if (adWatched) { extra.badge.gameObject.SetActive(false); return; }
             var offers = Offers();
             offered = offers.Count == 0 ? BoostType.None : offers[(int)(clock / Mathf.Max(0.2f, BadgeSeconds)) % offers.Count];
             var can = offered != BoostType.None && AdAvailable();
@@ -239,6 +250,7 @@ namespace RoyalAves.Meta
         {
             if (leaving) return;
             leaving = true;
+            if (HomeTransition.Leave()) return;      // com o véu, sem a tela de "Loading" antiga do pacote
             if (oldMap != null) oldMap.onClick.Invoke(); else gameObject.SetActive(false);
         }
 

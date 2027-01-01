@@ -118,6 +118,34 @@ namespace RoyalAves.Effects
 
         const float HalfPixelsPerUnit = 128f; // matches capsule-half-left/right.png's import setting
 
+        // Uma vez só por desenho: recriar o sprite a cada disparo recalculava o contorno da arte (engasgo) e nunca o apagava.
+        static readonly Dictionary<(Texture2D, int), Sprite> sprites = new Dictionary<(Texture2D, int), Sprite>();
+
+        static Sprite SpriteFor(Texture2D texture, float pixelsPerUnit)
+        {
+            var key = (texture, Mathf.RoundToInt(pixelsPerUnit * 100f));
+            if (sprites.TryGetValue(key, out var made) && made != null) return made;
+            made = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f), pixelsPerUnit);
+            made.hideFlags = HideFlags.HideAndDontSave;
+            sprites[key] = made;
+            return made;
+        }
+
+        static Sprite NozzleFor(Texture2D texture, Sprite hull) => SpriteFor(texture, texture.height / (hull.bounds.size.y * 0.78f));
+
+        /// Prepara os desenhos ao carregar a fase, para o primeiro disparo não pagar por isso.
+        public static void Preload()
+        {
+            var data = Data;
+            if (data == null) return;
+            foreach (var half in new[] { data.HalfLeft, data.HalfRight })
+            {
+                if (half == null) continue;
+                var hull = SpriteFor(half, HalfPixelsPerUnit);
+                if (data.EngineNozzle != null) NozzleFor(data.EngineNozzle, hull);
+            }
+        }
+
         static Transform BuildHalf(Transform parent, RocketSplitEffectData data, Texture2D texture, Texture2D nozzleTexture, Material flameMat, Vector3 from, Vector3 to,
             bool horizontal, int sortOrder, float duration, float overshoot, bool rightHalf, float bodyHeight)
         {
@@ -128,8 +156,7 @@ namespace RoyalAves.Effects
             // A rocket launched at an edge still sends its outward half off the board.
             if (Vector2.Distance(from,to)<.01f)
                 to=from+(horizontal?Vector3.right:Vector3.up)*(rightHalf ? .001f : -.001f);
-            var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
-                new Vector2(0.5f, 0.5f), HalfPixelsPerUnit);
+            var sprite = SpriteFor(texture, HalfPixelsPerUnit);
 
             var half = new GameObject("RocketHalf");
             half.transform.SetParent(parent, true);
@@ -154,10 +181,7 @@ namespace RoyalAves.Effects
             {
                 // Keep the original hull artwork intact. Only the separate nozzle is generated.
                 // Diameter matches the 0.34-unit flame wake at the normal board scale.
-                var nozzleHeight = sprite.bounds.size.y * 0.78f;
-                var nozzleSprite = Sprite.Create(nozzleTexture,
-                    new Rect(0, 0, nozzleTexture.width, nozzleTexture.height),
-                    new Vector2(0.5f, 0.5f), nozzleTexture.height / nozzleHeight);
+                var nozzleSprite = NozzleFor(nozzleTexture, sprite);
                 // Recess most of the motor into the hull; only the short exhaust lip protrudes.
                 nozzleLength = nozzleSprite.bounds.size.x * 0.30f;
                 var nozzle = new GameObject("EngineNozzle");

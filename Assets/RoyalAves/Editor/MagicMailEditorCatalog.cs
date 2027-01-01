@@ -58,12 +58,12 @@ namespace RoyalAves.EditorTools
             {
                 case SquareTypes.EmptySquare:return "Chão normal";
                 case SquareTypes.SolidBlock:return "Caixa de madeira";
-                case SquareTypes.SugarSquare:return "Grama";
+                case SquareTypes.SugarSquare:return "Pedra de chão";
                 case RoyalAves.Gameplay.FoliageLayer.BlockType:return "Folhagem (esconde e prende a peça, 1 golpe)";
                 case RoyalAves.Gameplay.MossLayer.BlockType:return "Slime mágico (cobre a peça)";
                 case RoyalAves.Gameplay.BushLayer.BlockType:return "Arbusto (2×2, 5 golpes, espalha grama)";
                 case RoyalAves.Gameplay.RuneLayer.BlockType:return "Runa (só power-up quebra)";
-                case RoyalAves.Gameplay.VaseLayer.BlockType:return "Vaso (2 golpes: racha e quebra)";
+                case RoyalAves.Gameplay.VaseLayer.BlockType:return "Bússola (2 golpes: racha e quebra)";
                 case (SquareTypes)33:return "Caixote vermelho (até 4 camadas, só pela cor ou power-up)";
                 case (SquareTypes)34:return "Caixote amarelo (cor)";
                 case (SquareTypes)35:return "Caixote verde (cor)";

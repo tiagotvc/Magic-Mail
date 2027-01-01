@@ -153,7 +153,7 @@ namespace RoyalAves.EditorTools
             // poção de cores: a arte nova do color bomb (o líquido vivo é ligado em StepFuses)
             if (ColorPotion.HasArt) iconLightBall = ColorPotion.RestSprite;
             // orbe cósmico: a arte atual do color bomb (chegada e giro pelos quadros do LightGlobe, raios Tesla em StepFuses)
-            if (CosmicOrb.Active) iconLightBall = CosmicOrb.Rest(1.9f);
+            if (CosmicOrb.Active) iconLightBall = CosmicOrb.Rest(CosmicOrb.BoardSide);
             ColorPotion.PreviewSound = PlayPreviewSound;      // os sons da poção tocam aqui na janela também
             FireworkRocket.PreviewSound = PlayPreviewSound; FireworkRocket.PreviewLoop = PlayPreviewLoop;
             BoosterSounds.PreviewSound = PlayPreviewSound;
@@ -1032,6 +1032,29 @@ namespace RoyalAves.EditorTools
             Fire(() => LaunchSeeker(cell));
         }
 
+        // Seeker luck no preview: mesma decolagem do seeker, com a arte luck no lugar da normal (a divisão em três vem do SeekerLuck, só no jogo).
+        void WithLuck(System.Action launch)
+        {
+            var luck = FireworkRocket.LuckRestSprite;
+            if (luck == null) { Debug.LogWarning("[Correio Mágico] Arte do seeker luck não encontrada (luck-rest)."); return; }
+            var keep = iconSeeker; iconSeeker = luck;
+            try { launch(); } finally { iconSeeker = keep; }
+        }
+        void FireSeekerLuck(Vector2Int cell) { Fire(() => WithLuck(() => LaunchSeeker(cell))); }
+        void FireSeekersLuck()
+        {
+            Fire(() =>
+            {
+                var targets = new[] { new Vector2Int(2, 4), new Vector2Int(5, 2), new Vector2Int(7, 5) };
+                for (var i = 0; i < targets.Length; i++)
+                {
+                    var target = targets[i];
+                    queuedTimes.Add(clock + 0.15f * i);
+                    queued.Add(() => WithLuck(() => LaunchSeeker(target)));
+                }
+            });
+        }
+
         void FireSeekers()
         {
             Fire(() =>
@@ -1568,6 +1591,7 @@ namespace RoyalAves.EditorTools
             arrivals.Add(new MockArrival { sr = sr, kind = kind, start = clock, scale = sr.transform.localScale, rest = sr.sprite, still = top != null,
                 frames = kind == PowerUpKind.Ball ? ballFrames : kind == PowerUpKind.Seeker && !FireworkRocket.IsRest(sr.sprite) ? seekerFrames : null });
             player.PlayArrival(sr.transform, kind, 1f);
+            if (kind == PowerUpKind.Bomb && TntBox.IsRest(sr.sprite) && TntBox.FramesFor(sr) != null) player.PlayTntWind(sr.transform, TntBox.ArrivalSeconds, 1f);
             if (kind == PowerUpKind.Seeker && seekerFrames == null && !FireworkRocket.IsRest(sr.sprite))
             {
                 if (bug == null) player.PlaySeekerWhirl(sr.transform, player.presence.seekerSeconds, 1f, player.whirl.arrivalWind);
@@ -1626,18 +1650,19 @@ namespace RoyalAves.EditorTools
                 // caixa TNT e globo de luz: as chegadas próprias, como no PowerUpArrivalMotion
                 var box = arrival.kind == PowerUpKind.Bomb && TntBox.IsRest(arrival.rest) ? TntBox.FramesFor(arrival.sr) : null;
                 var globe = arrival.kind == PowerUpKind.Ball && LightGlobe.IsRest(arrival.rest) && LightGlobe.HasArt;
-                var total = box != null ? Mathf.Max(player.presence.ArrivalSeconds(arrival.kind), TntBox.ArrivalSeconds) : player.presence.ArrivalSeconds(arrival.kind);
+                var total = box != null ? TntBox.ArrivalSeconds : player.presence.ArrivalSeconds(arrival.kind);
                 var ended = t >= total;
                 var potion = ColorPotion.IsRest(arrival.rest) || FireworkRocket.IsRest(arrival.rest);      // a poção e o fogo de artifício não giram: só o salto de entrada
-                player.presence.ArrivalPose(arrival.kind, t, out var scale, out var phase, arrival.kind != PowerUpKind.Bomb && !potion);      // a bomba não gira ao chegar
+                player.presence.ArrivalPose(arrival.kind, box != null ? t * player.presence.ArrivalSeconds(arrival.kind) / Mathf.Max(0.05f, total) : t, out var scale, out var phase, arrival.kind != PowerUpKind.Bomb && !potion);      // a bomba não gira ao chegar
                 if (arrival.still) { if (ended) arrivals.RemoveAt(i); continue; }
-                arrival.sr.transform.localScale = ended ? arrival.scale : Vector3.Scale(arrival.scale, new Vector3(scale.x, scale.y, 1f));
+                var lantern = arrival.kind == PowerUpKind.Seeker && FireworkRocket.LanternArt && FireworkRocket.IsRest(arrival.rest);      // a lanterna já nasce no tamanho certo, como no jogo
+                arrival.sr.transform.localScale = ended || lantern ? arrival.scale : Vector3.Scale(arrival.scale, new Vector3(scale.x, scale.y, 1f));
                 if (box != null || globe)
                 {
                     var own = ended ? arrival.rest : box != null ? TntBox.ArrivalFrame(t / total) : LightGlobe.ArrivalFrame(t / total);
                     if (own != null) { arrival.sr.sprite = own; arrival.sr.sharedMaterial = MaterialFor(own); }
                 }
-                else if (potion) { }
+                else if (potion) { if (arrival.kind == PowerUpKind.Seeker && FireworkRocket.LanternArt && FireworkRocket.IsRest(arrival.rest)) { var wing = ended ? arrival.rest : FireworkRocket.FlapFrame(arrival.rest, t / Mathf.Max(0.05f, total) * Mathf.Max(1f, Mathf.Round(total / FireworkRocket.ArrivalFlapBeatSeconds))); if (wing != null) { arrival.sr.sprite = wing; arrival.sr.sharedMaterial = MaterialFor(wing); } } }
                 else if (arrival.frames != null)
                 {
                     var sprite = ended ? arrival.rest : arrival.frames[Mathf.FloorToInt(phase * arrival.frames.Length) % arrival.frames.Length];
@@ -1693,6 +1718,25 @@ namespace RoyalAves.EditorTools
 
         void FireArrivalLineV2() { Fire(() => ArriveLineV2(ComboA)); }
 
+        // Seeker luck (laranja e prata): a mesma chegada do giro, com a arte luck no lugar da normal.
+        void ArriveLuck(Vector2Int cell)
+        {
+            var luck = FireworkRocket.LuckRestSprite;
+            if (luck == null) { Debug.LogWarning("[Correio Mágico] Arte do seeker luck não encontrada (luck-rest)."); return; }
+            var keep = iconSeeker; iconSeeker = luck;
+            try { Arrive(PowerUpKind.Seeker, cell); } finally { iconSeeker = keep; }
+        }
+        void FireArrivalLuck() { Fire(() => ArriveLuck(ComboA)); }
+
+        // Seeker bomba e seeker line cleaner (os personagens do combo): a mesma chegada, para comparar a cor com o seeker normal.
+        void ArriveCargo(Vector2Int cell, bool bomb)
+        {
+            var art = FireworkRocket.CargoSprite(bomb);
+            if (art == null) { Debug.LogWarning("[Correio Mágico] Arte do seeker de combo não encontrada (" + (bomb ? "bomb" : "line") + "-rest)."); return; }
+            var keep = iconSeeker; iconSeeker = art;
+            try { Arrive(PowerUpKind.Seeker, cell); } finally { iconSeeker = keep; }
+        }
+
         void FireArrivalAll()
         {
             Fire(() =>
@@ -1701,6 +1745,9 @@ namespace RoyalAves.EditorTools
                 After(0.15f, () => Arrive(PowerUpKind.Ball, new Vector2Int(3, 3)));
                 After(0.3f, () => Arrive(PowerUpKind.Seeker, new Vector2Int(5, 3)));
                 After(0.45f, () => ArriveLineV2(new Vector2Int(7, 3)));
+                After(0.6f, () => ArriveLuck(new Vector2Int(8, 3)));
+                After(0.75f, () => ArriveCargo(new Vector2Int(0, 4), true));
+                After(0.9f, () => ArriveCargo(new Vector2Int(1, 4), false));
             });
         }
 
@@ -2411,6 +2458,13 @@ namespace RoyalAves.EditorTools
                 if (GUILayout.Button("Seeker no centro")) FireSeeker(new Vector2Int(4, 3));
                 if (GUILayout.Button("Seeker na borda")) FireSeeker(new Vector2Int(7, 5));
                 if (GUILayout.Button("Seeker em 3 alvos")) FireSeekers();
+                EditorGUILayout.LabelField("Seeker luck (laranja e prata)", EditorStyles.boldLabel);
+                if (GUILayout.Button("Luck no centro")) FireSeekerLuck(new Vector2Int(4, 3));
+                if (GUILayout.Button("Luck na borda")) FireSeekerLuck(new Vector2Int(7, 5));
+                if (GUILayout.Button("Luck em 3 alvos")) FireSeekersLuck();
+                EditorGUILayout.LabelField("Line cleaner", EditorStyles.boldLabel);
+                if (GUILayout.Button("Line cleaner horizontal")) FireLine(new Vector2Int(4, 3), true, true, true);
+                if (GUILayout.Button("Line cleaner vertical")) FireLine(new Vector2Int(4, 3), false, true, true);
             }
             }
             if (sideTab == 0)
@@ -2436,9 +2490,12 @@ namespace RoyalAves.EditorTools
                 if (GUILayout.Button("Bomba")) FireArrival(PowerUpKind.Bomb);
                 if (GUILayout.Button("Globo")) FireArrival(PowerUpKind.Ball);
                 if (GUILayout.Button("Giro")) FireArrival(PowerUpKind.Seeker);
+                if (GUILayout.Button("Luck")) FireArrivalLuck();
+                if (GUILayout.Button("Seeker bomba")) Fire(() => ArriveCargo(ComboA, true));
+                if (GUILayout.Button("Seeker line cleaner")) Fire(() => ArriveCargo(ComboA, false));
                 if (GUILayout.Button("Line")) FireArrivalLineV2();
                 if (GUILayout.Button("X")) FireArrival(PowerUpKind.Line);
-                if (GUILayout.Button("Os quatro")) FireArrivalAll();
+                if (GUILayout.Button("Todos")) FireArrivalAll();
             }
             }
             if (sideTab == 2)

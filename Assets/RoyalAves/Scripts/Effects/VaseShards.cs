@@ -1,6 +1,6 @@
-// Quebra do vaso em cacos grandes: a própria arte do vaso é recortada em pedaços (a boca em duas metades, a barriga em
-// seis placas, o pé em dois) e cada caco voa girando e cai. A boca salta primeiro para cima e despenca. Os cacos
-// correm no tabuleiro (o vaso já foi removido). A janela Royal Magic/Blockers usa os mesmos recortes e o mesmo
+// Quebra da bússola: a própria arte rachada é recortada em pedaços (o ponteiro inteiro, o vidro em oito cacos e o aro em
+// seis pedaços) e cada um voa girando e cai. O ponteiro salta primeiro para cima e despenca. Os pedaços correm no
+// tabuleiro (a bússola já foi removida). A janela Royal Magic/Blockers usa os mesmos recortes e o mesmo
 // lançamento no preview.
 using System.Collections;
 using System.Collections.Generic;
@@ -11,20 +11,36 @@ namespace RoyalAves.Effects
 {
     public static class VaseShards
     {
-        /// Recortes em fração da imagem (x para a direita, y para cima). 0 e 1: boca; 2 a 7: barriga; 8 e 9: pé.
-        public static readonly Vector2[][] Pieces =
+        /// Recortes em fração da imagem (x para a direita, y para cima). 0: ponteiro; 1 a 8: vidro; 9 a 14: aro.
+        public static readonly Vector2[][] Pieces = Cut();
+        const int LastGlass = 8;
+
+        // Os cortes do aro em 125 e 311 graus são os das rachaduras da arte. O vidro é cortado em volta do ponteiro.
+        static Vector2[][] Cut()
         {
-            new[] { new Vector2(0.12f, 1.00f), new Vector2(0.40f, 1.00f), new Vector2(0.37f, 0.62f), new Vector2(0.12f, 0.64f) },
-            new[] { new Vector2(0.40f, 1.00f), new Vector2(0.88f, 1.00f), new Vector2(0.88f, 0.64f), new Vector2(0.37f, 0.62f) },
-            new[] { new Vector2(0.00f, 0.64f), new Vector2(0.37f, 0.62f), new Vector2(0.30f, 0.40f), new Vector2(0.00f, 0.36f) },
-            new[] { new Vector2(0.37f, 0.62f), new Vector2(0.66f, 0.63f), new Vector2(0.70f, 0.42f), new Vector2(0.30f, 0.40f) },
-            new[] { new Vector2(0.66f, 0.63f), new Vector2(1.00f, 0.64f), new Vector2(1.00f, 0.38f), new Vector2(0.70f, 0.42f) },
-            new[] { new Vector2(0.00f, 0.36f), new Vector2(0.30f, 0.40f), new Vector2(0.38f, 0.13f), new Vector2(0.00f, 0.12f) },
-            new[] { new Vector2(0.30f, 0.40f), new Vector2(0.70f, 0.42f), new Vector2(0.64f, 0.14f), new Vector2(0.38f, 0.13f) },
-            new[] { new Vector2(0.70f, 0.42f), new Vector2(1.00f, 0.38f), new Vector2(1.00f, 0.12f), new Vector2(0.64f, 0.14f) },
-            new[] { new Vector2(0.10f, 0.13f), new Vector2(0.50f, 0.135f), new Vector2(0.50f, 0.00f), new Vector2(0.10f, 0.00f) },
-            new[] { new Vector2(0.50f, 0.135f), new Vector2(0.90f, 0.13f), new Vector2(0.90f, 0.00f), new Vector2(0.50f, 0.00f) },
-        };
+            const float glass = 0.385f, rim = 0.5f;
+            Vector2 tip = new Vector2(0.735f, 0.740f), tail = new Vector2(0.280f, 0.278f), left = new Vector2(0.410f, 0.585f), right = new Vector2(0.585f, 0.415f);
+            Vector2 At(float degrees, float radius) => new Vector2(0.5f + Mathf.Cos(degrees * Mathf.Deg2Rad) * radius, 0.5f + Mathf.Sin(degrees * Mathf.Deg2Rad) * radius);
+            Vector2 G(float degrees) => At(degrees, glass);
+            Vector2[] Rim(float from, float to)
+            {
+                var middle = (from + to) * 0.5f;
+                return new[] { At(from, rim), At((from + middle) * 0.5f, rim), At(middle, rim), At((to + middle) * 0.5f, rim), At(to, rim), At(to, glass), At(middle, glass), At(from, glass) };
+            }
+            return new[]
+            {
+                new[] { tip, left, tail, right },
+                new[] { left, G(125f), G(105f), G(85f) },
+                new[] { left, G(85f), G(65f), G(45f), tip },
+                new[] { left, G(175f), G(150f), G(125f) },
+                new[] { left, tail, G(225f), G(200f), G(175f) },
+                new[] { right, tail, G(225f), G(247f), G(268f) },
+                new[] { right, G(268f), G(290f), G(311f) },
+                new[] { right, G(311f), G(333f), G(355f) },
+                new[] { right, G(355f), G(20f), G(45f), tip },
+                Rim(125f, 185f), Rim(185f, 245f), Rim(245f, 311f), Rim(311f, 365f), Rim(365f, 425f), Rim(425f, 485f),
+            };
+        }
 
         /// Queda (casas por segundo ao quadrado), vida de cada caco (segundos) e quando começa a sumir (fração da vida).
         public static float Gravity = 13f, Life = 0.95f, FadeFrom = 0.7f;
@@ -41,23 +57,25 @@ namespace RoyalAves.Effects
         /// Lançamento do caco: velocidade (casas por segundo, y para cima), giro (graus por segundo) e atraso.
         public static void Throw(int index, out Vector2 speed, out float spin, out float delay)
         {
-            var away = Centre(index) - new Vector2(0.5f, 0.40f);
+            var away = Centre(index) - new Vector2(0.5f, 0.46f);
             var turn = Random.value < 0.5f ? -1f : 1f;
-            if (index < 2)
+            if (index == 0)
             {
-                // a boca salta para cima, abre para os lados e despenca
-                speed = new Vector2(Mathf.Sign(away.x) * Random.Range(0.7f, 1.5f), Random.Range(4.4f, 5.4f)) * Force;
-                spin = Random.Range(140f, 300f) * -Mathf.Sign(away.x); delay = 0f;
+                // o ponteiro salta para cima girando rápido e despenca
+                speed = new Vector2(Random.Range(0.4f, 1.1f) * turn, Random.Range(4.6f, 5.4f)) * Force;
+                spin = Random.Range(620f, 900f) * -turn; delay = 0f;
             }
-            else if (index < 8)
+            else if (index <= LastGlass)
             {
-                speed = (away.normalized * Random.Range(1.9f, 3.4f) + new Vector2(0f, Random.Range(1.4f, 2.4f))) * Force;
-                spin = Random.Range(200f, 480f) * turn; delay = Random.Range(0.02f, 0.07f);
+                // vidro: leve, abre rápido
+                speed = (away.normalized * Random.Range(2.2f, 3.8f) + new Vector2(0f, Random.Range(1.4f, 2.6f))) * Force;
+                spin = Random.Range(240f, 540f) * turn; delay = Random.Range(0f, 0.04f);
             }
             else
             {
-                speed = new Vector2(Mathf.Sign(away.x) * Random.Range(1.0f, 1.8f), Random.Range(0.9f, 1.6f)) * Force;
-                spin = Random.Range(90f, 220f) * turn; delay = Random.Range(0.04f, 0.08f);
+                // aro: mais pesado, sai um pouco depois
+                speed = (away.normalized * Random.Range(1.4f, 2.4f) + new Vector2(0f, Random.Range(1.0f, 1.8f))) * Force;
+                spin = Random.Range(120f, 280f) * turn; delay = Random.Range(0.02f, 0.06f);
             }
         }
 
@@ -74,7 +92,7 @@ namespace RoyalAves.Effects
             for (var i = 0; i < Pieces.Length; i++)
             {
                 var outline = Pieces[i]; var middle = Centre(i);
-                var holder = new GameObject("Caco do vaso") { layer = source.gameObject.layer };
+                var holder = new GameObject("Caco da bussola") { layer = source.gameObject.layer };
                 holder.transform.SetParent(field.transform, true);
                 holder.transform.position = source.transform.TransformPoint(Local(art, middle)) + Vector3.back * 0.05f;
                 holder.transform.localScale = Vector3.one;
@@ -99,7 +117,7 @@ namespace RoyalAves.Effects
                 holder.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var drawn = holder.AddComponent<MeshRenderer>();
                 drawn.sharedMaterial = material;
-                drawn.sortingLayerName = PowerUpEffectOrder.SortingLayer; drawn.sortingOrder = PowerUpEffectOrder.Value + (i < 2 ? 3 : 2);
+                drawn.sortingLayerName = PowerUpEffectOrder.SortingLayer; drawn.sortingOrder = PowerUpEffectOrder.Value + (i == 0 ? 4 : i <= LastGlass ? 3 : 2);
                 Throw(i, out var speed, out var spin, out var delay);
                 shards.Add(new Shard { at = holder.transform, mesh = mesh, colors = colors, speed = speed, spin = spin, age = -delay });
             }

@@ -33,6 +33,9 @@ namespace RoyalAves.Meta
         Vector2 buyRest;
         float dimAlpha, clock, exitAt = -1f, adAskedAt = -10f;
         bool waited;
+        // O vídeo vale uma vez por tentativa da fase: da segunda vez em diante só sobra continuar com moedas.
+        static bool adUsed;
+        bool adOffered, adPending;
 
         /// O prefab existe: o motor pula a palavra antiga e abre a janela logo (LevelManager, estado PreFailed).
         public static bool Ready => MenuReference.THIS != null && MenuReference.THIS.PreFailed != null && MenuReference.THIS.PreFailed.GetComponent<OutOfMovesModal>() != null;
@@ -50,10 +53,15 @@ namespace RoyalAves.Meta
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartWatching()
         {
+            adUsed = false;
+            LevelManager.OnEnterGame -= NewAttempt;
+            LevelManager.OnEnterGame += NewAttempt;
             var go = new GameObject("Modal acabaram as jogadas (vigia)") { hideFlags = HideFlags.HideAndDontSave };
             DontDestroyOnLoad(go);
             go.AddComponent<Watcher>();
         }
+
+        static void NewAttempt() => adUsed = false;
 
         public static bool Install(GameObject menu)
         {
@@ -101,6 +109,7 @@ namespace RoyalAves.Meta
         void Begin()
         {
             clock = 0f; exitAt = -1f; adAskedAt = -10f; waited = false;
+            adOffered = !adUsed; adPending = false;      // decidido ao abrir: o botão não some no meio da saída
             view.buy.interactable = true;
             Draw();
             Sync();
@@ -124,6 +133,7 @@ namespace RoyalAves.Meta
                 }
                 return;
             }
+            adPending = false;
             engine.BuyFailed(view.buy.gameObject);      // cobra, soma as jogadas e solta a animação antiga
         }
 
@@ -141,7 +151,7 @@ namespace RoyalAves.Meta
         void Watch()
         {
             var init = InitScript.Instance;
-            if (!CanChoose || init == null || Time.unscaledTime - adAskedAt < 1.5f) return;
+            if (!CanChoose || !adOffered || init == null || Time.unscaledTime - adAskedAt < 1.5f) return;
             var ready = AdReady();
 #if !UNITY_EDITOR
             if (!ready) return;
@@ -149,6 +159,7 @@ namespace RoyalAves.Meta
             adAskedAt = Time.unscaledTime;
             Click();
             // a janela fica aberta durante o vídeo: só fecha quando o prêmio chega (GoOnFailed)
+            adPending = true;
             init.currentReward = RewardsType.GetGoOn;
             if (ready) AdsManager.THIS.ShowRewardedAds();
             else init.ShowReward();
@@ -158,6 +169,7 @@ namespace RoyalAves.Meta
         {
             if (!CanChoose || engine == null) return;
             Click();
+            adPending = false;
             engine.GiveUp();
         }
 
@@ -190,7 +202,12 @@ namespace RoyalAves.Meta
                 waited = true;
                 banner.time = Mathf.Max(banner.time, banner.length - ExitSeconds);
             }
-            else if (waited && exitAt < 0f) exitAt = clock;
+            else if (waited && exitAt < 0f)
+            {
+                exitAt = clock;
+                if (adPending) adUsed = true;      // saiu pelo prêmio do vídeo (fechar o vídeo antes do fim não gasta a chance)
+                adPending = false;
+            }
         }
 
         static float Part(float time, float delay, float seconds) => Mathf.Clamp01((time - delay) / Mathf.Max(0.01f, seconds));
@@ -232,7 +249,7 @@ namespace RoyalAves.Meta
             view.buyLabel.text = CoinFormat.Short(level.ContinueCost);
             view.watchLabel.text = pt ? "Grátis" : "Free";
 
-            var ad = AdAvailable();
+            var ad = adOffered && AdAvailable();
             if (view.watch.gameObject.activeSelf != ad) view.watch.gameObject.SetActive(ad);
             ((RectTransform)view.buy.transform).anchoredPosition = ad ? buyRest : new Vector2(OutOfMovesView.PanelWidth * 0.5f, buyRest.y);
         }

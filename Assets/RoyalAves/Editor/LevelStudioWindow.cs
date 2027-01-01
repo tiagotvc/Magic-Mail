@@ -281,10 +281,15 @@ namespace RoyalAves.EditorTools
             var data = Playground.Clone(layout.levelData);
             data.levelNum = number;
             data.limit = layout.moves;
+            var palette = ColorBlockerPalette.Ensure(data);
+            if (palette != null) layout.levelData.pieceColors = data.pieceColors.ToList();
+            layout.levelData.colorLimit = data.colorLimit;
             ScriptableLevelManager.SaveLevel(LevelsFolder, number, data);
+            StoneFloorTools.SyncGoal(AssetDatabase.LoadAssetAtPath<TargetLevel>(TargetsFolder + "TargetLevel" + number + ".asset"), StoneFloorTools.HasBush(data));
+            BookBlockerTools.SyncGoal(AssetDatabase.LoadAssetAtPath<TargetLevel>(TargetsFolder + "TargetLevel" + number + ".asset"), number);
             AssetDatabase.SaveAssetIfDirty(layout);
             Dirty = false;
-            notice = "Fase " + number + " salva (cópia da antiga em " + folder + ").";
+            notice = "Fase " + number + " salva (cópia da antiga em " + folder + ")." + (palette != null ? " " + palette : "");
         }
 
         /// Pergunta o que fazer com mudanças não salvas. Devolve false se o usuário cancelou.
@@ -600,15 +605,15 @@ namespace RoyalAves.EditorTools
         // Nome curto para o botão (o nome completo fica na dica ao passar o mouse): com texto longo o ícone some.
         static string ShortName(SquareTypes type)
         {
-            string[] colors = { "Vermelho", "Amarelo", "Verde", "Azul", "Roxo" };
+            string[] colors = { "Rosa", "Amarelo", "Verde", "Azul", "Roxo" };
             for (var i = 0; i < colors.Length; i++)
                 if (type == PotionShelfLayer.TypeOf(i) || type == ColorCrateLayer.TypeOf(i)) return colors[i];
             if (type == SquareTypes.SolidBlock) return "Caixa de madeira";
-            if (type == SquareTypes.SugarSquare) return "Grama";
+            if (type == SquareTypes.SugarSquare) return "Pedra de chão";
             if (type == SquareTypes.Safe) return "Cofre (2×2)";
             if (type == BushLayer.BlockType) return "Arbusto (2×2)";
             if (type == RuneLayer.BlockType) return "Runa";
-            if (type == VaseLayer.BlockType) return "Vaso";
+            if (type == VaseLayer.BlockType) return "Bússola";
             if (type == BambooLayer.BlockType) return "Bambu";
             if (type == HiveLayer.BlockType) return "Colmeia";
             if (type == FoliageLayer.BlockType) return "Folhagem";
@@ -624,6 +629,7 @@ namespace RoyalAves.EditorTools
 
         static Texture IconOf(SquareTypes type)
         {
+            if (type == SquareTypes.SugarSquare && RoyalAves.Effects.StoneFloorArt.Instance != null) return RoyalAves.Effects.StoneFloorArt.Instance.dark[0].texture;
             try { return PlaygroundWindow.BlockIcon(type); }
             catch (Exception) { return null; }
         }
@@ -840,12 +846,31 @@ namespace RoyalAves.EditorTools
                 var size = new Vector2(Mathf.Max(1, layer.size.x), Mathf.Max(1, layer.size.y)) * cellPixels;
                 if (layer.squareType == SquareTypes.SolidBlock)
                 {
+                    // fases com livro no lugar do caixote
+                    var book = cell.blocks.Count(b => b.squareType == SquareTypes.SolidBlock) == 1 ? RoyalAves.Effects.BookBlockerArt.For(layout.levelData) : null;
+                    if (book != null)
+                    {
+                        var place = new Rect(rect.position + size * 0.025f, size * 0.95f);
+                        DrawShadow(place, book);
+                        GUI.DrawTexture(place, book.texture, ScaleMode.ScaleToFit);
+                        continue;
+                    }
                     var crate = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/RoyalAves/Art/Obstacles/CrateV2/caixote_2_inteiro.png");
                     if (crate != null) DrawShadow(new Rect(rect.position, size), crate);
                 }
                 if (layer.squareType == SquareTypes.SugarSquare)
                 {
-                    // grama: como no jogo, o miolo da arte tem o tamanho da casa e as pontas das folhas passam para as vizinhas
+                    var stone = RoyalAves.Effects.StoneFloorArt.Instance;
+                    if (stone != null && !StoneFloorTools.HasBush(layout.levelData))
+                    {
+                        // pedra de chão: a laje cheia na casa, a escura por cima (como no jogo)
+                        var slabs = cell.blocks.Count(b => b.squareType == SquareTypes.SugarSquare) >= 2 ? stone.dark : stone.light;
+                        EditorGUI.DrawRect(new Rect(rect.position, size), new Color(0.13f, 0.13f, 0.22f, 0.55f));
+                        GUI.DrawTexture(new Rect(rect.position, size), slabs[RoyalAves.Effects.StoneFloorArt.Variant(layout.levelData.levelNum, c, r)].texture, ScaleMode.StretchToFill);
+                        continue;
+                    }
+                    icon = PlaygroundWindow.BlockIcon(layer.squareType);
+                    // fase com arbusto continua com grama: como no jogo, o miolo da arte tem o tamanho da casa e as pontas das folhas passam para as vizinhas
                     var grow = size * (0.5f / 0.88f - 0.5f);
                     // com as duas camadas, quem aparece é a escura (a de cima)
                     Texture grass = icon;
@@ -1240,9 +1265,9 @@ namespace RoyalAves.EditorTools
         const string TargetsFolder = "Assets/SweetSugar/Resources/Levels/Targets/";
 
         static string TargetName(string name) =>
-            name == "Vases" ? "Vasos" : name == "Bushes" ? "Arbustos" : name == "Bamboo" ? "Bambu" : name == "Bees" ? "Abelhas" :
+            name == "Vases" ? "Bússolas" : name == "Bushes" ? "Arbustos" : name == "Bamboo" ? "Bambu" : name == "Bees" ? "Abelhas" :
             name == "Potions" ? "Poções" : name == "ColorCrates" ? "Caixotes coloridos" : name == "Runes" ? "Runas" :
-            name == "Moss" ? "Slime" : name == "Foliage" ? "Folhagem" : name == "EnchantedStone" ? "Pedra rúnica" :
+            name == "SugarSquare" ? "Pedra de chão / grama do arbusto" : name == "Moss" ? "Slime" : name == "Foliage" ? "Folhagem" : name == "EnchantedStone" ? "Pedra rúnica" :
             name == "Inkwell" ? "Tinteiro" : name == "Safe" ? "Cofre" : name == "SortingSignals" ? "Sinalizadores" :
             SweetSugar.Scripts.TargetScripts.TargetEditor.Editor.TargetEditorUtils.DisplayName(name);
 
@@ -1351,6 +1376,8 @@ namespace RoyalAves.EditorTools
             }
             Undo.RecordObject(targets, "Editor de fases: " + undoName);
             change();
+            StoneFloorTools.SyncGoal(targets, StoneFloorTools.HasBush(layout.levelData));
+            BookBlockerTools.SyncGoal(targets, layout.baseLevel);
             // Fase sem nenhum objetivo quebra o jogo: sem bloqueador para contar, vale a meta de estrelas.
             var stars = config.targets.FindIndex(t => t.name == "Stars");
             if (targets.targets.Count == 0 && stars >= 0) targets.AddTargetType(stars, config);

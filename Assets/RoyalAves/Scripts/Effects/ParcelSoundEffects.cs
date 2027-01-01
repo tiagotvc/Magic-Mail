@@ -25,10 +25,8 @@ namespace RoyalAves.Effects
             if (sound == null) return;
             if (woodHitClip == null) woodHitClip = Resources.Load<AudioClip>("Audio/Parcels/madeira-quebrando");
             if (woodHitClip == null) return;
-            var source = sound.GetComponent<AudioSource>();
-            if (source == null) return;
             // One cue per damaged crate, including simultaneous hits. Do not use the shared-cue debounce.
-            source.PlayOneShot(woodHitClip, .65f * Mathf.Clamp01(Volume));
+            RoyalAves.Audio.SoftSounds.Break(woodHitClip, .65f * Mathf.Clamp01(Volume));
         }
 
         public static void Play(int state)
@@ -40,11 +38,9 @@ namespace RoyalAves.Effects
             if (Time.unscaledTime - LastPlayed[index] < 0.06f) return;
             if (Clips[index] == null) Clips[index] = Resources.Load<AudioClip>("Audio/Parcels/" + Names[index]);
             if (Clips[index] == null) return;
-            var source = sound.GetComponent<AudioSource>();
-            if (source == null) return;
             LastPlayed[index] = Time.unscaledTime;
-            // Reuse the game's source and mixer so its effects-volume and mute settings apply.
-            source.PlayOneShot(Clips[index], Volumes[index] * Mathf.Clamp01(Volume));
+            // SoftSounds uses the game's mixer so its effects-volume and mute settings apply.
+            RoyalAves.Audio.SoftSounds.Break(Clips[index], Volumes[index] * Mathf.Clamp01(Volume));
         }
     }
 }

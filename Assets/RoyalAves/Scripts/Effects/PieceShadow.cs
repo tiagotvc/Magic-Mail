@@ -1,7 +1,7 @@
 // Sombra suave embaixo das peças base e do caixote, para parecerem apoiados no tabuleiro e não soltos no ar.
 // A arte não tem sombra: ela é feita aqui, a partir da silhueta da própria arte (borrada e escurecida), uma vez por arte.
-// O jogo NÃO desenha mais essa sombra no tabuleiro (pesava no celular; a sombra das peças será da arte).
-// Sobrou só a silhueta borrada, usada pelo SoftShadow (bloqueadores) e pelas janelas de preview do editor.
+// Quem desenha no tabuleiro é o PieceShadowBoard (todas as sombras juntas, num desenho só). A silhueta borrada também é
+// usada pelo SoftShadow (bloqueadores) e pelas janelas de preview do editor.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -65,7 +65,7 @@ namespace RoyalAves.Effects
             var shadowTexture = new Texture2D(fullW, fullH, TextureFormat.RGBA32, false)
                 { name = "PieceShadow " + source.name, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             shadowTexture.SetPixels32(result);
-            shadowTexture.Apply(false, true);
+            shadowTexture.Apply(false, false);      // legível: o PieceShadowBoard copia para o atlas dele
 
             var pivot = new Vector2((pad + source.pivot.x * ratio) / fullW, (pad + source.pivot.y * ratio) / fullH);
             made = Sprite.Create(shadowTexture, new Rect(0, 0, fullW, fullH), pivot, source.pixelsPerUnit * ratio, 0, SpriteMeshType.FullRect);

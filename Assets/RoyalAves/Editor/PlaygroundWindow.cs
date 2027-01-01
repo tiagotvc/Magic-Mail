@@ -401,7 +401,7 @@ namespace RoyalAves.EditorTools
             }
             // os desenhos novos: o prefab ainda guarda o escaravelho e a estrela
             if (type == ItemsTypes.MARMALADE && RoyalAves.Effects.FireworkRocket.RestSprite != null) return RoyalAves.Effects.FireworkRocket.RestSprite;
-            if (type == ItemsTypes.MULTICOLOR && RoyalAves.Effects.CosmicOrb.Active) return RoyalAves.Effects.CosmicOrb.Rest(1.9f);
+            if (type == ItemsTypes.MULTICOLOR && RoyalAves.Effects.CosmicOrb.Active) return RoyalAves.Effects.CosmicOrb.Rest(RoyalAves.Effects.CosmicOrb.BoardSide);
             if (type == ItemsTypes.MULTICOLOR && RoyalAves.Effects.ColorPotion.RestSprite != null) return RoyalAves.Effects.ColorPotion.RestSprite;
             var prefab = Resources.Load<GameObject>("Items/" + type);
             var item = prefab != null ? prefab.GetComponent<Item>() : null;

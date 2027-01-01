@@ -19,12 +19,13 @@ namespace RoyalAves.Effects
         MarmaladeFly fly;
         Sprite[] frames;
         Sprite restSprite;
-        Vector3 restScale;
+        Vector3 restScale, holderScale;
         Quaternion restRotation;
         float time;
         bool running, ready;
         bool globe;                            // globo de luz: as metades torcem em sentidos opostos e voltam (LightGlobe)
         bool tnt;                              // caixa TNT: gira em pé e para na pose parada (TntBox)
+        bool flap;                             // seeker lanterna: na chegada bate as asas (quadros do voo) em vez de girar
         bool capsule;                          // line cleaner novo: não cresce nem pulsa, só o giro próprio (LineV2Entry)
         SeekerBeetle beetle;                   // escaravelho: abre a carapaça e bate as asas ao chegar, sem rodar o desenho
         SeekerTopSpin top;                     // pião: também só o giro próprio, no eixo dele (SeekerTopSpin)
@@ -98,16 +99,21 @@ namespace RoyalAves.Effects
                 CosmicOrb.Apply(orbBall);
                 frames = orbBall.SpinFrames;
             }
+            // Seeker recém-criado: ao receber a cor, o motor devolve o desenho antigo do prefab (43% mais largo). Volta à arte do
+            // tabuleiro antes de medir, senão a chegada inteira bate as asas no tamanho errado (e a luck, com a arte comum).
+            if (kind == PowerUpKind.Seeker) SeekerBeetle.Get(view);
             if (frames != null && frames.Length == 0) frames = null;
             globe = kind == PowerUpKind.Ball && LightGlobe.Uses(view);
             var box = kind == PowerUpKind.Bomb ? TntBox.FramesFor(view) : null;
             if (box != null) { tnt = true; frames = box; }
             if (globe && frames == null) frames = LightGlobe.SpinFrames(view.sprite);      // com quadros, o fim devolve a arte parada
             restScale = view.transform.localScale;
+            holderScale = view.transform.parent != null ? view.transform.parent.localScale : Vector3.one;
             restRotation = view.transform.localRotation;
             restSprite = view.sprite;
             ready = true;
             PowerUpVfx.PlayArrival(view.transform, kind);
+            if (tnt && !item.IsMulticolorReserved) PowerUpVfx.PlayTntWind(view.transform, TntBox.ArrivalSeconds);
             capsule = LineV2Visual.Uses(item) && !item.IsMulticolorReserved && LineV2Entry.Begin(view) != null;
             heli = kind == PowerUpKind.Seeker && !item.IsMulticolorReserved ? SeekerHeli.Get(view) : null;
             if (heli != null) heli.PlayEntry();
@@ -115,7 +121,8 @@ namespace RoyalAves.Effects
             if (top != null) top.PlayEntry();
             beetle = kind == PowerUpKind.Seeker && top == null && heli == null && !item.IsMulticolorReserved ? SeekerBeetle.Get(view) : null;
             if (beetle != null) beetle.PlayEntry();
-            if (kind == PowerUpKind.Seeker && frames == null && beetle == null && heli == null) PowerUpVfx.PlaySeekerWhirl(view.transform, settings.seekerSeconds, PowerUpVfx.Whirl.arrivalWind);      // vento enquanto gira e pousa
+            flap = kind == PowerUpKind.Seeker && !item.IsMulticolorReserved && FireworkRocket.LanternArt && FireworkRocket.HasFlap(view.sprite);
+            if (kind == PowerUpKind.Seeker && frames == null && beetle == null && heli == null && !flap) PowerUpVfx.PlaySeekerWhirl(view.transform, settings.seekerSeconds, PowerUpVfx.Whirl.arrivalWind);      // vento enquanto gira e pousa
             Apply();
         }
 
@@ -123,8 +130,11 @@ namespace RoyalAves.Effects
         {
             // peça já reservada por outra combinação (o globo transformou esta peça): só o salto de entrada, sem giro
             var spin = !item.IsMulticolorReserved;
-            settings.ArrivalPose(kind, time, out var scale, out var phase, spin && kind != PowerUpKind.Bomb && !ColorPotion.IsRest(view != null ? view.sprite : null));      // a bomba não gira ao chegar: só o salto de entrada
-            if (!capsule && top == null) view.transform.localScale = Vector3.Scale(restScale, new Vector3(scale.x, scale.y, 1f));
+            // o barril tem o tempo dele: o salto de entrada é comprimido para caber no giro
+            var beat = tnt && spin ? time * settings.ArrivalSeconds(kind) / Mathf.Max(0.05f, Total) : time;
+            settings.ArrivalPose(kind, beat, out var scale, out var phase, spin && kind != PowerUpKind.Bomb && !ColorPotion.IsRest(view != null ? view.sprite : null));      // a bomba não gira ao chegar: só o salto de entrada
+            if (flap) view.transform.localScale = SteadyScale();      // já nasce no tamanho do tabuleiro: só as asas mexem
+            else if (!capsule && top == null) view.transform.localScale = Vector3.Scale(restScale, new Vector3(scale.x, scale.y, 1f));
             if (tnt)
             {
                 var turn = spin ? TntBox.ArrivalFrame(time / Mathf.Max(0.05f, Total)) : null;
@@ -135,13 +145,21 @@ namespace RoyalAves.Effects
                 var twist = spin ? LightGlobe.ArrivalFrame(time / Mathf.Max(0.05f, settings.ArrivalSeconds(kind))) : null;
                 if (twist != null) view.sprite = twist;
             }
+            else if (flap) { var wing = spin ? FireworkRocket.FlapFrame(restSprite, time / Mathf.Max(0.05f, Total) * Mathf.Max(1f, Mathf.Round(Total / FireworkRocket.ArrivalFlapBeatSeconds))) : null; if (wing != null) view.sprite = wing; }
             else if (frames != null && spin) view.sprite = frames[Mathf.FloorToInt(phase * frames.Length) % frames.Length];
             // color bomb sem quadros de giro: o medalhão gira no próprio plano e para na posição de repouso
-            else if ((kind == PowerUpKind.Ball || kind == PowerUpKind.Seeker) && spin && top == null && beetle == null && heli == null) view.transform.localRotation = restRotation * Quaternion.Euler(0f, 0f, -phase * 360f);
+            else if ((kind == PowerUpKind.Ball || kind == PowerUpKind.Seeker) && spin && top == null && beetle == null && heli == null && !flap) view.transform.localRotation = restRotation * Quaternion.Euler(0f, 0f, -phase * 360f);
         }
 
-        // a caixa TNT gira mais devagar do que a bomba antiga "girava": a chegada dela dura pelo menos TntBox.ArrivalSeconds
-        float Total => item.IsMulticolorReserved ? settings.popSeconds : tnt ? Mathf.Max(settings.ArrivalSeconds(kind), TntBox.ArrivalSeconds) : settings.ArrivalSeconds(kind);
+        // Escala de repouso descontando o estica e encolhe que o Animator da peça (bonus_appear) aplica no pai do desenho.
+        Vector3 SteadyScale()
+        {
+            var now = view.transform.parent != null ? view.transform.parent.localScale : Vector3.one;
+            return new Vector3(restScale.x * holderScale.x / Mathf.Max(0.01f, now.x), restScale.y * holderScale.y / Mathf.Max(0.01f, now.y), restScale.z);
+        }
+
+        // o barril TNT usa o tempo dele (TntBox.ArrivalSeconds), não o da bomba antiga
+        float Total => item.IsMulticolorReserved ? settings.popSeconds : tnt ? TntBox.ArrivalSeconds : settings.ArrivalSeconds(kind);
 
         void LateUpdate()
         {
@@ -167,6 +185,7 @@ namespace RoyalAves.Effects
                 if ((kind == PowerUpKind.Ball || kind == PowerUpKind.Seeker) && frames == null) view.transform.localRotation = restRotation;
                 // quem já decolou troca os próprios quadros; não devolve o desenho parado por cima
                 if (frames != null && restSprite != null && (fly == null || !fly.IsFlying)) { view.sprite = restSprite; if (tnt) Rear(restSprite); }
+                if (flap && restSprite != null && (fly == null || !fly.IsFlying)) view.sprite = restSprite;
             }
             running = false; ready = false;
         }

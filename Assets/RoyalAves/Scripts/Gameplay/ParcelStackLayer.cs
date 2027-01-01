@@ -70,7 +70,7 @@ namespace RoyalAves.Gameplay
             if (!CountsAsObjective) return false;
             if (IsFinishing) return true;
             IsFinishing = true;
-            if (!BoxBreakEffect.IsCrateV2(GetComponent<SpriteRenderer>())) ParcelSoundEffects.PlayWoodHit();
+            if (!BoxBreakEffect.IsCrateV2(GetComponent<SpriteRenderer>()) && !BookBlockerArt.Is(GetComponent<SpriteRenderer>())) ParcelSoundEffects.PlayWoodHit();
             if (hitReaction != null) StopCoroutine(hitReaction);
             if (initialized)
             {
@@ -105,6 +105,9 @@ namespace RoyalAves.Gameplay
                 transform.localScale = Vector3.Scale(transform.localScale, new Vector3(visualScale.x, visualScale.y, 1f));
                 transform.localPosition += new Vector3(visualOffset.x, visualOffset.y, 0f);
             }
+            // fases com livro no lugar do caixote (BookBlockerArt)
+            var book = cell != null && CountsAsObjective && LevelManager.THIS != null ? BookBlockerArt.For(LevelManager.THIS.levelData) : null;
+            if (book != null) spriteRenderer.sprite = book;
             restScale = transform.localScale;
             restRotation = transform.localRotation;
             initialized = true;

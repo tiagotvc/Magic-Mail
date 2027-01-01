@@ -422,6 +422,7 @@ namespace RoyalAves.Meta
         void LeaveLevel()
         {
             CloseNow();
+            if (HomeTransition.Leave()) return;      // véu no lugar da tela de "Loading" antiga
             var settings = MenuReference.THIS != null ? MenuReference.THIS.Settings : null;
             var events = settings != null ? settings.GetComponent<AnimationEventManager>() : null;
             if (events != null) events.BackToMap();

@@ -53,20 +53,20 @@ namespace RoyalAves.Effects
         const string LanternFolder = "Boosters/SeekerLantern/";
         const int FlyColumns = 4, FlyCount = 8, TurnCount = 4;
         /// Pontos da arte (fração do lado, a partir do centro): bolinha da antena e fundo do corpo.
-        public static Vector2 LanternAntenna = new Vector2(0.027f, 0.363f), LanternTail = new Vector2(0f, -0.36f);
+        public static Vector2 LanternAntenna = new Vector2(0.029f, 0.301f), LanternTail = new Vector2(0f, -0.36f);
         /// Tamanho no tabuleiro em relação ao foguete (a lanterna é larga e baixa; o foguete era estreito e alto).
-        public static float LanternBoardScale = 1.05f;
+        public static float LanternBoardScale = 1.15f;
         /// Ponto do desenho que fica no centro da casa (0..1). Acima de 0.5 no y = a lanterna desce na casa.
-        public static Vector2 LanternPivot = new Vector2(0.5f, 0.55f);
+        public static Vector2 LanternPivot = new Vector2(0.5f, 0.52f);
         static Vector2 ArtPivot => lanternArt ? LanternPivot : new Vector2(0.5f, 0.5f);
         /// Antena parada: uma faísca a cada tantos segundos, tamanho delas e do brilho (em vezes a arte).
         /// Faísca da antena (a mesma do pavio da TNT): tamanho em relação ao da TNT e inclinação em graus (0 = para cima).
         public static float LanternSparkScale = 0.42f, LanternSparkLean = 0f;
         /// Só para a janela de preview, que iguala o tamanho dos ícones: quanto o quadro da lanterna é maior que o de um
         /// ícone comum, para ela aparecer lá na mesma proporção do jogo.
-        public static float LanternPreviewScale = 1.38f;
+        public static float LanternPreviewScale = 1.51f;
         /// Voo: parte do tempo subindo, altura da subida (casas) e quanto cresce ("zoom" de quem chega perto da tela).
-        public static float LanternLiftPart = 0.22f, LanternLift = 0.85f, LanternZoom = 1.15f;
+        public static float LanternLiftPart = 0.22f, LanternLift = 0.85f, LanternZoom = 1.5f;
         /// Voo: parte do tempo pairando antes do dash, balanço enquanto paira e recuo para pegar impulso (casas).
         public static float LanternHoverPart = 0.38f, LanternBob = 0.07f, LanternWindup = 0.22f;
         /// Clarão amarelo das asas: posição no desenho (fração do lado, a partir do centro) e tamanho; largura do rastro do dash (casas).
@@ -78,6 +78,7 @@ namespace RoyalAves.Effects
         public static float LanternSwerve = 0.3f, LanternWeave = 0.38f, LanternWeaves = 2.5f, LanternFlutter = 0.05f, LanternBank = 16f;
         /// Voo: batidas de asa (quadros por segundo), intervalo das estrelinhas do rastro e força da sombra no tabuleiro.
         public static float LanternFlapFps = 80f, LanternTrailEvery = 0.022f, LanternShadow = 0.24f;
+        static Texture2D flapSheet, luckFlapSheet;      // folhas do bater de asas na pose parada do tabuleiro (flap, luck-flap)
         static bool lanternArt; static Texture2D flySheet, luckFlySheet, turnSheet, luckTurnSheet;
         /// Parte da subida gasta virando de lado para de frente (o resto já é batendo as asas).
         public static float LanternTurnPart = 0.5f;
@@ -102,7 +103,7 @@ namespace RoyalAves.Effects
         static readonly string[] CargoNames = { "line", "bomb" };
         static readonly Sprite[] cargoSprite = new Sprite[2], cargoBoard = new Sprite[2];
         static readonly float[] cargoBoardWide = new float[2];
-        static readonly Texture2D[] cargoFly = new Texture2D[2];
+        static readonly Texture2D[] cargoFly = new Texture2D[2], cargoTurn = new Texture2D[2], cargoFlap = new Texture2D[2];      // turn e flap: virada e batida na pose do tabuleiro (line-turn, line-flap...)
         public static bool HasCargoArt(bool bomb) { Load(); var i = bomb ? 1 : 0; return lanternArt && cargoSprite[i] != null && cargoFly[i] != null; }
         static int CargoOf(Sprite sprite)
         {
@@ -137,7 +138,7 @@ namespace RoyalAves.Effects
         public static float NextSide, NextSwerve;
         public float LanternSideOf => lanternSide;
         /// Quanto a lanterna luck cresce ao se aproximar da tela, em relação à normal.
-        public static float LuckZoom = 1.3f;
+        public static float LuckZoom = 1.2f;
         float swerveK = 1f;
         Sprite restOnView; SpriteRenderer shadow; Vector2 lanternLast; float lanternTilt, lanternSide = 1f, lanternTrail; bool lanternMoved, lanternDashing;
         Vector2 lanternDashFrom; SpriteRenderer[] wingTrail; float lanternDepth; static int lanternLaunches;
@@ -151,7 +152,7 @@ namespace RoyalAves.Effects
             var luck = IsLuck(like) && luckFlySheet != null;
             var flySheet = turn ? (luck ? luckTurnSheet : turnSheet) : (luck ? luckFlySheet : FireworkRocket.flySheet);
             var cargo = CargoOf(like);
-            if (cargo >= 0) flySheet = cargoFly[cargo];      // o personagem do combo já está de frente: a virada usa os quadros do voo
+            if (cargo >= 0) flySheet = turn && cargoTurn[cargo] != null ? cargoTurn[cargo] : cargoFly[cargo];      // sem a folha da virada, usa os quadros do voo
             if (flySheet == null) return null;
             var wide = like.rect.width / like.pixelsPerUnit;
             var key = Mathf.RoundToInt(wide * 1000f) * 16 + (luck ? 1 : 0) + (turn ? 2 : 0) + (cargo + 1) * 4;
@@ -252,7 +253,7 @@ namespace RoyalAves.Effects
         /// Bomba + seeker (barril alado): a ponta do pavio na arte (0-1 a partir do centro), a inclinação e o tamanho da faísca.
         public static Vector2 BombFuseTip = new Vector2(0.047f, 0.351f);
         public static float BombFuseLean = 0f, BombFuseScale = 0.5f;
-        static bool IsBombCargo(Sprite sprite) => sprite != null && cargoSprite[1] != null && (sprite.texture == cargoSprite[1].texture || sprite.texture == cargoFly[1]);
+        static bool IsBombCargo(Sprite sprite) => sprite != null && cargoSprite[1] != null && (sprite.texture == cargoSprite[1].texture || sprite.texture == cargoFly[1] || (cargoTurn[1] != null && sprite.texture == cargoTurn[1]));
         TntFuseFlame bombFuse;
 
         // O barril alado voa com o pavio queimando (a mesma faísca da TNT), até acertar o alvo.
@@ -455,6 +456,44 @@ namespace RoyalAves.Effects
 
         public static bool HasArt { get { Load(); return restSprite != null && glowShader != null; } }
         public static Sprite RestSprite { get { Load(); return restSprite; } }
+        /// A arte parada da versão luck (laranja e prata), para o preview; null se não houver.
+        public static Sprite LuckRestSprite { get { Load(); return luckSprite; } }
+        /// Bater de asas na pose parada do tabuleiro (a mesma da arte parada, só as asas mexem; quadro 0 = parado).
+        /// Na chegada e de tempos em tempos com ele parado. Sem a folha (flap, luck-flap, line-flap, bomb-flap) não há batida.
+        public static float FlapBeatSeconds = 0.42f, FlapBeats = 3f, ArrivalFlapBeatSeconds = 0.24f;      // na chegada bate mais rápido do que parado
+        static readonly Dictionary<int, Sprite[]> flapBySize = new Dictionary<int, Sprite[]>();
+        static Sprite[] FlapFrames(Sprite like)
+        {
+            if (like == null) return null;
+            Load();
+            var cargo = CargoOf(like);
+            var luck = IsLuck(like);
+            var sheet = cargo >= 0 ? cargoFlap[cargo] : luck ? luckFlapSheet : flapSheet;
+            if (sheet == null) return null;
+            var wide = like.rect.width / like.pixelsPerUnit;
+            var key = Mathf.RoundToInt(wide * 1000f) * 4 + (cargo >= 0 ? 2 + cargo : luck ? 1 : 0);
+            if (flapBySize.TryGetValue(key, out var made) && made != null && made.Length > 0 && made[0] != null && made[0].texture == sheet) return made;
+            var cell = sheet.width / FlyColumns;
+            var rows = Mathf.Max(1, sheet.height / Mathf.Max(1, cell));
+            made = new Sprite[Mathf.Min(FlyCount, FlyColumns * rows)];
+            for (var i = 0; i < made.Length; i++)
+            {
+                var rect = new Rect(i % FlyColumns * cell, sheet.height - (i / FlyColumns + 1) * cell, cell, cell);
+                made[i] = Sprite.Create(sheet, rect, ArtPivot, cell / Mathf.Max(0.01f, wide), 0, SpriteMeshType.FullRect);
+                made[i].name = "seeker-asas-" + i; made[i].hideFlags = HideFlags.HideAndDontSave;
+            }
+            flapBySize[key] = made;
+            return made;
+        }
+        public static bool HasFlap(Sprite like) { var frames = FlapFrames(like); return frames != null && frames.Length > 0; }
+        /// Quadro do bater de asas; beats = quantas batidas já passaram (parte inteira ignorada: uma batida é um ciclo). Null sem a arte.
+        public static Sprite FlapFrame(Sprite like, float beats)
+        {
+            var frames = FlapFrames(like);
+            if (frames == null || frames.Length == 0) return null;
+            var phase = Mathf.Max(0f, beats) % 1f;
+            return frames[Mathf.Min(frames.Length - 1, Mathf.FloorToInt(phase * frames.Length))];
+        }
         public static bool IsRest(Sprite sprite) => sprite != null && (sprite == restSprite || sprite == boardSprite || (luckSprite != null && (sprite == luckSprite || sprite == luckBoard)) || CargoOf(sprite) >= 0);
 
         /// A mesma arte com outra largura (em unidades do desenho), para a peça do jogo: lá quem manda no tamanho é o
@@ -674,13 +713,17 @@ namespace RoyalAves.Effects
             lanternArt = lantern != null;
             flySheet = lanternArt ? Resources.Load<Texture2D>(LanternFolder + "fly") : null;
             turnSheet = lanternArt ? Resources.Load<Texture2D>(LanternFolder + "turn") : null;
+            flapSheet = lanternArt ? Resources.Load<Texture2D>(LanternFolder + "flap") : null;
             luckSprite = lanternArt ? Make(Resources.Load<Texture2D>(LanternFolder + "luck-rest"), true) : null;
             luckFlySheet = luckSprite != null ? Resources.Load<Texture2D>(LanternFolder + "luck-fly") : null;
             luckTurnSheet = luckSprite != null ? Resources.Load<Texture2D>(LanternFolder + "luck-turn") : null;
+            luckFlapSheet = luckSprite != null ? Resources.Load<Texture2D>(LanternFolder + "luck-flap") : null;
             for (var i = 0; i < CargoNames.Length; i++)
             {
                 cargoSprite[i] = lanternArt ? Make(Resources.Load<Texture2D>(LanternFolder + CargoNames[i] + "-rest"), true) : null;
                 cargoFly[i] = cargoSprite[i] != null ? Resources.Load<Texture2D>(LanternFolder + CargoNames[i] + "-fly") : null;
+                cargoTurn[i] = cargoSprite[i] != null ? Resources.Load<Texture2D>(LanternFolder + CargoNames[i] + "-turn") : null;
+                cargoFlap[i] = cargoSprite[i] != null ? Resources.Load<Texture2D>(LanternFolder + CargoNames[i] + "-flap") : null;
                 cargoBoard[i] = null;
             }
             restSprite = Make(lanternArt ? lantern : Resources.Load<Texture2D>(Folder + "rest"), true);

@@ -28,6 +28,7 @@ namespace RoyalAves.Meta
             slot.icon.enabled = slot.icon.sprite != null;
             var size = type == BoostType.Stripes ? PreGameModal.LineIconSize : type == BoostType.Marmalade ? PreGameModal.RocketIconSize : type == BoostType.Packages ? PreGameModal.BombIconSize : PreGameModal.PotionIconSize;
             slot.icon.rectTransform.sizeDelta = new Vector2(size, size);
+            if (slot.glass != null) return; // na bola de vidro o ícone não tem sombra
             var shadow = slot.icon.GetComponent<Shadow>();
             if (shadow == null) shadow = slot.icon.gameObject.AddComponent<Shadow>();
             shadow.effectDistance = PreGameModal.IconShadowOffset; shadow.effectColor = PreGameModal.IconShadowColor; shadow.useGraphicAlpha = true;
@@ -46,15 +47,27 @@ namespace RoyalAves.Meta
             var selected = infinite ? InfiniteBoosters.IsChosen(type) : !locked && picked;
             var amount = PlayerPrefs.GetInt(type.ToString());
 
-            if (slot.center != null) slot.center.sprite = selected ? view.centerSelected : view.centerIdle;
+            SetBall(view, slot, selected, !locked && (infinite || amount > 0));
             if (slot.icon != null) slot.icon.color = locked ? new Color(0.45f, 0.45f, 0.45f, 0.75f) : Color.white;
             if (slot.check != null) slot.check.SetActive(!infinite && selected); // no ilimitado só o miolo verde: o ✓ cairia sobre a faixa
             if (slot.count != null) slot.count.SetActive(!infinite && !locked && !selected && amount > 0);
             if (slot.plus != null) slot.plus.SetActive(!infinite && !locked && !selected && amount <= 0);
             if (slot.countText != null) slot.countText.text = amount.ToString();
             if (slot.infinite != null) slot.infinite.SetActive(infinite);
-            if (infinite && slot.timerText != null) slot.timerText.text = "<size=150%><color=#6BEA1E><b>∞</b></color></size>\n" + Clock(left);
+            if (infinite && slot.timerText != null) slot.timerText.text = view.compactTimer ? ShortClock(left) : "<size=150%><color=#6BEA1E><b>∞</b></color></size>\n" + Clock(left);
         }
+
+        /// Cor da bola: verde = ativo, roxo = tem e não ativou, cinza = não tem (na arte antiga só há ativo e não ativo).
+        public static void SetBall(PreGameModalView view, PreGameModalView.Slot slot, bool selected, bool owned)
+        {
+            var empty = !selected && !owned && view.centerEmpty != null;
+            if (slot.center != null) slot.center.sprite = selected ? view.centerSelected : empty ? view.centerEmpty : view.centerIdle;
+            if (slot.glass != null) slot.glass.sprite = selected ? view.glassSelected : empty ? view.glassEmpty : view.glassIdle;
+        }
+
+        /// Tempo curto para a faixa do ilimitado: "2d 3h", "1h 3m" ou "12:50".
+        public static string ShortClock(TimeSpan left) => left.TotalDays >= 1 ? $"{(int)left.TotalDays}d {left.Hours}h"
+            : left.TotalHours >= 1 ? $"{left.Hours}h {left.Minutes}m" : $"{left.Minutes:00}:{left.Seconds:00}";
 
         public static string Clock(TimeSpan left) => left.TotalHours >= 1
             ? $"{(int)left.TotalHours}:{left.Minutes:00}:{left.Seconds:00}"

@@ -15,6 +15,7 @@ namespace RoyalAves.Effects
         SeekerHeli heli;                   // hélice: só a hélice dá uma girada
         Quaternion rest;
         bool spinning;
+        SpriteRenderer art; Sprite flapRest;      // lanterna: em vez de girar, bate as asas na pose parada (FireworkRocket.FlapFrame)
         float startedAt, nextAt, seconds;
         int turns;
 
@@ -36,6 +37,8 @@ namespace RoyalAves.Effects
 
         void Cancel()
         {
+            if (flapRest != null && art != null) art.sprite = flapRest;
+            flapRest = null;
             if (spinning && view != null) view.localRotation = rest;
             spinning = false;
         }
@@ -52,6 +55,12 @@ namespace RoyalAves.Effects
             if (!spinning)
             {
                 if (Time.time < nextAt || !PowerUpVfx.IsAvailable) return;
+                art = fly.GetComponent<SpriteRenderer>();
+                if (art != null && FireworkRocket.LanternArt && FireworkRocket.HasFlap(art.sprite))
+                {
+                    flapRest = art.sprite; spinning = true; startedAt = Time.time; seconds = FireworkRocket.FlapBeats * FireworkRocket.FlapBeatSeconds;
+                    return;
+                }
                 var s = PowerUpVfx.Whirl;
                 spinning = true; startedAt = Time.time; seconds = s.idleSeconds; turns = s.idleTurns;
                 rest = view.localRotation;
@@ -62,6 +71,12 @@ namespace RoyalAves.Effects
                 return;
             }
             var u = Mathf.Clamp01((Time.time - startedAt) / Mathf.Max(0.05f, seconds));
+            if (flapRest != null)
+            {
+                if (u >= 1f) { Cancel(); Schedule(); return; }
+                art.sprite = FireworkRocket.FlapFrame(flapRest, u * FireworkRocket.FlapBeats) ?? flapRest;
+                return;
+            }
             var eased = u * u * (3f - 2f * u);                        // arranca e para suave
             if (top == null && beetle == null && heli == null) view.localRotation = rest * Quaternion.Euler(0f, 0f, -360f * turns * eased);
             if (u >= 1f) { Cancel(); Schedule(); }

@@ -116,6 +116,8 @@ namespace SweetSugar.Scripts
         {
             if (audioClip != null)
             {
+                // Correio Mágico: quebra de match e de bloco tocam mais baixas, macias e sem somar uma por peça.
+                if (RoyalAves.Audio.SoftSounds.TryPlay(this, audioClip)) return;
                 _audioSource.PlayOneShot(audioClip);
             }
         }

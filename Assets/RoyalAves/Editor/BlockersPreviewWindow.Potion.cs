@@ -13,7 +13,7 @@ namespace RoyalAves.EditorTools
     {
         const int PotionGoal = 6;
         static readonly Vector2Int[] ShelfAt = { new Vector2Int(1, 1), new Vector2Int(5, 1), new Vector2Int(3, 4) };
-        static readonly string[] PotionHits = { "Vermelha", "Amarela", "Verde", "Azul", "Roxa", "Power-up" };
+        static readonly string[] PotionHits = { "Rosa", "Amarela", "Verde", "Azul", "Roxa", "Power-up" };
         static readonly string[] PotionDesigns = { "Uma cor só", "Uma cor em cima e outra embaixo", "Um par de cada cor" };
 
         sealed class Shelf { public readonly float[] popAt = new float[PotionShelfLayer.Slots], rockAt = new float[PotionShelfLayer.Slots], angle = new float[PotionShelfLayer.Slots], seconds = new float[PotionShelfLayer.Slots]; public readonly bool[] gone = new bool[PotionShelfLayer.Slots]; public int pairs; public float leaveAt = -1f; public bool left; }
